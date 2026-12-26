@@ -1,3 +1,4 @@
+import { notificationImage } from "./notification-filters";
 import BadgeEventLabel from "@/components/history/BadgeEventLabel.vue";
 import { Image } from "lucide-vue-next";
 import Avatar from "../../components/ui/avatar/Avatar.vue";
@@ -20,42 +21,21 @@ export const createPhotoColumn = ({ showFullscreenImageDialog, getSmallThumbnail
   meta: { label: () => t("table.notification.photo") },
   cell: ({ row }) => {
     const original = row.original;
-    const detailsImageUrl = textOf(original.details, "imageUrl");
+    const imageUrl = notificationImage(original);
+    if (!imageUrl) return null;
     if (original.type === "boop") {
-      const imageUrl = firstNonEmpty(detailsImageUrl, original.imageUrl);
-      if (!imageUrl || imageUrl.startsWith("default_")) {
-        return null;
-      }
       return (
         <Emoji class="cursor-pointer h-7.5 w-7.5 rounded object-cover" onClick={() => showFullscreenImageDialog(imageUrl)} imageUrl={imageUrl} size={30} />
       );
     }
-
-    if (detailsImageUrl) {
-      const detailsUrl = getSmallThumbnailUrl(detailsImageUrl);
-      return (
-        <Avatar class="cursor-pointer size-7.5 rounded" onClick={() => showFullscreenImageDialog(detailsImageUrl)}>
-          <AvatarImage src={detailsUrl} class="object-cover" />
-          <AvatarFallback class="rounded">
-            <Image class="size-4 text-muted-foreground" />
-          </AvatarFallback>
-        </Avatar>
-      );
-    }
-
-    if (original.imageUrl) {
-      const imgUrl = getSmallThumbnailUrl(original.imageUrl);
-      return (
-        <Avatar class="cursor-pointer size-7.5 rounded" onClick={() => showFullscreenImageDialog(original.imageUrl ?? "")}>
-          <AvatarImage src={imgUrl} class="object-cover" />
-          <AvatarFallback class="rounded">
-            <Image class="size-4 text-muted-foreground" />
-          </AvatarFallback>
-        </Avatar>
-      );
-    }
-
-    return null;
+    return (
+      <Avatar class="cursor-pointer size-7.5 rounded" onClick={() => showFullscreenImageDialog(imageUrl)}>
+        <AvatarImage src={getSmallThumbnailUrl(imageUrl)} class="object-cover" />
+        <AvatarFallback class="rounded">
+          <Image class="size-4 text-muted-foreground" />
+        </AvatarFallback>
+      </Avatar>
+    );
   },
 });
 

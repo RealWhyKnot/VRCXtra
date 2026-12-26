@@ -4,6 +4,7 @@ import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
 
 import { showUserDialog, lookupUser } from "../coordinators/user-coordinator";
+import { photonEventTableTypeFilterList } from "../shared/constants/photon";
 import { useFavoriteStore } from "./favorite";
 import { useFriendStore } from "./friend";
 import { useGameLogStore } from "./gameLog";
@@ -60,21 +61,7 @@ export const usePhotonStore = defineStore("Photon", () => {
   const { t } = useI18n();
 
   const state = reactive({
-    photonEventTableTypeFilterList: [
-      "Event",
-      "OnPlayerJoined",
-      "OnPlayerLeft",
-      "ChangeAvatar",
-      "ChangeStatus",
-      "ChangeGroup",
-      "PortalSpawn",
-      "DeletedPortal",
-      "ChatBoxMessage",
-      "Moderation",
-      "Camera",
-      "SpawnEmoji",
-      "MasterMigrate",
-    ],
+    photonEventTableTypeFilterList,
     photonEventCount: 0,
     photonLobbyTimeoutThreshold: 6000,
     photonOverlayMessageTimeout: 6000,

@@ -7,7 +7,7 @@ import type { Json, Moderations, TableFilter, VrcxUser } from "../types/vrcx";
 import { useUserStore } from "./user";
 import { watchState } from "../services/watch-state";
 import { usePersistedStringArray } from "../composables/use-persisted-string-array";
-import { moderationTypes } from "../shared/constants/moderation";
+import { moderationFilterTypes } from "../shared/constants/moderation";
 
 export type PlayerModerationEntry = Omit<Json<PlayerModeration>, "type"> & {
   type: string;
@@ -69,7 +69,7 @@ export const useModerationStore = defineStore("Moderation", () => {
     pageSizeLinked: true,
   });
 
-  const playerModerationTypeFilter = usePersistedStringArray("VRCX_playerModerationTableFilters", { allowed: moderationTypes });
+  const playerModerationTypeFilter = usePersistedStringArray("VRCX_playerModerationTableFilters", { allowed: moderationFilterTypes });
   watch(
     playerModerationTypeFilter.values,
     (types) => {

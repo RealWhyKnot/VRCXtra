@@ -1,22 +1,17 @@
 <template>
   <div class="mt-5">
     <div class="gap-2 mb-2 flex items-center flex-wrap">
-      <Select :model-value="photonEventTableTypeFilter" multiple @update:model-value="handlePhotonEventTypeFilterChange">
-        <SelectTrigger class="w-[220px]">
-          <SelectValue :placeholder="t('view.player_list.photon.filter_placeholder')" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem v-for="type in photonEventTableTypeFilterList" :key="type" :value="type">{{ type }}</SelectItem>
-        </SelectContent>
-      </Select>
+      <ListFilters v-model="filters" :groups="filterGroups" :count="tab === 'previous' ? previousTotal : currentTotal" />
       <InputGroupField
         v-model="photonEventTableFilter"
-        :placeholder="t('view.player_list.photon.search_placeholder')"
+        size="sm"
+        :aria-label="t('filters.search_events')"
+        :placeholder="t('filters.search_events')"
         clearable
-        class="w-[150px]"
+        class="min-w-32 flex-1"
         @input="photonEventTableFilterChange"
       />
-      <Button variant="outline" @click="emitShowChatboxBlacklist">{{ t("view.player_list.photon.chatbox_blacklist") }}</Button>
+      <Button size="sm" variant="outline" @click="emitShowChatboxBlacklist">{{ t("view.player_list.photon.chatbox_blacklist") }}</Button>
       <TooltipWrapper side="bottom" :content="t('view.player_list.photon.status_tooltip')">
         <div class="inline-flex items-center text-sm">
           <span v-if="ipcEnabled && !photonEventIcon">🟢</span>
@@ -25,7 +20,7 @@
         </div>
       </TooltipWrapper>
     </div>
-    <TabsUnderline default-value="current" :items="photonTabs" :unmount-on-hide="false">
+    <TabsUnderline :model-value="tab" :items="photonTabs" :unmount-on-hide="false" @update:model-value="tab = String($event)">
       <template #current>
         <DataTableLayout
           class="min-w-0 w-full mb-2"
@@ -34,7 +29,7 @@
           :table-style="tableStyle"
           :page-sizes="pageSizes"
           :total-items="currentTotal"
-          :on-page-size-change="handleCurrentPageSizeChange"
+          :filtered="filtered"
         />
       </template>
       <template #previous>
@@ -45,7 +40,7 @@
           :table-style="tableStyle"
           :page-sizes="pageSizes"
           :total-items="previousTotal"
-          :on-page-size-change="handlePreviousPageSizeChange"
+          :filtered="filtered"
         />
       </template>
     </TabsUnderline>
@@ -70,13 +65,15 @@ import { useVrcxStore } from "../../../stores/vrcx";
 import { showAvatarDialog } from "../../../coordinators/avatar-coordinator";
 import { showGroupDialog } from "../../../coordinators/group-dialog-coordinator";
 import { showWorldDialog } from "../../../coordinators/world-coordinator";
-import Select from "../../../components/ui/select/Select.vue";
-import SelectContent from "../../../components/ui/select/SelectContent.vue";
-import SelectItem from "../../../components/ui/select/SelectItem.vue";
-import SelectTrigger from "../../../components/ui/select/SelectTrigger.vue";
-import SelectValue from "../../../components/ui/select/SelectValue.vue";
+import ListFilters from "@/components/filters/ListFilters.vue";
+import { useActivityFilters } from "@/composables/use-activity-filters";
+import { favoritesGroup } from "@/shared/filters/activity";
+import { dateGroup, withinWindow } from "@/shared/filters/dates";
+import { friendshipGroup } from "@/shared/filters/people";
+import { hasSelection, matchesChoice, type FilterGroup } from "@/shared/filters/selection";
+import { createTableRowIds } from "@/shared/utils/row-keys";
 import { createColumns } from "./photon-event-columns.tsx";
-import { photonEventTableTypeFilterList } from "../../../shared/constants/photon";
+import { photonEventLabel, photonEventTableTypeFilterList } from "../../../shared/constants/photon";
 import { lookupUser } from "../../../coordinators/user-coordinator";
 import { logFailure } from "../../../stores/log-failure";
 import { toUserRef } from "../../GameLog/columns.tsx";
@@ -103,38 +100,54 @@ const { ipcEnabled } = storeToRefs(useVrcxStore());
 const pageSizes = [10, 25, 50, 100];
 const tableStyle = { maxHeight: "320px" };
 
-function handlePhotonEventTypeFilterChange(value: unknown) {
-  photonEventTableTypeFilter.value = Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-  void photonEventTableFilterChange().catch(logFailure("Failed to save photon event filter:"));
-}
+const tab = ref("current");
+const { filters, types, range } = useActivityFilters(
+  () => photonEventTableTypeFilter.value,
+  (value) => {
+    photonEventTableTypeFilter.value = value;
+    void photonEventTableFilterChange().catch(logFailure("Failed to save photon event filter:"));
+  }
+);
+const filterGroups = computed<FilterGroup[]>(() => [
+  dateGroup(t),
+  friendshipGroup(t),
+  { ...favoritesGroup(t), summaryOnly: false },
+  {
+    key: "type",
+    label: t("table.playerList.type"),
+    options: photonEventTableTypeFilterList.map((value) => ({ value, label: photonEventLabel(t, value) })),
+  },
+]);
 
 const q = computed(() => photonEventTableFilter.value.trim().toLowerCase());
-const typeFilterSet = computed(() => new Set(photonEventTableTypeFilter.value));
+const filtered = computed(() => !!q.value || hasSelection(filters.value));
+const typeFilterSet = computed(() => new Set(types.value));
 
 const filterRows = (rows: PhotonEventEntry[]) => {
   const query = q.value;
-  const types = typeFilterSet.value;
+  const events = typeFilterSet.value;
+  const selected = filters.value;
+  const dates = range.value;
   const comparer = stringComparer.value;
 
   return rows.filter((row) => {
-    if (types.size && !types.has(row.type)) return false;
+    if (events.size && !events.has(row.type)) return false;
+    if (!withinWindow(row.created_at, dates)) return false;
+    if (!matchesChoice(selected, "friend", row.userId || row.displayName ? (row.isFriend ? "yes" : "no") : undefined)) return false;
+    if (selected["favorites"]?.length && !row.isFavorite) return false;
     if (!query) return true;
 
-    return localeIncludes(row.displayName ?? "", query, comparer) || localeIncludes(row.text ?? "", query, comparer);
+    return [row.displayName, row.text, row.worldName, row.groupName, row.avatar?.name, photonEventLabel(t, row.type)].some(
+      (value) => value && localeIncludes(value, query, comparer)
+    );
   });
 };
 
-const currentRawRows = computed(() => photonEventTable.value.data.slice());
-const previousRawRows = computed(() => photonEventTablePrevious.value.data.slice());
-
-const currentRows = computed(() => filterRows(currentRawRows.value));
-const previousRows = computed(() => filterRows(previousRawRows.value));
+const currentRows = computed(() => filterRows(photonEventTable.value.data));
+const previousRows = computed(() => filterRows(photonEventTablePrevious.value.data));
 
 const currentTotal = computed(() => currentRows.value.length);
 const previousTotal = computed(() => previousRows.value.length);
-
-const currentPageSize = ref(photonEventTable.value.pageSize);
-const previousPageSize = ref(photonEventTablePrevious.value.pageSize);
 
 const showAvatarFromPhotonEvent = (avatarId: string | undefined) => {
   if (avatarId) showAvatarDialog(avatarId);
@@ -180,9 +193,9 @@ const { table: currentTable } = useVrcxVueTable({
     return currentRows.value;
   },
   columns: currentColumns.value,
-  getRowId: (row) => `${row.photonId ?? ""}:${row.created_at ?? ""}:${row.type}`,
+  getRowId: createTableRowIds(),
   initialSorting: [{ id: "created_at", desc: true }],
-  initialPagination: { pageIndex: 0, pageSize: currentPageSize.value },
+  initialPagination: { pageIndex: 0, pageSize: photonEventTable.value.pageSize },
 });
 
 const { table: previousTable } = useVrcxVueTable({
@@ -191,17 +204,15 @@ const { table: previousTable } = useVrcxVueTable({
     return previousRows.value;
   },
   columns: previousColumns.value,
-  getRowId: (row) => `${row.photonId ?? ""}:${row.created_at ?? ""}:${row.type}`,
+  getRowId: createTableRowIds(),
   initialSorting: [{ id: "created_at", desc: true }],
-  initialPagination: { pageIndex: 0, pageSize: previousPageSize.value },
+  initialPagination: { pageIndex: 0, pageSize: photonEventTablePrevious.value.pageSize },
 });
 
-const handleCurrentPageSizeChange = (size: number) => {
-  currentPageSize.value = size;
-};
-const handlePreviousPageSizeChange = (size: number) => {
-  previousPageSize.value = size;
-};
+watch([filters, q, range], () => {
+  currentTable.setPageIndex(0);
+  previousTable.setPageIndex(0);
+});
 
 watch(currentColumns, (next) => {
   currentTable.setOptions((prev) => ({ ...prev, columns: next }));

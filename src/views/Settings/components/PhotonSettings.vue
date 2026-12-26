@@ -38,7 +38,7 @@
           <SelectValue :placeholder="t('view.settings.advanced.photon.event_hud.type_filter_placeholder')" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem v-for="type in photonEventTableTypeFilterList" :key="type" :value="type">{{ type }}</SelectItem>
+          <SelectItem v-for="type in photonEventTableTypeFilterList" :key="type" :value="type">{{ photonEventLabel(t, type) }}</SelectItem>
         </SelectContent>
       </Select>
     </div>
@@ -90,7 +90,7 @@ import ToggleGroupItem from "../../../components/ui/toggle-group/ToggleGroupItem
 import { logError } from "../../../stores/notification/errors";
 import { useNotificationsSettingsStore } from "../../../stores/settings/notifications";
 import { usePhotonStore } from "../../../stores/photon";
-import { photonEventTableTypeFilterList } from "../../../shared/constants/photon";
+import { photonEventLabel, photonEventTableTypeFilterList } from "../../../shared/constants/photon";
 
 import SimpleSwitch from "./SimpleSwitch.vue";
 

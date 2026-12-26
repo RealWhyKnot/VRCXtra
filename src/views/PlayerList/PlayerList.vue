@@ -119,11 +119,26 @@
         <DataTableLayout
           class="[&_th]:px-2.5! [&_th]:py-0.75! [&_td]:px-2.5! [&_td]:py-0.75! [&_tr]:h-7!"
           :table="playerListTable"
+          :filtered="!!search.trim() || hasSelection(filters)"
           auto-height
           :loading="false"
           :show-pagination="false"
           :on-row-click="handlePlayerListRowClick"
-        />
+        >
+          <template #toolbar>
+            <div v-if="currentInstanceUsersData.length || search || hasSelection(filters)" class="flex min-w-0 flex-wrap items-center gap-2">
+              <ListFilters v-model="filters" :groups="filterGroups" :count="visiblePlayers.length" />
+              <InputGroupField
+                v-model="search"
+                size="sm"
+                clearable
+                class="min-w-32 flex-1"
+                :placeholder="t('filters.search_players')"
+                :aria-label="t('filters.search_players')"
+              />
+            </div>
+          </template>
+        </DataTableLayout>
       </div>
     </div>
     <ChatboxBlacklistDialog
@@ -148,6 +163,10 @@ import { usePhotonStore } from "../../stores/photon";
 import { useUserStore } from "../../stores/user";
 import { commaNumber } from "../../shared/utils/base/string";
 import { formatDateFilter } from "../../coordinators/date-coordinator";
+import ListFilters from "@/components/filters/ListFilters.vue";
+import InputGroupField from "@/components/ui/input-group/InputGroupField.vue";
+import { friendshipGroup, rankGroup, platformGroup, notesGroup, statusGroup, languageGroup, matchesPerson } from "@/shared/filters/people";
+import { hasSelection, matchesChoice, type FilterGroup, type FilterValues } from "@/shared/filters/selection";
 import Badge from "../../components/ui/badge/Badge.vue";
 import DataTableLayout from "../../components/ui/data-table/DataTableLayout.vue";
 import { createColumns, type PlayerListRow } from "./columns.tsx";
@@ -260,6 +279,53 @@ function sortAlphabetically(a: string | undefined, b: string | undefined) {
   return a.toLowerCase().localeCompare(b.toLowerCase());
 }
 
+const search = ref("");
+const filters = ref<FilterValues>({});
+const filterGroups = computed<FilterGroup[]>(() => [
+  friendshipGroup(t),
+  platformGroup(t),
+  rankGroup(t),
+  statusGroup(t),
+  languageGroup(
+    t,
+    currentInstanceUsersData.value.map((row) => row.ref)
+  ),
+  notesGroup(t),
+  ...(photonLoggingEnabled.value || filters.value["role"]?.length
+    ? [
+        {
+          key: "role",
+          label: t("filters.role"),
+          options: [
+            { value: "isMaster", label: t("filters.master") },
+            { value: "isModerator", label: t("filters.moderator") },
+          ],
+        },
+      ]
+    : []),
+  {
+    key: "moderation",
+    label: t("nav_tooltip.moderation"),
+    options: [
+      { value: "isMuted", label: t("filters.muted") },
+      { value: "isBlocked", label: t("filters.blocked") },
+    ],
+  },
+]);
+const visiblePlayers = computed(() => {
+  const term = search.value.trim().toLocaleLowerCase();
+  const selected = filters.value;
+  if (!term && !Object.keys(selected).length) return currentInstanceUsersData.value;
+  return currentInstanceUsersData.value.filter((row: PlayerListRow) => {
+    if (term && ![row.displayName, row.ref.note, row.ref.$memo, row.groupOnNameplate].some((text) => text?.toLocaleLowerCase().includes(term))) return false;
+    if (!matchesPerson(row.ref, selected) || !matchesChoice(selected, "friend", row.isFriend ? "yes" : "no")) return false;
+    const roles = selected["role"];
+    if (roles?.length && !roles.some((role) => (role === "isMaster" ? row.isMaster : row.isModerator))) return false;
+    const moderation = selected["moderation"];
+    return !moderation?.length || moderation.some((value) => (value === "isMuted" ? row.isMuted : row.isBlocked));
+  });
+});
+
 const playerListColumns = computed(() =>
   createColumns({
     randomUserColours,
@@ -274,7 +340,7 @@ const playerListColumns = computed(() =>
 const { table: playerListTable } = useVrcxVueTable<PlayerListRow>({
   persistKey: "playerList",
   get data() {
-    return currentInstanceUsersData.value;
+    return visiblePlayers.value;
   },
   columns: playerListColumns,
   enablePagination: false,

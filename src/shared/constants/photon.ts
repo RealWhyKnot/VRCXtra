@@ -1,3 +1,5 @@
+import type { ComposerTranslation } from "vue-i18n";
+
 const photonEmojis = [
   "Angry",
   "Blushing",
@@ -103,20 +105,26 @@ const photonEventType = [
   "CallUdonMethod",
 ];
 
-const photonEventTableTypeFilterList = [
-  "Event",
-  "OnPlayerJoined",
-  "OnPlayerLeft",
-  "ChangeAvatar",
-  "ChangeStatus",
-  "ChangeGroup",
-  "PortalSpawn",
-  "DeletedPortal",
-  "ChatBoxMessage",
-  "Moderation",
-  "Camera",
-  "SpawnEmoji",
-  "MasterMigrate",
-];
+const eventKeys = new Map<string, string>([
+  ["Event", "view.game_log.filters.Event"],
+  ["OnPlayerJoined", "view.game_log.filters.OnPlayerJoined"],
+  ["OnPlayerLeft", "view.game_log.filters.OnPlayerLeft"],
+  ["ChangeAvatar", "view.feed.filters.Avatar"],
+  ["ChangeStatus", "view.feed.filters.Status"],
+  ["ChangeGroup", "view.notification.filters.groupChange"],
+  ["PortalSpawn", "view.game_log.filters.PortalSpawn"],
+  ["DeletedPortal", "filters.portal_removed"],
+  ["ChatBoxMessage", "filters.chat"],
+  ["Moderation", "nav_tooltip.moderation"],
+  ["Camera", "filters.camera"],
+  ["SpawnEmoji", "dialog.new_instance.content_emoji"],
+  ["MasterMigrate", "filters.master_changed"],
+]);
+const photonEventTableTypeFilterList = Array.from(eventKeys.keys());
+
+export function photonEventLabel(t: ComposerTranslation, value: string): string {
+  const key = eventKeys.get(value);
+  return key ? t(key) : value;
+}
 
 export { photonEmojis, photonEventType, photonEventTableTypeFilterList };

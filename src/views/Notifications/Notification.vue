@@ -2,6 +2,7 @@
   <div class="x-container x-container-auto-height">
     <DataTableLayout
       :table="table"
+      :filtered="!!notificationTable.filters[1].value.length || hasSelection(filters)"
       :loading="isTableLoading"
       auto-height
       :page-sizes="pageSizes"
@@ -11,18 +12,7 @@
       <template #toolbar>
         <LogTableToolbar v-model:search="notificationTable.filters[1].value" :search-placeholder="t('view.notification.search_placeholder')">
           <template #filters>
-            <Select multiple :model-value="notificationTable.filters[0].value" @update:model-value="setNotificationTypeFilter">
-              <SelectTrigger size="sm" class="min-w-32 flex-1" :aria-label="t('view.notification.filter_placeholder')">
-                <SelectValue :placeholder="t('view.notification.filter_placeholder')" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem v-for="type in notificationFilterTypes" :key="type" :value="type">
-                    {{ t("view.notification.filters." + type) }}
-                  </SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <ListFilters v-model="filters" :groups="filterGroups" :count="totalItems" :busy="isTableLoading" />
           </template>
           <template #actions>
             <TooltipWrapper side="bottom" :content="t('view.notification.refresh_tooltip')">
@@ -54,13 +44,10 @@
 </template>
 
 <script setup lang="ts">
-import Select from "@/components/ui/select/Select.vue";
-import SelectContent from "@/components/ui/select/SelectContent.vue";
-import SelectGroup from "@/components/ui/select/SelectGroup.vue";
-import SelectItem from "@/components/ui/select/SelectItem.vue";
-import SelectTrigger from "@/components/ui/select/SelectTrigger.vue";
-import SelectValue from "@/components/ui/select/SelectValue.vue";
-import { computed, onMounted, ref } from "vue";
+import { hasSelection } from "@/shared/filters/selection";
+import ListFilters from "@/components/filters/ListFilters.vue";
+import { useActivityFilters } from "@/composables/use-activity-filters";
+import { computed, onMounted, ref, watch } from "vue";
 import Button from "@/components/ui/button/Button.vue";
 import { RefreshCw } from "lucide-vue-next";
 import Spinner from "@/components/ui/spinner/Spinner.vue";
@@ -79,7 +66,8 @@ import { createColumns } from "./columns.tsx";
 import type { NotificationRow } from "./notification-column-types";
 import { usePagedDataTable } from "../../composables/use-paged-data-table";
 import LogTableToolbar from "../../components/ui/data-table/LogTableToolbar.vue";
-import { notificationFilterTypes } from "../../shared/constants/notification-filters";
+import { matchesNotification, notificationGroups } from "./notification-filters";
+import { withinWindow } from "@/shared/filters/dates";
 
 import SendInviteRequestResponseDialog from "./dialogs/SendInviteRequestResponseDialog.vue";
 import SendInviteResponseDialog from "./dialogs/SendInviteResponseDialog.vue";
@@ -153,6 +141,9 @@ function applyFilter(row: Record<string, unknown>, filter: NotificationFilterVal
   return String(cellValue).toLowerCase().includes(filter.value.toLowerCase());
 }
 
+const { filters, range } = useActivityFilters(() => notificationTable.value.filters[0].value, setNotificationTypeFilter);
+const filterGroups = computed(() => notificationGroups(t, notificationTable.value.data));
+
 const notificationDisplayData = computed(() => {
   if (!isNotificationFilterReady.value) {
     return [];
@@ -160,11 +151,17 @@ const notificationDisplayData = computed(() => {
   const rawData = notificationTable.value.data;
   const activeFilters = notificationTable.value.filters.filter((filter) => !isEmptyFilterValue(filter.value));
 
-  if (activeFilters.length === 0) {
+  const selected = filters.value;
+  const dates = range.value;
+  if (activeFilters.length === 0 && !dates && !selected["sender"]?.length && !selected["attachment"]?.length && !selected["outcome"]?.length)
     return rawData.slice();
-  }
 
-  return rawData.filter((row) => activeFilters.every((filter) => applyFilter(row, filter)));
+  return rawData.filter(
+    (row) =>
+      (!dates || withinWindow(getNotificationCreatedAt(row), dates)) &&
+      matchesNotification(row, selected) &&
+      activeFilters.every((filter) => applyFilter(row, filter))
+  );
 });
 
 const columns = createColumns({
@@ -186,7 +183,7 @@ const columns = createColumns({
   deleteNotificationLogPrompt,
 });
 
-const { table, pageSizes, totalItems, handlePageSizeChange } = usePagedDataTable<NotificationRow>(
+const { table, pagination, pageSizes, totalItems, handlePageSizeChange } = usePagedDataTable<NotificationRow>(
   {
     persistKey: "notifications",
     get data() {
@@ -201,6 +198,10 @@ const { table, pageSizes, totalItems, handlePageSizeChange } = usePagedDataTable
   },
   { isClampedToMaxTableSize: true }
 );
+
+watch([filters, () => notificationTable.value.filters[1].value], () => {
+  pagination.value.pageIndex = 0;
+});
 
 const sendInviteResponseDialog = ref<InviteResponseSelection>({
   messageSlot: {},

@@ -7,6 +7,7 @@ import { ArrowUpDown, Trash2, X } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 
 import { formatDateFilter } from "../../coordinators/date-coordinator";
+import { moderationTypeLabel } from "@/shared/constants/moderation";
 import { i18n } from "../../plugins/i18n";
 import { useUiStore } from "../../stores/ui";
 import type { PlayerModerationEntry } from "../../stores/moderation";
@@ -15,7 +16,6 @@ import { showUserDialog } from "../../coordinators/user-coordinator";
 import type { VrcxColumn } from "../FriendList/vrcx-column";
 
 const { t } = i18n.global;
-const te = (key: string) => i18n.global.te(key);
 
 type ModerationColumnsOptions = {
   onDelete: (row: PlayerModerationEntry) => void;
@@ -70,8 +70,7 @@ export const createColumns = ({ onDelete, onDeletePrompt }: ModerationColumnsOpt
       meta: { label: () => t("table.moderation.type") },
       cell: ({ row }) => {
         const type = row.original.type;
-        const typeKey = `view.moderation.filters.${type}`;
-        const label = te(typeKey) ? t(typeKey) : type;
+        const label = moderationTypeLabel(t, type);
 
         return (
           <Badge variant="outline" class="text-muted-foreground">

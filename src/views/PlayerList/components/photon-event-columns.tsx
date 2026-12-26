@@ -2,6 +2,7 @@ import { ArrowRight, Download } from "lucide-vue-next";
 
 import Location from "@/components/Location.vue";
 import TooltipWrapper from "@/components/ui/tooltip/TooltipWrapper.vue";
+import { photonEventLabel } from "@/shared/constants/photon";
 import { i18n } from "@/plugins/i18n";
 import { formatDateFilter } from "@/coordinators/date-coordinator";
 import { statusClass, userStatusKey } from "@/shared/utils/user";
@@ -240,7 +241,7 @@ export const createColumns = ({
 }: PhotonEventColumnsOptions): PhotonEventColumn[] => [
   {
     id: "created_at",
-    accessorFn: (row) => (row.created_at ? Date.parse(String(row.created_at)) : 0),
+    accessorFn: (row) => Date.parse(createdAtText(row.created_at) ?? "") || 0,
     header: () => t("table.playerList.date"),
     size: 130,
     cell: ({ row }) => (
@@ -259,22 +260,24 @@ export const createColumns = ({
     header: () => t("table.playerList.user"),
     size: 160,
     enableSorting: false,
-    cell: ({ row }) => (
-      <span
-        class="cursor-pointer"
-        style="padding-right: 10px"
-        onClick={(e) => {
-          e.stopPropagation();
-          onShowUser(row.original);
-        }}
-      >
-        {row.original.displayName}
-      </span>
-    ),
+    cell: ({ row }) =>
+      row.original.displayName ? (
+        <button
+          type="button"
+          class="cursor-pointer max-w-full truncate pr-2.5 text-left hover:underline"
+          onClick={(e) => {
+            e.stopPropagation();
+            onShowUser(row.original);
+          }}
+        >
+          {row.original.displayName}
+        </button>
+      ) : null,
   },
   {
     id: "type",
-    accessorKey: "type",
+    accessorFn: (row) => photonEventLabel(t, row.type),
+    cell: ({ row }) => photonEventLabel(t, row.original.type),
     header: () => t("table.playerList.type"),
     size: 140,
   },

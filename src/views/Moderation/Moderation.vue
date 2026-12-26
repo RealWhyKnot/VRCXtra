@@ -2,6 +2,7 @@
   <div class="x-container x-container-auto-height">
     <DataTableLayout
       :table="table"
+      :filtered="!!playerModerationSearch.trim() || hasSelection(filters)"
       :loading="isTableLoading"
       auto-height
       :page-sizes="pageSizes"
@@ -11,18 +12,7 @@
       <template #toolbar>
         <LogTableToolbar v-model:search="playerModerationSearch" :search-placeholder="t('view.moderation.search_placeholder')">
           <template #filters>
-            <Select multiple :model-value="playerModerationTypeFilter" @update:model-value="setPlayerModerationTypeFilter">
-              <SelectTrigger size="sm" class="min-w-32 flex-1" :aria-label="t('view.moderation.filter_placeholder')">
-                <SelectValue :placeholder="t('view.moderation.filter_placeholder')" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem v-for="item in moderationTypes" :key="item" :value="item">
-                    {{ t("view.moderation.filters." + item) }}
-                  </SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <ListFilters v-model="filters" :groups="filterGroups" :count="totalItems" :busy="isTableLoading" />
           </template>
           <template #actions>
             <DropdownMenu>
@@ -42,8 +32,8 @@
                   {{ t("view.moderation.clear_type_placeholder") }}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem v-for="item in moderationTypes" :key="item" @click="clearPlayerModerationsByType(item)">
-                  {{ t("view.moderation.filters." + item) }}
+                <DropdownMenuItem v-for="item in moderationTypes.filter(isPlayerModerationType)" :key="item" @click="clearPlayerModerationsByType(item)">
+                  {{ moderationTypeLabel(t, item) }}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -68,19 +58,15 @@
 </template>
 
 <script setup lang="ts">
-import Select from "@/components/ui/select/Select.vue";
-import SelectContent from "@/components/ui/select/SelectContent.vue";
-import SelectGroup from "@/components/ui/select/SelectGroup.vue";
-import SelectItem from "@/components/ui/select/SelectItem.vue";
-import SelectTrigger from "@/components/ui/select/SelectTrigger.vue";
-import SelectValue from "@/components/ui/select/SelectValue.vue";
+import ListFilters from "@/components/filters/ListFilters.vue";
+import { useActivityFilters } from "@/composables/use-activity-filters";
 import DropdownMenu from "@/components/ui/dropdown-menu/DropdownMenu.vue";
 import DropdownMenuContent from "@/components/ui/dropdown-menu/DropdownMenuContent.vue";
 import DropdownMenuItem from "@/components/ui/dropdown-menu/DropdownMenuItem.vue";
 import DropdownMenuLabel from "@/components/ui/dropdown-menu/DropdownMenuLabel.vue";
 import DropdownMenuSeparator from "@/components/ui/dropdown-menu/DropdownMenuSeparator.vue";
 import DropdownMenuTrigger from "@/components/ui/dropdown-menu/DropdownMenuTrigger.vue";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import type { PlayerModerationType } from "vrchat";
 import Button from "@/components/ui/button/Button.vue";
 import { RefreshCw, Trash2 } from "lucide-vue-next";
@@ -94,10 +80,12 @@ import type { PlayerModerationEntry } from "../../stores/moderation";
 import { runRefreshPlayerModerationsFlow as refreshPlayerModerations } from "../../coordinators/moderation-coordinator";
 import DataTableLayout from "../../components/ui/data-table/DataTableLayout.vue";
 import { createColumns } from "./columns.tsx";
-import { moderationTypes } from "../../shared/constants/moderation";
+import { moderationTypes, moderationFilterTypes, moderationTypeLabel } from "../../shared/constants/moderation";
 import { playerModerationRequest } from "../../api/player-moderation";
 import { usePagedDataTable } from "../../composables/use-paged-data-table";
-import { toStringList } from "../../composables/use-persisted-string-array";
+import { useUserStore } from "@/stores/user";
+import { dateGroup, withinWindow } from "@/shared/filters/dates";
+import { hasSelection, matchesChoice } from "@/shared/filters/selection";
 import LogTableToolbar from "../../components/ui/data-table/LogTableToolbar.vue";
 
 defineOptions({ name: "ModerationView" });
@@ -127,7 +115,32 @@ function logModerationError(error: unknown) {
   console.error(error);
 }
 
-const playerModerationTypeFilter = computed(() => toStringList(playerModerationTable.value.filters[0]?.value));
+const userStore = useUserStore();
+const {
+  filters,
+  types: playerModerationTypeFilter,
+  range,
+} = useActivityFilters(() => playerModerationTable.value.filters[0]?.value, setPlayerModerationTypeFilter);
+const filterGroups = computed(() => {
+  const types = {
+    key: "type",
+    label: t("table.moderation.type"),
+    options: moderationFilterTypes.map((value) => ({ value, label: moderationTypeLabel(t, value) })),
+  };
+  return [
+    dateGroup(t),
+    {
+      key: "source",
+      label: t("table.moderation.source"),
+      single: true,
+      options: [
+        { value: "me", label: t("filters.by_me") },
+        { value: "others", label: t("filters.by_others") },
+      ],
+    },
+    types,
+  ];
+});
 
 const isTableLoading = computed(() => playerModerationTable.value.loading || !isPlayerModerationFilterReady.value);
 
@@ -158,7 +171,7 @@ async function clearPlayerModerationsByType(type: string) {
   const { ok } = await modalStore.confirm({
     title: t("view.moderation.clear_confirm_title"),
     description: t("view.moderation.clear_confirm_description", {
-      type,
+      type: moderationTypeLabel(t, type),
     }),
     confirmText: t("view.moderation.clear_all"),
     destructive: true,
@@ -194,6 +207,8 @@ const moderationDisplayData = computed(() => {
     if (typeSet.size > 0 && !typeSet.has(row.type.toLowerCase())) {
       return false;
     }
+    if (!withinWindow(row.created, range.value)) return false;
+    if (!matchesChoice(filters.value, "source", row.sourceUserId === userStore.currentUser.id ? "me" : "others")) return false;
     if (searchValue) {
       const source = row.sourceDisplayName.toLowerCase();
       const target = row.targetDisplayName.toLowerCase();
@@ -210,7 +225,7 @@ const columns = createColumns({
   onDeletePrompt: deletePlayerModerationPrompt,
 });
 
-const { table, pageSizes, totalItems, handlePageSizeChange } = usePagedDataTable({
+const { table, pagination, pageSizes, totalItems, handlePageSizeChange } = usePagedDataTable({
   persistKey: "moderation",
   get data() {
     return moderationDisplayData.value;
@@ -218,5 +233,8 @@ const { table, pageSizes, totalItems, handlePageSizeChange } = usePagedDataTable
   columns,
   getRowId: (row) => row.id,
   initialSorting: [{ id: "created", desc: true }],
+});
+watch([filters, playerModerationSearch], () => {
+  pagination.value.pageIndex = 0;
 });
 </script>
