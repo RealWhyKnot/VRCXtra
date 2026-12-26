@@ -1,6 +1,64 @@
 {
   "language": "Русский (ru)",
   "translator": "Ronner (Ronner231), like3ds, Sergey004",
+  "filters": {
+    "space": "Есть места",
+    "loaded": "Загруженные результаты",
+    "not_owned": "Нет в коллекции",
+    "budget": "Хватает средств",
+    "shelf": "Коллекция",
+    "role": "Роль",
+    "master": "Мастер инстанса",
+    "moderator": "Модератор",
+    "muted": "Заглушённые",
+    "blocked": "Заблокированные",
+    "search_players": "Поиск игроков",
+    "page": "На этой странице",
+    "joined": "Уже состою",
+    "not_joined": "Не состою",
+    "owned": "Группы в моём владении",
+    "with_visits": "Посещённые",
+    "price": "Цена",
+    "with_activity": "С уведомлениями",
+    "quiet": "Без уведомлений",
+    "includes": "Содержит",
+    "with_link": "Со ссылкой",
+    "by_me": "Мои действия",
+    "by_others": "Действия других",
+    "host": "Организатор",
+    "participant": "С кем играл",
+    "all_groups": "Все группы",
+    "worn": "Уже использовались",
+    "no_wear": "Нет данных о времени",
+    "presence": "Доступность",
+    "notes": "Заметки",
+    "with_note": "С заметкой",
+    "without_note": "Без заметки",
+    "search_in": "Где искать",
+    "results": "Показать результаты",
+    "today": "Сегодня",
+    "yesterday": "Вчера",
+    "no_tags": "Без тегов",
+    "source": "Где сохранено",
+    "friends_only": "Только друзья",
+    "non_friends": "Не в друзьях",
+    "with_image": "С изображением",
+    "with_message": "С сообщением",
+    "updated": "Обновление",
+    "scope": "Показать",
+    "favorite": "Только избранное",
+    "in_game": "В игре",
+    "outside_game": "Активен вне игры",
+    "or": "или",
+    "load_failed": "Не удалось загрузить",
+    "portal_removed": "Портал удалён",
+    "chat": "Сообщение в чате",
+    "camera": "Камера",
+    "master_changed": "Новый мастер инстанса",
+    "search_events": "Поиск событий",
+    "next_week": "Ближайшие 7 дней",
+    "next_month": "Ближайшие 30 дней"
+  },
   "nav_tooltip": {
     "friends_locations": "Инстансы друзей",
     "feed": "Лента",
@@ -30,7 +88,13 @@
     "online": "ОНЛАЙН",
     "active": "АКТИВНЫЙ",
     "offline": "ОФЛАЙН",
-    "pending_offline": "Ожидание отключения"
+    "pending_offline": "Ожидание отключения",
+    "search_categories": "Где искать",
+    "search_min_chars": "Введите хотя бы 2 символа",
+    "search_worlds": "Миры",
+    "search_avatars": "Аватары",
+    "search_groups": "Группы",
+    "search_friends": "Друзья"
   },
   "view": {
     "login": {
@@ -78,6 +142,9 @@
         "External": "Внешние",
         "StringLoad": "Строка загружена",
         "ImageLoad": "Изо загружено"
+      },
+      "sessions": {
+        "date_range": "Диапазон дат"
       }
     },
     "player_list": {
@@ -299,12 +366,12 @@
         "platform_ios": "iOS",
         "any_category": "Any category",
         "any_vibe": "Any vibe",
-        "min_people": "Min people",
-        "group_hosted": "Group hosted",
-        "trending_only": "Trending worlds",
+        "min_people": "Мин. игроков",
+        "group_hosted": "От группы",
+        "trending_only": "Популярные миры",
         "search_placeholder": "Filter this list",
-        "refresh": "Refresh",
-        "full": "Full",
+        "refresh": "Обновить",
+        "full": "Нет мест",
         "queue": "{count} in queue",
         "friends_here": "Friends here: {count}",
         "hosted_by": "Hosted by {name}",
@@ -315,39 +382,70 @@
         "face_look_up": "Find out who this is",
         "face_open_profile": "Open profile",
         "face_is_avatar": "Can't tell who's wearing this avatar.",
-        "face_not_found": "Couldn't work out who this is from the picture."
+        "face_not_found": "Couldn't work out who this is from the picture.",
+        "filters": "Фильтры",
+        "clear_filters": "Сбросить фильтры"
       },
       "marketplace": {
         "creator_earnings": "Creator Earnings",
-        "creator_earnings_description": "See what your marketplace listings have earned"
+        "creator_earnings_description": "See what your marketplace listings have earned",
+        "owned": "Уже есть",
+        "free": "Бесплатно",
+        "credits": "{credits}V"
       },
       "my_groups": {
-        "group": "Group",
-        "members": "Members",
-        "notifications": "Notifications",
+        "group": "Группа",
+        "members": "Участники",
+        "notifications": "Уведомления",
         "last_notification": "Last notification",
         "visits": "Visits",
         "time_spent": "Time spent",
-        "last_visit": "Last visit",
-        "never": "Never",
+        "last_visit": "Последний визит",
+        "never": "Никогда",
         "leave": "Leave",
-        "owner": "Owner",
-        "refresh": "Refresh",
-        "search_placeholder": "Search groups",
+        "owner": "Владелец",
+        "refresh": "Обновить",
+        "search_placeholder": "Поиск групп",
         "load_failed": "Couldn't load your groups."
       },
       "jams": {
         "title": "Jams",
-        "world": "World",
-        "avatar": "Avatar",
-        "state": "State",
-        "opens": "Opens",
-        "closes": "Closes",
-        "open": "Open",
-        "closed": "Closed",
-        "submission": "Submission",
-        "submitted": "Submitted",
-        "description": "World and avatar jam submissions"
+        "world": "Мир",
+        "avatar": "Аватар",
+        "state": "Статус",
+        "opens": "Начало",
+        "closes": "Срок подачи",
+        "open": "Открыт",
+        "closed": "Закрыт",
+        "submission": "Работа",
+        "submitted": "Отправлено",
+        "description": "World and avatar jam submissions",
+        "announced": "Объявлен",
+        "submissions_closed": "Приём работ завершён",
+        "winners_selected": "Победители выбраны"
+      },
+      "people_patterns": {
+        "with_friends": "С друзьями",
+        "last_seen": "Последняя встреча",
+        "instances": "Инстансы",
+        "time_together": "Время вместе",
+        "sightings": "Встречи",
+        "last_world": "Последний мир",
+        "when": "Когда",
+        "world": "Мир",
+        "result": "Результат",
+        "my_share": "Вашего времени",
+        "their_share": "Времени игрока",
+        "outcome_started": "Голосование начато",
+        "outcome_passed": "Исключён",
+        "outcome_self": "Вас исключили",
+        "friends": "Друзья",
+        "worlds": "Миры",
+        "refresh": "Обновить",
+        "search_placeholder": "Поиск"
+      },
+      "instance_log": {
+        "filters": "Фильтры"
       }
     },
     "profile": {
@@ -761,6 +859,10 @@
         "expires": "Expires",
         "expired": "Expired",
         "renews": "Renews"
+      },
+      "activity": {
+        "period_7": "Последние 7 дней",
+        "period_30": "Последние 30 дней"
       }
     },
     "world": {
@@ -898,7 +1000,8 @@
         "memo": "Заметка VRCXtra",
         "memo_placeholder": "Нажмите, чтобы добавить заметку",
         "listings": "Списки ",
-        "gallery": "Галерея"
+        "gallery": "Галерея",
+        "visibility": "Видимость"
       },
       "json": {
         "header": "JSON"
@@ -1580,6 +1683,9 @@
       "cleared": "Cleared",
       "added": "Added {name}",
       "removed": "Removed {name}"
+    },
+    "purchase_history": {
+      "from": "От"
     }
   },
   "confirm": {
@@ -2012,7 +2118,10 @@
   },
   "common": {
     "actions": {
-      "retry": "Retry"
-    }
+      "retry": "Повторить",
+      "remove": "Убрать"
+    },
+    "no_matching_records": "Совпадений нет",
+    "load_more": "Загрузить ещё"
   }
 }

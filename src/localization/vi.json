@@ -1,6 +1,64 @@
 {
   "language": "Tiếng Việt (vi)",
   "translator": "MenacingExiler",
+  "filters": {
+    "space": "Còn chỗ",
+    "loaded": "Kết quả đã tải",
+    "not_owned": "Chưa sở hữu",
+    "budget": "Đủ số dư",
+    "shelf": "Bộ sưu tập",
+    "role": "Vai trò",
+    "master": "Chủ phiên",
+    "moderator": "Điều hành viên",
+    "muted": "Đã tắt tiếng",
+    "blocked": "Đã chặn",
+    "search_players": "Tìm người chơi",
+    "page": "Trên trang này",
+    "joined": "Đã tham gia",
+    "not_joined": "Chưa tham gia",
+    "owned": "Nhóm tôi sở hữu",
+    "with_visits": "Đã ghé thăm",
+    "price": "Giá",
+    "with_activity": "Có thông báo",
+    "quiet": "Không có thông báo",
+    "includes": "Bao gồm",
+    "with_link": "Có liên kết",
+    "by_me": "Do tôi thực hiện",
+    "by_others": "Do người khác thực hiện",
+    "host": "Chủ phòng",
+    "participant": "Đã chơi cùng",
+    "all_groups": "Tất cả nhóm",
+    "worn": "Đã từng dùng",
+    "no_wear": "Chưa ghi nhận thời gian",
+    "presence": "Trạng thái hoạt động",
+    "notes": "Ghi chú",
+    "with_note": "Có ghi chú",
+    "without_note": "Không có ghi chú",
+    "search_in": "Tìm trong",
+    "results": "Xem kết quả",
+    "today": "Hôm nay",
+    "yesterday": "Hôm qua",
+    "no_tags": "Không có thẻ",
+    "source": "Nơi lưu",
+    "friends_only": "Chỉ bạn bè",
+    "non_friends": "Không phải bạn bè",
+    "with_image": "Có hình ảnh",
+    "with_message": "Có tin nhắn",
+    "updated": "Cập nhật",
+    "scope": "Hiển thị",
+    "favorite": "Chỉ mục yêu thích",
+    "in_game": "Trong game",
+    "outside_game": "Hoạt động ngoài game",
+    "or": "hoặc",
+    "load_failed": "Không tải được",
+    "portal_removed": "Đã xóa cổng",
+    "chat": "Tin nhắn trò chuyện",
+    "camera": "Máy ảnh",
+    "master_changed": "Chủ phòng mới",
+    "search_events": "Tìm sự kiện",
+    "next_week": "7 ngày tới",
+    "next_month": "30 ngày tới"
+  },
   "nav_tooltip": {
     "feed": "Feed",
     "game_log": "Game Log",
@@ -26,7 +84,13 @@
     "online": "ONLINE",
     "active": "ACTIVE",
     "offline": "OFFLINE",
-    "pending_offline": "Đang chờ Offline"
+    "pending_offline": "Đang chờ Offline",
+    "search_categories": "Tìm trong",
+    "search_min_chars": "Nhập ít nhất 2 ký tự",
+    "search_worlds": "Thế giới",
+    "search_avatars": "Avatar",
+    "search_groups": "Nhóm",
+    "search_friends": "Bạn bè"
   },
   "view": {
     "login": {
@@ -51,11 +115,24 @@
     },
     "feed": {
       "favorites_only_tooltip": "Lọc mỗi yêu thích",
-      "search_placeholder": "Tìm kiếm"
+      "search_placeholder": "Tìm kiếm",
+      "filters": {
+        "Avatar": "Avatar",
+        "Status": "Trạng thái"
+      }
     },
     "game_log": {
       "filter_placeholder": "Lọc",
-      "search_placeholder": "Tìm Kiếm"
+      "search_placeholder": "Tìm Kiếm",
+      "sessions": {
+        "date_range": "Khoảng ngày"
+      },
+      "filters": {
+        "Event": "Sự kiện",
+        "OnPlayerJoined": "Người chơi vào",
+        "OnPlayerLeft": "Người chơi rời đi",
+        "PortalSpawn": "Tạo cổng"
+      }
     },
     "player_list": {
       "photon": {
@@ -135,7 +212,8 @@
       "search_placeholder": "Tìm kiếm",
       "refresh_tooltip": "Làm mới",
       "filters": {
-        "votetokick": "Vote to kick"
+        "votetokick": "Vote to kick",
+        "groupChange": "Đổi nhóm"
       }
     },
     "friend_list": {
@@ -168,12 +246,12 @@
         "platform_ios": "iOS",
         "any_category": "Any category",
         "any_vibe": "Any vibe",
-        "min_people": "Min people",
-        "group_hosted": "Group hosted",
-        "trending_only": "Trending worlds",
+        "min_people": "Số người tối thiểu",
+        "group_hosted": "Do nhóm tổ chức",
+        "trending_only": "Thế giới thịnh hành",
         "search_placeholder": "Filter this list",
-        "refresh": "Refresh",
-        "full": "Full",
+        "refresh": "Làm mới",
+        "full": "Đã đầy",
         "queue": "{count} in queue",
         "friends_here": "Friends here: {count}",
         "hosted_by": "Hosted by {name}",
@@ -184,43 +262,74 @@
         "face_look_up": "Find out who this is",
         "face_open_profile": "Open profile",
         "face_is_avatar": "Can't tell who's wearing this avatar.",
-        "face_not_found": "Couldn't work out who this is from the picture."
+        "face_not_found": "Couldn't work out who this is from the picture.",
+        "filters": "Bộ lọc",
+        "clear_filters": "Xóa bộ lọc"
       },
       "marketplace": {
         "creator_earnings": "Creator Earnings",
-        "creator_earnings_description": "See what your marketplace listings have earned"
+        "creator_earnings_description": "See what your marketplace listings have earned",
+        "owned": "Đã sở hữu",
+        "free": "Miễn phí",
+        "credits": "{credits}V"
       },
       "group": {
         "my_groups": "My Groups",
         "my_groups_description": "View your groups and leave the ones you don't use"
       },
       "my_groups": {
-        "group": "Group",
-        "members": "Members",
-        "notifications": "Notifications",
+        "group": "Nhóm",
+        "members": "Thành viên",
+        "notifications": "Thông báo",
         "last_notification": "Last notification",
         "visits": "Visits",
         "time_spent": "Time spent",
-        "last_visit": "Last visit",
-        "never": "Never",
+        "last_visit": "Lần ghé gần nhất",
+        "never": "Chưa bao giờ",
         "leave": "Leave",
-        "owner": "Owner",
-        "refresh": "Refresh",
-        "search_placeholder": "Search groups",
+        "owner": "Chủ sở hữu",
+        "refresh": "Làm mới",
+        "search_placeholder": "Tìm nhóm",
         "load_failed": "Couldn't load your groups."
       },
       "jams": {
         "title": "Jams",
-        "world": "World",
+        "world": "Thế giới",
         "avatar": "Avatar",
-        "state": "State",
-        "opens": "Opens",
-        "closes": "Closes",
-        "open": "Open",
-        "closed": "Closed",
-        "submission": "Submission",
-        "submitted": "Submitted",
-        "description": "World and avatar jam submissions"
+        "state": "Trạng thái",
+        "opens": "Mở đơn",
+        "closes": "Hạn nộp",
+        "open": "Đang mở",
+        "closed": "Đã đóng",
+        "submission": "Bài dự thi",
+        "submitted": "Ngày nộp",
+        "description": "World and avatar jam submissions",
+        "announced": "Đã công bố",
+        "submissions_closed": "Đã ngừng nhận bài",
+        "winners_selected": "Đã chọn người thắng"
+      },
+      "people_patterns": {
+        "with_friends": "Có bạn bè",
+        "last_seen": "Lần gặp gần nhất",
+        "instances": "Phiên",
+        "time_together": "Thời gian bên nhau",
+        "sightings": "Số lần gặp",
+        "last_world": "Thế giới gần nhất",
+        "when": "Thời điểm",
+        "world": "Thế giới",
+        "result": "Kết quả",
+        "my_share": "Trong thời gian của bạn",
+        "their_share": "Trong thời gian của họ",
+        "outcome_started": "Đã bắt đầu bỏ phiếu",
+        "outcome_passed": "Đã bị đuổi",
+        "outcome_self": "Bạn đã bị đuổi",
+        "friends": "Bạn bè",
+        "worlds": "Thế giới",
+        "refresh": "Làm mới",
+        "search_placeholder": "Tìm kiếm"
+      },
+      "instance_log": {
+        "filters": "Bộ lọc"
       }
     },
     "profile": {
@@ -669,6 +778,10 @@
         "expires": "Expires",
         "expired": "Expired",
         "renews": "Renews"
+      },
+      "activity": {
+        "period_7": "7 ngày qua",
+        "period_30": "30 ngày qua"
       }
     },
     "world": {
@@ -796,7 +909,8 @@
         "platform": "Nền tảng",
         "time_spent": "Thời gian đã ở",
         "memo": "Ghi nhớ",
-        "memo_placeholder": "Bấm để tạo ghi nhớ"
+        "memo_placeholder": "Bấm để tạo ghi nhớ",
+        "visibility": "Chế độ hiển thị"
       },
       "json": {
         "header": "JSON"
@@ -974,7 +1088,8 @@
       "normal": "Bình thường",
       "group": "Nhóm",
       "legacy": "Legacy",
-      "roles": "Vai trò"
+      "roles": "Vai trò",
+      "content_emoji": "Biểu tượng cảm xúc"
     },
     "launch": {
       "header": "Khởi động",
@@ -1409,6 +1524,9 @@
       "cleared": "Cleared",
       "added": "Added {name}",
       "removed": "Removed {name}"
+    },
+    "purchase_history": {
+      "from": "Từ"
     }
   },
   "prompt": {
@@ -1708,7 +1826,10 @@
   },
   "common": {
     "actions": {
-      "retry": "Retry"
-    }
+      "retry": "Thử lại",
+      "remove": "Xóa"
+    },
+    "no_matching_records": "Không có kết quả phù hợp",
+    "load_more": "Tải thêm"
   }
 }

@@ -1,6 +1,64 @@
 {
   "language": "Čeština (cs)",
   "translator": "-",
+  "filters": {
+    "space": "Volná místa",
+    "loaded": "Načtené výsledky",
+    "not_owned": "Nevlastním",
+    "budget": "Do výše zůstatku",
+    "shelf": "Kolekce",
+    "role": "Role",
+    "master": "Správce instance",
+    "moderator": "Moderátor",
+    "muted": "Ztlumení",
+    "blocked": "Zablokovaní",
+    "search_players": "Hledat hráče",
+    "page": "Na této stránce",
+    "joined": "Jsem členem",
+    "not_joined": "Nejsem členem",
+    "owned": "Skupiny, které vlastním",
+    "with_visits": "Navštívené",
+    "price": "Cena",
+    "with_activity": "S oznámeními",
+    "quiet": "Bez oznámení",
+    "includes": "Obsahuje",
+    "with_link": "S odkazem",
+    "by_me": "Ode mě",
+    "by_others": "Od ostatních",
+    "host": "Hostitel",
+    "participant": "Spoluhráči",
+    "all_groups": "Všechny skupiny",
+    "worn": "Už použité",
+    "no_wear": "Bez záznamu o použití",
+    "presence": "Dostupnost",
+    "notes": "Poznámky",
+    "with_note": "S poznámkou",
+    "without_note": "Bez poznámky",
+    "search_in": "Hledat v",
+    "results": "Zobrazit výsledky",
+    "today": "Dnes",
+    "yesterday": "Včera",
+    "no_tags": "Bez štítků",
+    "source": "Uloženo v",
+    "friends_only": "Jen přátelé",
+    "non_friends": "Mimo přátele",
+    "with_image": "S obrázkem",
+    "with_message": "Se zprávou",
+    "updated": "Aktualizace",
+    "scope": "Zobrazit",
+    "favorite": "Jen oblíbené",
+    "in_game": "Ve hře",
+    "outside_game": "Aktivní mimo hru",
+    "or": "nebo",
+    "load_failed": "Načítání se nezdařilo",
+    "portal_removed": "Portál odstraněn",
+    "chat": "Zpráva v chatu",
+    "camera": "Kamera",
+    "master_changed": "Nový správce instance",
+    "search_events": "Hledat události",
+    "next_week": "Příštích 7 dní",
+    "next_month": "Příštích 30 dní"
+  },
   "nav_tooltip": {
     "feed": "Zdroj",
     "game_log": "Záznam hry",
@@ -26,7 +84,13 @@
     "online": "ONLINE",
     "active": "ACTIVE",
     "offline": "OFFLINE",
-    "pending_offline": "Pending Offline"
+    "pending_offline": "Pending Offline",
+    "search_categories": "Hledat v",
+    "search_min_chars": "Zadejte alespoň 2 znaky",
+    "search_worlds": "Světy",
+    "search_avatars": "Avataři",
+    "search_groups": "Skupiny",
+    "search_friends": "Přátelé"
   },
   "view": {
     "login": {
@@ -51,11 +115,24 @@
     },
     "feed": {
       "favorites_only_tooltip": "Zobrazit pouze oblíbené",
-      "search_placeholder": "Vyhledat"
+      "search_placeholder": "Vyhledat",
+      "filters": {
+        "Avatar": "Avatar",
+        "Status": "Stav"
+      }
     },
     "game_log": {
       "filter_placeholder": "Filtrovat",
-      "search_placeholder": "Vyhledat"
+      "search_placeholder": "Vyhledat",
+      "sessions": {
+        "date_range": "Rozmezí dat"
+      },
+      "filters": {
+        "Event": "Událost",
+        "OnPlayerJoined": "Hráč se připojil",
+        "OnPlayerLeft": "Hráč odešel",
+        "PortalSpawn": "Vytvoření portálu"
+      }
     },
     "player_list": {
       "photon": {
@@ -142,7 +219,8 @@
       "search_placeholder": "Vyhledat",
       "refresh_tooltip": "Obnovit",
       "filters": {
-        "votetokick": "Vote to kick"
+        "votetokick": "Vote to kick",
+        "groupChange": "Změna skupiny"
       }
     },
     "friend_list": {
@@ -175,12 +253,12 @@
         "platform_ios": "iOS",
         "any_category": "Any category",
         "any_vibe": "Any vibe",
-        "min_people": "Min people",
-        "group_hosted": "Group hosted",
-        "trending_only": "Trending worlds",
+        "min_people": "Min. počet lidí",
+        "group_hosted": "Pořádá skupina",
+        "trending_only": "Populární světy",
         "search_placeholder": "Filter this list",
-        "refresh": "Refresh",
-        "full": "Full",
+        "refresh": "Obnovit",
+        "full": "Obsazeno",
         "queue": "{count} in queue",
         "friends_here": "Friends here: {count}",
         "hosted_by": "Hosted by {name}",
@@ -191,43 +269,74 @@
         "face_look_up": "Find out who this is",
         "face_open_profile": "Open profile",
         "face_is_avatar": "Can't tell who's wearing this avatar.",
-        "face_not_found": "Couldn't work out who this is from the picture."
+        "face_not_found": "Couldn't work out who this is from the picture.",
+        "filters": "Filtry",
+        "clear_filters": "Zrušit filtry"
       },
       "marketplace": {
         "creator_earnings": "Creator Earnings",
-        "creator_earnings_description": "See what your marketplace listings have earned"
+        "creator_earnings_description": "See what your marketplace listings have earned",
+        "owned": "Vlastním",
+        "free": "Zdarma",
+        "credits": "{credits}V"
       },
       "group": {
         "my_groups": "My Groups",
         "my_groups_description": "View your groups and leave the ones you don't use"
       },
       "my_groups": {
-        "group": "Group",
-        "members": "Members",
-        "notifications": "Notifications",
+        "group": "Skupina",
+        "members": "Členové",
+        "notifications": "Oznámení",
         "last_notification": "Last notification",
         "visits": "Visits",
         "time_spent": "Time spent",
-        "last_visit": "Last visit",
-        "never": "Never",
+        "last_visit": "Poslední návštěva",
+        "never": "Nikdy",
         "leave": "Leave",
-        "owner": "Owner",
-        "refresh": "Refresh",
-        "search_placeholder": "Search groups",
+        "owner": "Vlastník",
+        "refresh": "Obnovit",
+        "search_placeholder": "Hledat skupiny",
         "load_failed": "Couldn't load your groups."
       },
       "jams": {
         "title": "Jams",
-        "world": "World",
+        "world": "Svět",
         "avatar": "Avatar",
-        "state": "State",
-        "opens": "Opens",
-        "closes": "Closes",
-        "open": "Open",
-        "closed": "Closed",
-        "submission": "Submission",
-        "submitted": "Submitted",
-        "description": "World and avatar jam submissions"
+        "state": "Stav",
+        "opens": "Začátek",
+        "closes": "Uzávěrka",
+        "open": "Otevřeno",
+        "closed": "Ukončeno",
+        "submission": "Příspěvek",
+        "submitted": "Odesláno",
+        "description": "World and avatar jam submissions",
+        "announced": "Oznámeno",
+        "submissions_closed": "Příjem ukončen",
+        "winners_selected": "Vítězové vybráni"
+      },
+      "people_patterns": {
+        "with_friends": "S přáteli",
+        "last_seen": "Poslední setkání",
+        "instances": "Instance",
+        "time_together": "Společný čas",
+        "sightings": "Setkání",
+        "last_world": "Poslední svět",
+        "when": "Kdy",
+        "world": "Svět",
+        "result": "Výsledek",
+        "my_share": "Z vašeho času",
+        "their_share": "Z času druhého hráče",
+        "outcome_started": "Hlasování zahájeno",
+        "outcome_passed": "Vyloučení",
+        "outcome_self": "Byli jste vyloučeni",
+        "friends": "Přátelé",
+        "worlds": "Světy",
+        "refresh": "Obnovit",
+        "search_placeholder": "Hledat"
+      },
+      "instance_log": {
+        "filters": "Filtry"
       }
     },
     "profile": {
@@ -734,6 +843,10 @@
         "expires": "Expires",
         "expired": "Expired",
         "renews": "Renews"
+      },
+      "activity": {
+        "period_7": "Posledních 7 dní",
+        "period_30": "Posledních 30 dní"
       }
     },
     "world": {
@@ -864,7 +977,8 @@
         "version": "Version",
         "platform": "Platform",
         "memo": "Memo",
-        "memo_placeholder": "Click to add a memo"
+        "memo_placeholder": "Click to add a memo",
+        "visibility": "Viditelnost"
       },
       "json": {
         "header": "JSON"
@@ -1046,7 +1160,8 @@
       "normal": "Normal",
       "group": "Group",
       "legacy": "Legacy",
-      "roles": "Roles"
+      "roles": "Roles",
+      "content_emoji": "Emodži"
     },
     "launch": {
       "header": "Launch",
@@ -1492,6 +1607,9 @@
       "cleared": "Cleared",
       "added": "Added {name}",
       "removed": "Removed {name}"
+    },
+    "purchase_history": {
+      "from": "Od"
     }
   },
   "confirm": {
@@ -1910,7 +2028,10 @@
   },
   "common": {
     "actions": {
-      "retry": "Retry"
-    }
+      "retry": "Zkusit znovu",
+      "remove": "Odebrat"
+    },
+    "no_matching_records": "Žádné výsledky",
+    "load_more": "Načíst další"
   }
 }

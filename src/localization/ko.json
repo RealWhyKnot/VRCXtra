@@ -1,6 +1,64 @@
 {
   "language": "한국어 (ko)",
   "translator": "pypy",
+  "filters": {
+    "space": "빈자리 있음",
+    "loaded": "불러온 결과",
+    "not_owned": "미보유",
+    "budget": "잔액으로 구매 가능",
+    "shelf": "컬렉션",
+    "role": "역할",
+    "master": "인스턴스 마스터",
+    "moderator": "관리자",
+    "muted": "음소거됨",
+    "blocked": "차단됨",
+    "search_players": "플레이어 검색",
+    "page": "현재 페이지에서",
+    "joined": "가입함",
+    "not_joined": "미가입",
+    "owned": "내가 소유한 그룹",
+    "with_visits": "방문함",
+    "price": "가격",
+    "with_activity": "알림 있음",
+    "quiet": "알림 없음",
+    "includes": "포함된 내용",
+    "with_link": "링크 있음",
+    "by_me": "내가 한 조치",
+    "by_others": "상대가 한 조치",
+    "host": "호스트",
+    "participant": "함께 플레이한 사람",
+    "all_groups": "모든 그룹",
+    "worn": "착용한 적 있음",
+    "no_wear": "사용 시간 기록 없음",
+    "presence": "접속 상태",
+    "notes": "메모",
+    "with_note": "메모 있음",
+    "without_note": "메모 없음",
+    "search_in": "검색 범위",
+    "results": "결과 보기",
+    "today": "오늘",
+    "yesterday": "어제",
+    "no_tags": "태그 없음",
+    "source": "저장 위치",
+    "friends_only": "친구만",
+    "non_friends": "친구 아님",
+    "with_image": "이미지 있음",
+    "with_message": "메시지 있음",
+    "updated": "업데이트 날짜",
+    "scope": "표시",
+    "favorite": "즐겨찾기만",
+    "in_game": "게임 중",
+    "outside_game": "게임 밖에서 활동 중",
+    "or": "또는",
+    "load_failed": "불러오지 못했습니다",
+    "portal_removed": "포털 삭제",
+    "chat": "채팅 메시지",
+    "camera": "카메라",
+    "master_changed": "마스터 변경",
+    "search_events": "이벤트 검색",
+    "next_week": "앞으로 7일",
+    "next_month": "앞으로 30일"
+  },
   "nav_tooltip": {
     "feed": "피드",
     "game_log": "VRChat 로그",
@@ -26,7 +84,13 @@
     "online": "온라인",
     "active": "활성",
     "offline": "오프라인",
-    "pending_offline": "오프라인 대기"
+    "pending_offline": "오프라인 대기",
+    "search_categories": "검색 대상",
+    "search_min_chars": "두 글자 이상 입력하세요",
+    "search_worlds": "월드",
+    "search_avatars": "아바타",
+    "search_groups": "그룹",
+    "search_friends": "친구"
   },
   "view": {
     "login": {
@@ -51,11 +115,24 @@
     },
     "feed": {
       "favorites_only_tooltip": "친한 친구만 보기",
-      "search_placeholder": "검색"
+      "search_placeholder": "검색",
+      "filters": {
+        "Avatar": "아바타",
+        "Status": "상태"
+      }
     },
     "game_log": {
       "filter_placeholder": "필터",
-      "search_placeholder": "검색"
+      "search_placeholder": "검색",
+      "sessions": {
+        "date_range": "기간"
+      },
+      "filters": {
+        "Event": "이벤트",
+        "OnPlayerJoined": "플레이어 입장",
+        "OnPlayerLeft": "플레이어 퇴장",
+        "PortalSpawn": "포털 생성"
+      }
     },
     "player_list": {
       "photon": {
@@ -146,7 +223,8 @@
       "search_placeholder": "검색",
       "refresh_tooltip": "새로고침",
       "filters": {
-        "votetokick": "Vote to kick"
+        "votetokick": "Vote to kick",
+        "groupChange": "그룹 변경"
       }
     },
     "friend_list": {
@@ -179,12 +257,12 @@
         "platform_ios": "iOS",
         "any_category": "Any category",
         "any_vibe": "Any vibe",
-        "min_people": "Min people",
-        "group_hosted": "Group hosted",
-        "trending_only": "Trending worlds",
+        "min_people": "최소 인원",
+        "group_hosted": "그룹 주최",
+        "trending_only": "인기 월드",
         "search_placeholder": "Filter this list",
-        "refresh": "Refresh",
-        "full": "Full",
+        "refresh": "새로고침",
+        "full": "정원 마감",
         "queue": "{count} in queue",
         "friends_here": "Friends here: {count}",
         "hosted_by": "Hosted by {name}",
@@ -195,43 +273,74 @@
         "face_look_up": "Find out who this is",
         "face_open_profile": "Open profile",
         "face_is_avatar": "Can't tell who's wearing this avatar.",
-        "face_not_found": "Couldn't work out who this is from the picture."
+        "face_not_found": "Couldn't work out who this is from the picture.",
+        "filters": "필터",
+        "clear_filters": "필터 지우기"
       },
       "marketplace": {
         "creator_earnings": "Creator Earnings",
-        "creator_earnings_description": "See what your marketplace listings have earned"
+        "creator_earnings_description": "See what your marketplace listings have earned",
+        "owned": "보유 중",
+        "free": "무료",
+        "credits": "{credits}V"
       },
       "group": {
         "my_groups": "My Groups",
         "my_groups_description": "View your groups and leave the ones you don't use"
       },
       "my_groups": {
-        "group": "Group",
-        "members": "Members",
-        "notifications": "Notifications",
+        "group": "그룹",
+        "members": "멤버 수",
+        "notifications": "알림",
         "last_notification": "Last notification",
         "visits": "Visits",
         "time_spent": "Time spent",
-        "last_visit": "Last visit",
-        "never": "Never",
+        "last_visit": "마지막 방문",
+        "never": "방문한 적 없음",
         "leave": "Leave",
-        "owner": "Owner",
-        "refresh": "Refresh",
-        "search_placeholder": "Search groups",
+        "owner": "소유자",
+        "refresh": "새로고침",
+        "search_placeholder": "그룹 검색",
         "load_failed": "Couldn't load your groups."
       },
       "jams": {
         "title": "Jams",
-        "world": "World",
-        "avatar": "Avatar",
-        "state": "State",
-        "opens": "Opens",
-        "closes": "Closes",
-        "open": "Open",
-        "closed": "Closed",
-        "submission": "Submission",
-        "submitted": "Submitted",
-        "description": "World and avatar jam submissions"
+        "world": "월드",
+        "avatar": "아바타",
+        "state": "상태",
+        "opens": "접수 시작",
+        "closes": "마감",
+        "open": "접수 중",
+        "closed": "종료",
+        "submission": "출품작",
+        "submitted": "제출일",
+        "description": "World and avatar jam submissions",
+        "announced": "공지됨",
+        "submissions_closed": "접수 마감",
+        "winners_selected": "수상자 선정"
+      },
+      "people_patterns": {
+        "with_friends": "친구가 있는 곳",
+        "last_seen": "마지막 만남",
+        "instances": "인스턴스 수",
+        "time_together": "함께한 시간",
+        "sightings": "만난 횟수",
+        "last_world": "마지막 월드",
+        "when": "날짜",
+        "world": "월드",
+        "result": "결과",
+        "my_share": "내 시간 중 비율",
+        "their_share": "상대 시간 중 비율",
+        "outcome_started": "투표 시작",
+        "outcome_passed": "추방됨",
+        "outcome_self": "내가 추방됨",
+        "friends": "친구",
+        "worlds": "월드",
+        "refresh": "새로고침",
+        "search_placeholder": "검색"
+      },
+      "instance_log": {
+        "filters": "필터"
       }
     },
     "profile": {
@@ -680,6 +789,10 @@
         "expires": "Expires",
         "expired": "Expired",
         "renews": "Renews"
+      },
+      "activity": {
+        "period_7": "최근 7일",
+        "period_30": "최근 30일"
       }
     },
     "world": {
@@ -807,7 +920,8 @@
         "platform": "플랫폼",
         "time_spent": "방문 시간",
         "memo": "VRCXtra 메모",
-        "memo_placeholder": "-"
+        "memo_placeholder": "-",
+        "visibility": "공개 범위"
       },
       "json": {
         "header": "JSON"
@@ -985,7 +1099,8 @@
       "normal": "일반",
       "group": "그룹",
       "legacy": "Legacy",
-      "roles": "역할"
+      "roles": "역할",
+      "content_emoji": "이모지"
     },
     "launch": {
       "header": "VRChat 실행",
@@ -1420,6 +1535,9 @@
       "cleared": "Cleared",
       "added": "Added {name}",
       "removed": "Removed {name}"
+    },
+    "purchase_history": {
+      "from": "보낸 사람"
     }
   },
   "prompt": {
@@ -1719,7 +1837,10 @@
   },
   "common": {
     "actions": {
-      "retry": "Retry"
-    }
+      "retry": "다시 시도",
+      "remove": "제거"
+    },
+    "no_matching_records": "일치하는 결과가 없습니다",
+    "load_more": "더 불러오기"
   }
 }

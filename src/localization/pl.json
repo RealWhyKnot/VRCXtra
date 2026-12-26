@@ -1,6 +1,64 @@
 {
   "language": "Polski (pl)",
   "translator": "Patroll",
+  "filters": {
+    "space": "Wolne miejsca",
+    "loaded": "Wczytane wyniki",
+    "not_owned": "Nie mam",
+    "budget": "W ramach salda",
+    "shelf": "Kolekcja",
+    "role": "Rola",
+    "master": "Gospodarz instancji",
+    "moderator": "Moderator",
+    "muted": "Wyciszeni",
+    "blocked": "Zablokowani",
+    "search_players": "Szukaj graczy",
+    "page": "Na tej stronie",
+    "joined": "Jestem członkiem",
+    "not_joined": "Nie należę",
+    "owned": "Grupy, które posiadam",
+    "with_visits": "Odwiedzone",
+    "price": "Cena",
+    "with_activity": "Z powiadomieniami",
+    "quiet": "Bez powiadomień",
+    "includes": "Zawiera",
+    "with_link": "Z linkiem",
+    "by_me": "Przeze mnie",
+    "by_others": "Przez innych",
+    "host": "Gospodarz",
+    "participant": "Współgracze",
+    "all_groups": "Wszystkie grupy",
+    "worn": "Używane wcześniej",
+    "no_wear": "Brak zapisanego czasu",
+    "presence": "Dostępność",
+    "notes": "Notatki",
+    "with_note": "Z notatką",
+    "without_note": "Bez notatki",
+    "search_in": "Szukaj w",
+    "results": "Pokaż wyniki",
+    "today": "Dzisiaj",
+    "yesterday": "Wczoraj",
+    "no_tags": "Bez tagów",
+    "source": "Miejsce zapisu",
+    "friends_only": "Tylko znajomi",
+    "non_friends": "Spoza znajomych",
+    "with_image": "Z obrazem",
+    "with_message": "Z wiadomością",
+    "updated": "Aktualizacja",
+    "scope": "Pokaż",
+    "favorite": "Tylko ulubione",
+    "in_game": "W grze",
+    "outside_game": "Aktywny poza grą",
+    "or": "lub",
+    "load_failed": "Nie udało się wczytać",
+    "portal_removed": "Usunięto portal",
+    "chat": "Wiadomość na czacie",
+    "camera": "Kamera",
+    "master_changed": "Nowy zarządca instancji",
+    "search_events": "Szukaj zdarzeń",
+    "next_week": "Najbliższe 7 dni",
+    "next_month": "Najbliższe 30 dni"
+  },
   "nav_tooltip": {
     "friends_locations": "Lokalizacja znajomych",
     "feed": "Aktywność",
@@ -55,7 +113,13 @@
     "online": "ONLINE",
     "active": "AKTYWNI",
     "offline": "OFFLINE",
-    "pending_offline": "Oczekujące offline"
+    "pending_offline": "Oczekujące offline",
+    "search_categories": "Szukaj w",
+    "search_min_chars": "Wpisz co najmniej 2 znaki",
+    "search_worlds": "Światy",
+    "search_avatars": "Awatary",
+    "search_groups": "Grupy",
+    "search_friends": "Znajomi"
   },
   "view": {
     "login": {
@@ -109,6 +173,9 @@
         "External": "Zewnętrzne",
         "StringLoad": "Załadowano string",
         "ImageLoad": "Załadowano obraz"
+      },
+      "sessions": {
+        "date_range": "Zakres dat"
       }
     },
     "player_list": {
@@ -390,12 +457,12 @@
         "platform_ios": "iOS",
         "any_category": "Any category",
         "any_vibe": "Any vibe",
-        "min_people": "Min people",
-        "group_hosted": "Group hosted",
-        "trending_only": "Trending worlds",
+        "min_people": "Min. liczba osób",
+        "group_hosted": "Organizowane przez grupę",
+        "trending_only": "Popularne światy",
         "search_placeholder": "Filter this list",
-        "refresh": "Refresh",
-        "full": "Full",
+        "refresh": "Odśwież",
+        "full": "Brak miejsc",
         "queue": "{count} in queue",
         "friends_here": "Friends here: {count}",
         "hosted_by": "Hosted by {name}",
@@ -406,39 +473,70 @@
         "face_look_up": "Find out who this is",
         "face_open_profile": "Open profile",
         "face_is_avatar": "Can't tell who's wearing this avatar.",
-        "face_not_found": "Couldn't work out who this is from the picture."
+        "face_not_found": "Couldn't work out who this is from the picture.",
+        "filters": "Filtry",
+        "clear_filters": "Wyczyść filtry"
       },
       "marketplace": {
         "creator_earnings": "Creator Earnings",
-        "creator_earnings_description": "See what your marketplace listings have earned"
+        "creator_earnings_description": "See what your marketplace listings have earned",
+        "owned": "Mam",
+        "free": "Za darmo",
+        "credits": "{credits}V"
       },
       "my_groups": {
-        "group": "Group",
-        "members": "Members",
-        "notifications": "Notifications",
+        "group": "Grupa",
+        "members": "Członkowie",
+        "notifications": "Powiadomienia",
         "last_notification": "Last notification",
         "visits": "Visits",
         "time_spent": "Time spent",
-        "last_visit": "Last visit",
-        "never": "Never",
+        "last_visit": "Ostatnia wizyta",
+        "never": "Nigdy",
         "leave": "Leave",
-        "owner": "Owner",
-        "refresh": "Refresh",
-        "search_placeholder": "Search groups",
+        "owner": "Właściciel",
+        "refresh": "Odśwież",
+        "search_placeholder": "Szukaj grup",
         "load_failed": "Couldn't load your groups."
       },
       "jams": {
         "title": "Jams",
-        "world": "World",
-        "avatar": "Avatar",
-        "state": "State",
-        "opens": "Opens",
-        "closes": "Closes",
-        "open": "Open",
-        "closed": "Closed",
-        "submission": "Submission",
-        "submitted": "Submitted",
-        "description": "World and avatar jam submissions"
+        "world": "Świat",
+        "avatar": "Awatar",
+        "state": "Stan",
+        "opens": "Początek",
+        "closes": "Termin zgłoszeń",
+        "open": "Otwarty",
+        "closed": "Zakończony",
+        "submission": "Zgłoszenie",
+        "submitted": "Wysłano",
+        "description": "World and avatar jam submissions",
+        "announced": "Zapowiedziany",
+        "submissions_closed": "Zgłoszenia zamknięte",
+        "winners_selected": "Wybrano zwycięzców"
+      },
+      "people_patterns": {
+        "with_friends": "Ze znajomymi",
+        "last_seen": "Ostatnie spotkanie",
+        "instances": "Instancje",
+        "time_together": "Wspólny czas",
+        "sightings": "Spotkania",
+        "last_world": "Ostatni świat",
+        "when": "Kiedy",
+        "world": "Świat",
+        "result": "Wynik",
+        "my_share": "Twojego czasu",
+        "their_share": "Czasu drugiej osoby",
+        "outcome_started": "Rozpoczęto głosowanie",
+        "outcome_passed": "Wyrzucono",
+        "outcome_self": "Wyrzucono cię",
+        "friends": "Znajomi",
+        "worlds": "Światy",
+        "refresh": "Odśwież",
+        "search_placeholder": "Szukaj"
+      },
+      "instance_log": {
+        "filters": "Filtry"
       }
     },
     "profile": {
@@ -1026,6 +1124,10 @@
         "expires": "Expires",
         "expired": "Expired",
         "renews": "Renews"
+      },
+      "activity": {
+        "period_7": "Ostatnie 7 dni",
+        "period_30": "Ostatnie 30 dni"
       }
     },
     "world": {
@@ -1164,7 +1266,8 @@
         "memo": "Notatka VRCXtra",
         "memo_placeholder": "Kliknij, aby dodać notatkę VRCXtra",
         "listings": "Oferty",
-        "gallery": "Galeria"
+        "gallery": "Galeria",
+        "visibility": "Widoczność"
       },
       "json": {
         "header": "JSON"
@@ -1884,6 +1987,9 @@
       "cleared": "Cleared",
       "added": "Added {name}",
       "removed": "Removed {name}"
+    },
+    "purchase_history": {
+      "from": "Od"
     }
   },
   "confirm": {
@@ -2318,7 +2424,10 @@
   },
   "common": {
     "actions": {
-      "retry": "Retry"
-    }
+      "retry": "Spróbuj ponownie",
+      "remove": "Usuń"
+    },
+    "no_matching_records": "Brak pasujących wyników",
+    "load_more": "Wczytaj więcej"
   }
 }

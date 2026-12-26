@@ -4,7 +4,8 @@
       <slot name="toolbar"></slot>
     </div>
 
-    <div :class="['rounded-md', autoHeight && 'flex-1 min-h-0 flex flex-col overflow-hidden']">
+    <DataTableEmpty v-if="retry" :retry="retry" :loading="loading" />
+    <div v-else :class="['rounded-md', autoHeight && 'flex-1 min-h-0 flex flex-col overflow-hidden']">
       <div
         ref="tableScrollRef"
         :class="['relative max-w-full scroll-pt-10 overflow-auto overscroll-contain', autoHeight && 'flex-1 min-h-0']"
@@ -91,7 +92,7 @@
               <template v-for="row in table.getRowModel().rows" :key="row.id">
                 <ContextMenu v-if="$slots['row-context-menu']">
                   <ContextMenuTrigger as-child>
-                    <TableRow :class="['group/row', isDataTableStriped ? 'even:bg-muted/20' : '', rowClass?.(row) ?? '']" @click="handleRowClick(row)">
+                    <TableRow v-bind="rowAttributes(row)">
                       <TableCell v-for="cell in row.getVisibleCells()" :key="cell.id" :class="getCellClass(cell)" :style="getPinnedStyle(cell.column)">
                         <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
                       </TableCell>
@@ -99,7 +100,7 @@
                   </ContextMenuTrigger>
                   <slot name="row-context-menu" :row="row" />
                 </ContextMenu>
-                <TableRow v-else :class="['group/row', isDataTableStriped ? 'even:bg-muted/20' : '', rowClass?.(row) ?? '']" @click="handleRowClick(row)">
+                <TableRow v-else v-bind="rowAttributes(row)">
                   <TableCell v-for="cell in row.getVisibleCells()" :key="cell.id" :class="getCellClass(cell)" :style="getPinnedStyle(cell.column)">
                     <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
                   </TableCell>
@@ -116,16 +117,13 @@
                 </TableRow>
               </template>
             </template>
-
-            <TableRow v-else>
-              <TableCell class="h-24 text-center" :colspan="table.getVisibleLeafColumns().length">
-                <slot name="empty">
-                  <DataTableEmpty v-if="!loading" :type="emptyType" />
-                </slot>
-              </TableCell>
-            </TableRow>
           </TableBody>
         </Table>
+        <div v-if="!table.getRowModel().rows.length" class="sticky left-0 w-full min-w-0 py-2 text-center">
+          <slot name="empty">
+            <DataTableEmpty v-if="!loading" :type="emptyType" />
+          </slot>
+        </div>
         <div v-if="loading" class="absolute inset-0 z-20 flex items-center justify-center bg-background/60">
           <Spinner class="text-2xl" />
         </div>
@@ -133,7 +131,7 @@
     </div>
 
     <div
-      v-if="showPagination && totalItems > 0"
+      v-if="!retry && showPagination && totalItems > 0"
       class="dt-pagination @container/pager mt-2 flex w-full flex-wrap items-center justify-between gap-2 tabular-nums"
     >
       <div v-if="pageSizes.length" class="dt-pagination-sizes inline-flex items-center gap-2">
@@ -192,7 +190,6 @@ import { DragDropProvider, type DragEndEvent } from "@dnd-kit/vue";
 import { FlexRender, type RowData, type SortingState } from "@tanstack/vue-table";
 import Spinner from "@/components/ui/spinner/Spinner.vue";
 import { isSortable } from "@dnd-kit/vue/sortable";
-import { storeToRefs } from "pinia";
 import { useAppearanceSettingsStore } from "@/stores/settings/appearance";
 import { useI18n } from "vue-i18n";
 import type { useVrcxVueTable } from "@/lib/table/use-vrcx-vue-table";
@@ -228,7 +225,6 @@ import DataTableEmpty from "./DataTableEmpty.vue";
 import SortableTableHead from "./SortableTableHead.vue";
 
 const appearanceSettingsStore = useAppearanceSettingsStore();
-const { isDataTableStriped } = storeToRefs(appearanceSettingsStore);
 
 type DataTable = ReturnType<typeof useVrcxVueTable<TData>>["table"];
 type RowItem = ReturnType<DataTable["getRowModel"]>["rows"][number];
@@ -243,6 +239,8 @@ const props = withDefaults(
     tableClass?: string | string[] | null | undefined;
     tableStyle?: CSSProperties | null | undefined;
     loading?: boolean;
+    filtered?: boolean;
+    retry?: (() => void) | undefined;
     totalItems?: number;
     pageSizes?: number[];
     showPagination?: boolean;
@@ -256,6 +254,7 @@ const props = withDefaults(
     autoHeight?: boolean;
   }>(),
   {
+    retry: undefined,
     tableClass: null,
     tableStyle: null,
     loading: false,
@@ -297,7 +296,7 @@ const dndContextKey = computed(() =>
     .join(",")
 );
 
-const emptyType = computed(() => (props.table.getCoreRowModel().rows.length === 0 ? "nodata" : "nomatch"));
+const emptyType = computed(() => (!props.filtered && props.table.getCoreRowModel().rows.length === 0 ? "nodata" : "nomatch"));
 
 const expandedRenderer = computed(() => {
   for (const column of props.table.getAllColumns()) {
@@ -473,7 +472,20 @@ watch([currentPage, pageSizeProxy], async () => {
   }
 });
 
-const handleRowClick = (row: RowItem) => {
-  props.onRowClick?.(row);
-};
+function rowAttributes(row: RowItem) {
+  const activate = props.onRowClick;
+  const common = ["group/row", appearanceSettingsStore.isDataTableStriped && "even:bg-muted/20", props.rowClass?.(row)];
+  if (!activate) return { class: common };
+  return {
+    class: [...common, "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"],
+    tabindex: 0,
+    onClick: () => activate(row),
+    onKeydown(event: KeyboardEvent) {
+      if (event.target !== event.currentTarget || event.isComposing || event.repeat || event.defaultPrevented) return;
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      activate(row);
+    },
+  };
+}
 </script>

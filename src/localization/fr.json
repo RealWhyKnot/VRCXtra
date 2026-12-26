@@ -1,15 +1,74 @@
 {
   "language": "Français (fr)",
   "translator": "Hactazia",
+  "filters": {
+    "space": "Places disponibles",
+    "loaded": "Résultats chargés",
+    "not_owned": "Non acquis",
+    "budget": "Dans mon budget",
+    "shelf": "Collection",
+    "role": "Rôle",
+    "master": "Maître de l’instance",
+    "moderator": "Modérateur",
+    "muted": "En sourdine",
+    "blocked": "Bloqués",
+    "search_players": "Rechercher des joueurs",
+    "page": "Sur cette page",
+    "joined": "Déjà membre",
+    "not_joined": "Pas encore membre",
+    "owned": "Groupes dont je suis propriétaire",
+    "with_visits": "Déjà visités",
+    "price": "Prix",
+    "with_activity": "Avec notifications",
+    "quiet": "Sans notifications",
+    "includes": "Contient",
+    "with_link": "Avec lien",
+    "by_me": "Par moi",
+    "by_others": "Par d’autres",
+    "host": "Hôte",
+    "participant": "J’ai joué avec",
+    "all_groups": "Tous les groupes",
+    "worn": "Déjà portés",
+    "no_wear": "Aucune durée enregistrée",
+    "presence": "Disponibilité",
+    "notes": "Notes",
+    "with_note": "Avec une note",
+    "without_note": "Sans note",
+    "search_in": "Rechercher dans",
+    "results": "Voir les résultats",
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "no_tags": "Sans étiquette",
+    "source": "Enregistré dans",
+    "friends_only": "Amis uniquement",
+    "non_friends": "Hors liste d’amis",
+    "with_image": "Avec image",
+    "with_message": "Avec message",
+    "updated": "Mise à jour",
+    "scope": "Afficher",
+    "favorite": "Favoris uniquement",
+    "in_game": "En jeu",
+    "outside_game": "Actif hors jeu",
+    "or": "ou",
+    "load_failed": "Échec du chargement",
+    "portal_removed": "Portail supprimé",
+    "chat": "Message de chat",
+    "camera": "Caméra",
+    "master_changed": "Nouveau maître de l’instance",
+    "search_events": "Rechercher un événement",
+    "next_week": "7 prochains jours",
+    "next_month": "30 prochains jours"
+  },
   "common": {
     "no_data": "No data",
-    "no_matching_records": "No matching records",
+    "no_matching_records": "Aucun résultat",
     "actions": {
       "open": "Ouvert",
       "confirm": "Confirmer",
       "clear": "Nettoyer",
       "reset": "Réinitialiser",
-      "retry": "Retry"
+      "retry": "Réessayer",
+      "remove": "Retirer"
     },
     "time_units": {
       "y": "y",
@@ -17,7 +76,8 @@
       "h": "h",
       "m": "m",
       "s": "s"
-    }
+    },
+    "load_more": "Charger plus"
   },
   "nav_tooltip": {
     "friends_locations": "Position des amis",
@@ -56,7 +116,13 @@
     "online": "EN LIGNE",
     "active": "ACTIF",
     "offline": "HORS LIGNE",
-    "pending_offline": "En attendant l'hors ligne"
+    "pending_offline": "En attendant l'hors ligne",
+    "search_categories": "Rechercher dans",
+    "search_min_chars": "Saisissez au moins 2 caractères",
+    "search_worlds": "Mondes",
+    "search_avatars": "Avatars",
+    "search_groups": "Groupes",
+    "search_friends": "Amis"
   },
   "view": {
     "login": {
@@ -116,6 +182,9 @@
         "External": "Externe",
         "StringLoad": "Texte téléchargé",
         "ImageLoad": "Image téléchargée"
+      },
+      "sessions": {
+        "date_range": "Période"
       }
     },
     "player_list": {
@@ -423,12 +492,12 @@
         "platform_ios": "iOS",
         "any_category": "Any category",
         "any_vibe": "Any vibe",
-        "min_people": "Min people",
-        "group_hosted": "Group hosted",
-        "trending_only": "Trending worlds",
+        "min_people": "Personnes minimum",
+        "group_hosted": "Organisé par un groupe",
+        "trending_only": "Mondes en vogue",
         "search_placeholder": "Filter this list",
-        "refresh": "Refresh",
-        "full": "Full",
+        "refresh": "Actualiser",
+        "full": "Complet",
         "queue": "{count} in queue",
         "friends_here": "Friends here: {count}",
         "hosted_by": "Hosted by {name}",
@@ -439,39 +508,70 @@
         "face_look_up": "Find out who this is",
         "face_open_profile": "Open profile",
         "face_is_avatar": "Can't tell who's wearing this avatar.",
-        "face_not_found": "Couldn't work out who this is from the picture."
+        "face_not_found": "Couldn't work out who this is from the picture.",
+        "filters": "Filtres",
+        "clear_filters": "Effacer les filtres"
       },
       "marketplace": {
         "creator_earnings": "Creator Earnings",
-        "creator_earnings_description": "See what your marketplace listings have earned"
+        "creator_earnings_description": "See what your marketplace listings have earned",
+        "owned": "Déjà acquis",
+        "free": "Gratuit",
+        "credits": "{credits}V"
       },
       "my_groups": {
-        "group": "Group",
-        "members": "Members",
+        "group": "Groupe",
+        "members": "Membres",
         "notifications": "Notifications",
         "last_notification": "Last notification",
         "visits": "Visits",
         "time_spent": "Time spent",
-        "last_visit": "Last visit",
-        "never": "Never",
+        "last_visit": "Dernière visite",
+        "never": "Jamais",
         "leave": "Leave",
-        "owner": "Owner",
-        "refresh": "Refresh",
-        "search_placeholder": "Search groups",
+        "owner": "Propriétaire",
+        "refresh": "Actualiser",
+        "search_placeholder": "Rechercher des groupes",
         "load_failed": "Couldn't load your groups."
       },
       "jams": {
         "title": "Jams",
-        "world": "World",
+        "world": "Monde",
         "avatar": "Avatar",
-        "state": "State",
-        "opens": "Opens",
-        "closes": "Closes",
-        "open": "Open",
-        "closed": "Closed",
-        "submission": "Submission",
-        "submitted": "Submitted",
-        "description": "World and avatar jam submissions"
+        "state": "État",
+        "opens": "Ouverture",
+        "closes": "Clôture",
+        "open": "Ouvert",
+        "closed": "Terminé",
+        "submission": "Création",
+        "submitted": "Envoyée le",
+        "description": "World and avatar jam submissions",
+        "announced": "Annoncé",
+        "submissions_closed": "Dépôts clos",
+        "winners_selected": "Gagnants désignés"
+      },
+      "people_patterns": {
+        "with_friends": "Avec des amis",
+        "last_seen": "Dernière rencontre",
+        "instances": "Instances",
+        "time_together": "Temps passé ensemble",
+        "sightings": "Rencontres",
+        "last_world": "Dernier monde",
+        "when": "Date",
+        "world": "Monde",
+        "result": "Résultat",
+        "my_share": "De votre temps",
+        "their_share": "De son temps",
+        "outcome_started": "Vote lancé",
+        "outcome_passed": "Expulsion",
+        "outcome_self": "Vous avez été expulsé",
+        "friends": "Amis",
+        "worlds": "Mondes",
+        "refresh": "Actualiser",
+        "search_placeholder": "Rechercher"
+      },
+      "instance_log": {
+        "filters": "Filtres"
       }
     },
     "profile": {
@@ -980,6 +1080,10 @@
         "expires": "Expires",
         "expired": "Expired",
         "renews": "Renews"
+      },
+      "activity": {
+        "period_7": "7 derniers jours",
+        "period_30": "30 derniers jours"
       }
     },
     "world": {
@@ -1112,7 +1216,8 @@
         "platform": "Plateforme",
         "time_spent": "Temps passé",
         "memo": "Mémo",
-        "memo_placeholder": "Cliquez pour ajouter un mémo"
+        "memo_placeholder": "Cliquez pour ajouter un mémo",
+        "visibility": "Visibilité"
       },
       "json": {
         "header": "JSON"
@@ -1292,7 +1397,8 @@
       "normal": "Normale",
       "group": "Groupe",
       "legacy": "Legacy",
-      "roles": "Rôles"
+      "roles": "Rôles",
+      "content_emoji": "Émoji"
     },
     "launch": {
       "header": "Lancement",
@@ -1738,6 +1844,9 @@
       "cleared": "Cleared",
       "added": "Added {name}",
       "removed": "Removed {name}"
+    },
+    "purchase_history": {
+      "from": "De"
     }
   },
   "confirm": {
