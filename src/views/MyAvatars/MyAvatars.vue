@@ -24,71 +24,7 @@
         </TooltipWrapper>
       </ToggleGroup>
 
-      <Popover>
-        <PopoverTrigger as-child>
-          <Button variant="outline" size="sm" class="h-8 gap-1.5">
-            <ListFilter class="size-4" />
-            {{ t("view.my_avatars.filter") }}
-            <Badge v-if="activeFilterCount" variant="secondary" class="ml-0.5 h-4.5 min-w-4.5 rounded-full px-1 text-xs">
-              {{ activeFilterCount }}
-            </Badge>
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent class="w-80 p-3" align="start">
-          <div class="flex flex-col gap-3">
-            <Field>
-              <FieldLabel>{{ t("dialog.avatar.info.visibility") }}</FieldLabel>
-              <FieldContent>
-                <ToggleGroup type="single" :model-value="releaseStatusFilter" variant="outline" @update:model-value="setReleaseStatusFilter">
-                  <ToggleGroupItem v-for="opt in releaseStatusOptions" :key="opt.value" :value="opt.value" class="px-2.5">
-                    {{ opt.label }}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </FieldContent>
-            </Field>
-
-            <Field>
-              <FieldLabel>{{ t("dialog.avatar.info.platform") }}</FieldLabel>
-              <FieldContent>
-                <ToggleGroup type="single" :model-value="platformFilter" variant="outline" @update:model-value="setPlatformFilter">
-                  <ToggleGroupItem value="all" class="px-2.5">
-                    {{ t("view.search.avatar.all") }}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem v-for="plat in platformOptions" :key="plat.value" :value="plat.value" class="px-2.5">
-                    {{ plat.label }}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </FieldContent>
-            </Field>
-
-            <Field v-if="allTags.length">
-              <FieldLabel>{{ t("dialog.avatar.info.tags") }}</FieldLabel>
-              <FieldContent>
-                <div class="flex flex-wrap gap-1">
-                  <Badge
-                    v-for="tag in allTags"
-                    :key="tag"
-                    :variant="tagFilters.has(tag) ? 'default' : 'outline'"
-                    class="cursor-pointer select-none text-(--tag-text)"
-                    :class="tagFilters.has(tag) ? 'bg-(--tag-bg)' : 'border-(--tag-bg)'"
-                    :style="{
-                      '--tag-bg': getAvatarTagColor(tag).bg,
-                      '--tag-text': getAvatarTagColor(tag).text,
-                    }"
-                    @click="toggleTagFilter(tag)"
-                  >
-                    {{ tag }}
-                  </Badge>
-                </div>
-              </FieldContent>
-            </Field>
-
-            <Button v-if="activeFilterCount" variant="outline" size="sm" class="w-full" @click="clearFilters">
-              {{ t("view.my_avatars.clear_filters") }}
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
+      <ListFilters v-model="filters" :groups="filterGroups" :count="filteredAvatars.length" :busy="isLoading" />
 
       <InputGroupSearch
         v-model="searchText"
@@ -145,6 +81,7 @@
     <DataTableLayout
       v-else-if="viewMode === 'table'"
       :table="table"
+      :filtered="!!searchText.trim() || hasSelection(filters)"
       auto-height
       :page-sizes="pageSizes"
       :total-items="filteredAvatars.length"
@@ -259,7 +196,7 @@
 </template>
 
 <script setup lang="ts">
-import { Check, Eye, Image as ImageIcon, LayoutGrid, List, ListFilter, Pencil, RefreshCw, Settings as SettingsIcon, Tag, User } from "lucide-vue-next";
+import { Check, Eye, Image as ImageIcon, LayoutGrid, List, Pencil, RefreshCw, Settings as SettingsIcon, Tag, User } from "lucide-vue-next";
 import { computed, nextTick, onBeforeMount, onMounted, ref, watch, type ComponentPublicInstance } from "vue";
 import type { AcceptableValue } from "reka-ui";
 import { storeToRefs } from "pinia";
@@ -276,18 +213,13 @@ import ContextMenuSeparator from "../../components/ui/context-menu/ContextMenuSe
 import DropdownMenu from "../../components/ui/dropdown-menu/DropdownMenu.vue";
 import DropdownMenuContent from "../../components/ui/dropdown-menu/DropdownMenuContent.vue";
 import DropdownMenuTrigger from "../../components/ui/dropdown-menu/DropdownMenuTrigger.vue";
-import Field from "../../components/ui/field/Field.vue";
-import FieldContent from "../../components/ui/field/FieldContent.vue";
-import FieldLabel from "../../components/ui/field/FieldLabel.vue";
-import Popover from "../../components/ui/popover/Popover.vue";
-import PopoverContent from "../../components/ui/popover/PopoverContent.vue";
-import PopoverTrigger from "../../components/ui/popover/PopoverTrigger.vue";
+import { hasSelection } from "@/shared/filters/selection";
+import ListFilters from "@/components/filters/ListFilters.vue";
 import { applyAvatar } from "../../coordinators/avatar-coordinator";
 import DataTableEmpty from "../../components/ui/data-table/DataTableEmpty.vue";
 import DataTableLayout from "../../components/ui/data-table/DataTableLayout.vue";
 import ToggleGroup from "../../components/ui/toggle-group/ToggleGroup.vue";
 import ToggleGroupItem from "../../components/ui/toggle-group/ToggleGroupItem.vue";
-import Badge from "../../components/ui/badge/Badge.vue";
 import Button from "../../components/ui/button/Button.vue";
 import InputGroupSearch from "../../components/ui/input-group/InputGroupSearch.vue";
 import Slider from "../../components/ui/slider/Slider.vue";
@@ -297,7 +229,7 @@ import { avatarRequest } from "../../api/avatar";
 import { database } from "../../services/database";
 import { getColumns } from "./columns";
 import { processBulk } from "../../services/request";
-import { getAvatarTagColor, toAvatarTagMap, type AvatarTag, type MyAvatar } from "./types";
+import { toAvatarTagMap, type AvatarTag, type MyAvatar } from "./types";
 import { useAvatarCardGrid } from "./composables/use-avatar-card-grid";
 import { useMyAvatarActions } from "./composables/use-my-avatar-actions";
 import { useMyAvatarFilters } from "./composables/use-my-avatar-filters";
@@ -326,21 +258,7 @@ const gridContainerRefEl = ref<HTMLElement | null>(null);
 
 const currentAvatarId = computed(() => currentUser.value.currentAvatar);
 
-const {
-  searchText,
-  releaseStatusFilter,
-  tagFilters,
-  platformFilter,
-  allTags,
-  releaseStatusOptions,
-  platformOptions,
-  activeFilterCount,
-  setReleaseStatusFilter,
-  setPlatformFilter,
-  toggleTagFilter,
-  clearFilters,
-  filteredAvatars,
-} = useMyAvatarFilters({ t, avatars, avatarTagsMap });
+const { searchText, filters, filterGroups, filteredAvatars } = useMyAvatarFilters(t, avatars);
 
 const {
   cropDialogOpen,
@@ -454,6 +372,11 @@ const { table, pagination } = useVrcxVueTable({
     pageIndex: 0,
     pageSize: appearanceSettingsStore.tablePageSize,
   },
+});
+
+watch([filters, searchText], () => {
+  table.setPageIndex(0);
+  if (gridScrollRef.value) gridScrollRef.value.scrollTop = 0;
 });
 
 const handlePageSizeChange = (size: number) => {

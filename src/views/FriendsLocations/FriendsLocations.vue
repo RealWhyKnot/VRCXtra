@@ -1,14 +1,15 @@
 <template>
   <div class="friend-view x-container grid min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-2">
     <div v-if="settingsReady" class="flex min-w-0 flex-wrap items-center gap-2">
-      <Tabs v-model="activeSegment" class="min-w-0 gap-0">
+      <Tabs v-model="selectedSegment" class="min-w-0 gap-0">
         <TabsList class="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger v-for="option in segmentedOptions" :key="option.value" :value="option.value">
             {{ option.label }}
           </TabsTrigger>
         </TabsList>
       </Tabs>
-      <div class="flex min-w-0 flex-[1_1_14rem] items-center gap-2">
+      <ListFilters v-model="filters" :groups="filterGroups" :count="filteredFriends.length" />
+      <div class="flex min-w-0 flex-[1_1_11rem] items-center gap-2">
         <InputGroupSearch
           v-model="searchTerm"
           size="sm"
@@ -132,6 +133,10 @@
 </template>
 
 <script setup lang="ts">
+import ListFilters from "@/components/filters/ListFilters.vue";
+import { type FilterValues } from "@/shared/filters/selection";
+import { platformGroup, statusGroup, rankGroup, notesGroup } from "@/shared/filters/people";
+import { accessGroup, regionGroup } from "@/shared/filters/locations";
 import Location from "@/components/Location.vue";
 import { useResizeObserver } from "@vueuse/core";
 import { computed, nextTick, onBeforeMount, onMounted, ref, watch } from "vue";
@@ -161,17 +166,32 @@ import { useFriendsLocationsLists } from "./composables/use-friends-locations-li
 
 const { t } = useI18n();
 
-const SEGMENTED_BASE_OPTIONS = [
-  { label: t("view.friends_locations.online"), value: "online" },
-  { label: t("view.friends_locations.favorite"), value: "favorite" },
-  { label: t("view.friends_locations.same_instance"), value: "same-instance" },
-  { label: t("view.friends_locations.active"), value: "active" },
-  { label: t("view.friends_locations.offline"), value: "offline" },
-];
-
+const filters = ref<FilterValues>({});
+const activeSegment = ref("online");
+const searchTerm = ref("");
+const searchSegment = ref("all");
+const searching = computed(() => !!searchTerm.value.trim());
+const selectedSegment = computed({
+  get: () => (searching.value ? searchSegment.value : activeSegment.value),
+  set: (value: string) => {
+    if (searching.value) searchSegment.value = value;
+    else activeSegment.value = value;
+  },
+});
+const filterGroups = computed(() => [statusGroup(t), platformGroup(t), accessGroup(t), regionGroup(t), notesGroup(t), rankGroup(t)]);
 const segmentedOptions = computed(() =>
-  showSameInstance.value ? SEGMENTED_BASE_OPTIONS : SEGMENTED_BASE_OPTIONS.filter((option) => option.value !== "same-instance")
+  [
+    ...(searching.value ? [{ label: t("view.search.avatar.all"), value: "all" }] : []),
+    { label: t("view.friends_locations.online"), value: "online" },
+    { label: t("view.friends_locations.favorite"), value: "favorite" },
+    { label: t("view.friends_locations.same_instance"), value: "same-instance" },
+    { label: t("view.friends_locations.active"), value: "active" },
+    { label: t("view.friends_locations.offline"), value: "offline" },
+  ].filter((option) => showSameInstance.value || option.value !== "same-instance")
 );
+watch(searching, () => {
+  searchSegment.value = "all";
+});
 
 const cardScale = ref(1);
 const cardScaleSlider = ref(1);
@@ -235,9 +255,6 @@ const showCosmetics = computed({
 
 const settingsReady = ref(false);
 
-const activeSegment = ref("online");
-const searchTerm = ref("");
-
 const scrollbarRef = ref<HTMLElement>();
 const gridWidth = ref(0);
 let isMeasureScheduled = false;
@@ -270,7 +287,7 @@ useResizeObserver(scrollbarRef, (entries) => {
   gridWidth.value = entry?.contentRect.width ?? scrollbarRef.value?.clientWidth ?? 0;
 });
 
-const friendsLists = useFriendsLocationsLists({ activeSegment, searchTerm, showSameInstance });
+const friendsLists = useFriendsLocationsLists({ activeSegment: selectedSegment, searchTerm, showSameInstance, filters });
 const { filteredFriends, toggleGroupCollapse } = friendsLists;
 
 const { virtualizer, virtualRows, virtualItems, virtualContainerStyle, measureRow, getRowItems, getRowInstanceId, getRowCount } = useFriendsLocationsGrid({
@@ -300,7 +317,8 @@ const scheduleVirtualMeasure = ({ updateGridWidth: shouldUpdateGridWidth = false
   }, logFriendsLocationsError);
 };
 
-watch([searchTerm, activeSegment], () => {
+watch([searchTerm, selectedSegment, filters], () => {
+  if (scrollbarRef.value) scrollbarRef.value.scrollTop = 0;
   scheduleVirtualMeasure({ updateGridWidth: true });
 });
 
@@ -308,6 +326,7 @@ watch(showSameInstance, (isEnabled) => {
   if (!settingsReady.value) {
     return;
   }
+  if (!isEnabled && searchSegment.value === "same-instance") searchSegment.value = "all";
   if (!isEnabled && activeSegment.value === "same-instance") {
     activeSegment.value = "online";
   }

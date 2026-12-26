@@ -3,10 +3,13 @@
     <FavoritesPanels v-model:groups-open="groupsOpen" config-key="VRCX_FavoritesAvatarSplitter">
       <template #toolbar>
         <FavoritesToolbar
+          v-model:filters="filters"
           v-model:search-query="avatarFavoriteSearch"
           v-model:toolbar-menu-open="avatarToolbarMenuOpen"
           v-model:card-scale-value="avatarCardScaleValue"
           v-model:card-spacing-value="avatarCardSpacingValue"
+          :filter-groups="filterGroups"
+          :result-count="avatarFavoriteSearchResults.length"
           :sort-value="sortFavorites ? 'date' : 'name'"
           :search-placeholder="t('view.favorite.avatars.search')"
           :card-scale-percent="avatarCardScalePercent"
@@ -14,7 +17,6 @@
           :card-spacing-percent="avatarCardSpacingPercent"
           :card-spacing-slider="avatarCardSpacingSlider"
           @update:sort-value="handleSortFavoritesChange"
-          @search="searchAvatarFavorites"
           @import="handleAvatarImportClick"
           @export="handleAvatarExportClick"
         />
@@ -62,7 +64,7 @@
         @bulk-unfavorite="showAvatarBulkUnfavoriteSelectionConfirm"
       >
         <template #title>
-          <span v-if="isSearchActive">{{ t("view.favorite.avatars.search") }}</span>
+          <span v-if="isSearchActive">{{ t("filters.all_groups") }} · {{ avatarFavoriteSearchResults.length }}</span>
           <template v-else-if="activeRemoteGroup">
             <span>
               {{ activeRemoteGroup.displayName }}
@@ -196,7 +198,10 @@ import type { FavoriteGroupSlot } from "../../stores/favorite-types";
 import { logFailure } from "../../stores/log-failure";
 import { avatarRequest } from "../../api/avatar";
 import { favoriteRequest } from "../../api/favorite";
-import { debounce } from "../../shared/utils/common";
+import { useFavoriteFilters } from "./composables/use-favorite-filters";
+import { matchesContent, visibilityGroup } from "@/shared/filters/content";
+import { dateGroup } from "@/shared/filters/dates";
+import { platformGroup } from "@/shared/filters/people";
 import { promptClearAvatarHistory, showAvatarDialog, applyAvatar } from "../../coordinators/avatar-coordinator";
 import { useFavoritesCardScaling } from "./composables/use-favorites-card-scaling.ts";
 import { useFavoritesGroupPanel } from "./composables/use-favorites-group-panel.ts";
@@ -275,7 +280,6 @@ const {
 
 const avatarExportDialogVisible = ref(false);
 const avatarFavoriteSearch = ref("");
-const avatarFavoriteSearchResults = ref<AvatarSearchEntry[]>([]);
 const avatarEditMode = ref(false);
 const avatarToolbarMenuOpen = ref(false);
 const avatarGroupPlaceholders = AVATAR_GROUP_PLACEHOLDERS;
@@ -336,8 +340,28 @@ function handleSortFavoritesChange(value: string) {
 }
 
 const hasAvatarSelection = computed(() => selectedFavoriteAvatars.value.length > 0);
-const hasSearchInput = computed(() => avatarFavoriteSearch.value.trim().length > 0);
-const isSearchActive = computed(() => avatarFavoriteSearch.value.trim().length >= 3);
+const {
+  filters,
+  filterGroups,
+  results: avatarFavoriteSearchResults,
+  isSearchActive,
+  hasSearchInput,
+  resetSearch,
+} = useFavoriteFilters({
+  search: avatarFavoriteSearch,
+  remote: favoriteAvatars,
+  groups: favoriteAvatarGroups,
+  local: localAvatarFavorites,
+  sortByDate: sortFavorites,
+  remoteEntry: ({ ref }): AvatarSearchEntry | undefined => (isAvatarSearchEntry(ref) ? ref : undefined),
+  localEntry: (entry): AvatarSearchEntry | undefined => (isAvatarSearchEntry(entry) ? entry : undefined),
+  sections: () => [platformGroup(t), visibilityGroup(t), dateGroup(t, t("filters.updated"))],
+  matches: (entry, query, selected, range) => {
+    if (!matchesContent(entry, selected, range)) return false;
+    if (!query) return true;
+    return entry.name.toLowerCase().includes(query) || entry.authorName.toLowerCase().includes(query);
+  },
+});
 
 const closeAvatarToolbarMenu = () => {
   avatarToolbarMenuOpen.value = false;
@@ -423,10 +447,7 @@ watch(
 
 function handleGroupClick(type: string, key: string) {
   groupsOpen.value = false;
-  if (hasSearchInput.value) {
-    avatarFavoriteSearch.value = "";
-    doSearchAvatarFavorites("");
-  }
+  resetSearch();
   selectGroup(type, key, { userInitiated: true });
 }
 
@@ -488,34 +509,6 @@ function handleHistoryClear() {
   handleGroupMenuVisible(historyGroupMenuKey, false);
   promptClearAvatarHistory();
 }
-
-function doSearchAvatarFavorites(searchTerm?: string) {
-  if (typeof searchTerm === "string") {
-    avatarFavoriteSearch.value = searchTerm;
-  }
-  const search = avatarFavoriteSearch.value.trim().toLowerCase();
-  if (search.length < 3) {
-    avatarFavoriteSearchResults.value = [];
-    return;
-  }
-  const results: AvatarSearchEntry[] = [];
-  const seen = new Set<string>();
-  const addMatch = (candidate: unknown) => {
-    if (!isAvatarSearchEntry(candidate) || seen.has(candidate.id)) {
-      return;
-    }
-    if (candidate.name.toLowerCase().includes(search) || candidate.authorName.toLowerCase().includes(search)) {
-      seen.add(candidate.id);
-      results.push(candidate);
-    }
-  };
-  localAvatarFavoriteGroups.value.forEach((group) => {
-    (localAvatarFavorites.value[group] ?? []).forEach((entry) => addMatch(entry));
-  });
-  favoriteAvatars.value.forEach((favorite) => addMatch(favorite.ref));
-  avatarFavoriteSearchResults.value = results;
-}
-const searchAvatarFavorites = debounce(doSearchAvatarFavorites, 200);
 
 function toggleSelectAllAvatars() {
   if (!activeRemoteGroup.value) {

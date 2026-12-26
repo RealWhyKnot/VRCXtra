@@ -1,3 +1,4 @@
+import type { ContentDetails } from "@/shared/filters/content";
 import type { FavoriteObjectCtx } from "../../stores/favorite-types";
 
 export type AvatarFavoriteDetails = {
@@ -15,7 +16,7 @@ export type AvatarFavoriteEntry = {
   ref?: AvatarFavoriteDetails | null;
 };
 
-export type AvatarSearchEntry = {
+export type AvatarSearchEntry = ContentDetails & {
   id: string;
   name: string;
   authorName: string;

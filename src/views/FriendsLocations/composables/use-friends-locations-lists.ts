@@ -7,15 +7,19 @@ import type { FriendContext } from "../../../stores/friend-types";
 import { useLocationStore } from "../../../stores/location";
 import { getFriendsLocations } from "../../../shared/utils/location.ts";
 import { getFriendsSortFunction } from "../../../shared/utils/friend";
+import type { FilterValues } from "@/shared/filters/selection";
+import { matchesPerson } from "@/shared/filters/people";
+import { matchesLocation } from "@/shared/filters/locations";
 import type { FriendEntry, SameInstanceGroup } from "./friends-locations-types";
 
 type FriendsLocationsListsOptions = {
   activeSegment: Ref<string>;
+  filters: Ref<FilterValues>;
   searchTerm: Ref<string>;
   showSameInstance: Ref<boolean>;
 };
 
-export function useFriendsLocationsLists({ activeSegment, searchTerm, showSameInstance }: FriendsLocationsListsOptions) {
+export function useFriendsLocationsLists({ activeSegment, searchTerm, showSameInstance, filters }: FriendsLocationsListsOptions) {
   const friendStore = useFriendStore();
   const { onlineFriends, allFavoriteOnlineFriends, allFavoriteFriendIds, activeFriends, offlineFriends, friendsInSameInstance } = storeToRefs(friendStore);
 
@@ -141,10 +145,11 @@ export function useFriendsLocationsLists({ activeSegment, searchTerm, showSameIn
     }
 
     const result: { key: string; groupName: string; friends: FriendContext[] }[] = [];
+    const visible = filteredFriends.value.map((entry) => entry.friend);
     for (const { key, groupName, memberIds } of groups) {
-      const filteredFriends = visibleFavoriteOnlineFriends.value.filter((friend) => memberIds.has(friend.id));
-      if (filteredFriends.length > 0) {
-        result.push({ key, groupName, friends: filteredFriends });
+      const members = visible.filter((friend) => memberIds.has(friend.id));
+      if (members.length > 0) {
+        result.push({ key, groupName, friends: members });
       }
     }
 
@@ -176,12 +181,10 @@ export function useFriendsLocationsLists({ activeSegment, searchTerm, showSameIn
     }
   }
 
-  const filteredFriends = computed<FriendEntry[]>(() => {
-    if (normalizedSearchTerm.value) {
-      return searchableEntries.value.filter(({ friend }) => friend.name.toLowerCase().includes(normalizedSearchTerm.value));
-    }
-
+  const segmentEntries = computed<FriendEntry[]>(() => {
     switch (activeSegment.value) {
+      case "all":
+        return searchableEntries.value;
       case "online": {
         if (!showSameInstance.value) {
           const sameEntries = sameInstanceEntries.value.map((entry): FriendEntry => ({
@@ -216,9 +219,21 @@ export function useFriendsLocationsLists({ activeSegment, searchTerm, showSameIn
     }
   });
 
-  const isSameInstanceView = computed(() => showSameInstance.value && activeSegment.value === "same-instance" && !normalizedSearchTerm.value);
+  const filteredFriends = computed(() => {
+    const term = normalizedSearchTerm.value;
+    const selected = filters.value;
+    if (!term && !Object.keys(selected).length) return segmentEntries.value;
+    return segmentEntries.value.filter(({ friend, instanceId }) => {
+      if (term && !friend.name.toLowerCase().includes(term)) return false;
+      if (!matchesPerson(friend.ref, selected)) return false;
+      const user = friend.ref;
+      return matchesLocation(instanceId ?? (user?.location === "traveling" ? user.travelingToLocation : user?.location), selected);
+    });
+  });
 
-  const shouldMergeSameInstance = computed(() => !showSameInstance.value && activeSegment.value === "online" && !normalizedSearchTerm.value);
+  const isSameInstanceView = computed(() => showSameInstance.value && activeSegment.value === "same-instance");
+
+  const shouldMergeSameInstance = computed(() => !showSameInstance.value && activeSegment.value === "online");
 
   const displayInstanceInfo = computed(() => activeSegment.value !== "active" && activeSegment.value !== "offline");
 
@@ -288,7 +303,7 @@ export function useFriendsLocationsLists({ activeSegment, searchTerm, showSameIn
     }
     return buildSameInstanceGroups(mergedSameInstanceEntries.value);
   });
-  const isFavoriteDivideByGroup = computed(() => isSidebarDivideByFriendGroup.value && activeSegment.value === "favorite" && !normalizedSearchTerm.value);
+  const isFavoriteDivideByGroup = computed(() => isSidebarDivideByFriendGroup.value && activeSegment.value === "favorite");
 
   return {
     collapsedGroups,

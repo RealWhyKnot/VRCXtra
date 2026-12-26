@@ -23,6 +23,7 @@
         </SelectContent>
       </Select>
     </div>
+    <ListFilters v-model="filters" :groups="filterGroups" :count="resultCount" />
     <div class="flex min-w-0 flex-[4_1_17rem] items-center gap-2">
       <InputGroupSearch
         :model-value="searchQuery"
@@ -31,7 +32,6 @@
         :aria-label="searchPlaceholder"
         :placeholder="searchPlaceholder"
         @update:model-value="emitSearchQuery"
-        @input="$emit('search')"
       >
         <template v-if="searchModeVisible" #trailing>
           <ToggleGroup type="single" :model-value="searchMode" variant="outline" size="xs" class="mr-0.5" @update:model-value="emitSearchMode">
@@ -93,6 +93,8 @@
 </template>
 
 <script setup lang="ts">
+import ListFilters from "@/components/filters/ListFilters.vue";
+import type { FilterGroup, FilterValues } from "@/shared/filters/selection";
 import { onDeactivated, ref } from "vue";
 import FavoriteHistoryDialog from "../dialogs/FavoriteHistoryDialog.vue";
 import Select from "@/components/ui/select/Select.vue";
@@ -130,7 +132,10 @@ type FavoritesToolbarSortOption = {
   label: string;
 };
 
+const filters = defineModel<FilterValues>("filters", { required: true });
 type FavoritesToolbarProps = {
+  filterGroups: FilterGroup[];
+  resultCount: number;
   sortValue?: string;
   extraSortOptions?: FavoritesToolbarSortOption[];
   searchQuery?: string;
@@ -169,7 +174,6 @@ const emit = defineEmits<{
   "update:toolbarMenuOpen": [value: boolean];
   "update:cardScaleValue": [value: number[]];
   "update:cardSpacingValue": [value: number[]];
-  search: [];
   import: [];
   export: [];
 }>();

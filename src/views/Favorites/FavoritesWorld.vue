@@ -3,11 +3,14 @@
     <FavoritesPanels v-model:groups-open="groupsOpen" config-key="VRCX_FavoritesWorldSplitter">
       <template #toolbar>
         <FavoritesToolbar
+          v-model:filters="filters"
           v-model:search-query="worldFavoriteSearch"
           v-model:search-mode="worldSearchMode"
           v-model:toolbar-menu-open="worldToolbarMenuOpen"
           v-model:card-scale-value="worldCardScaleValue"
           v-model:card-spacing-value="worldCardSpacingValue"
+          :filter-groups="filterGroups"
+          :result-count="worldFavoriteSearchResults.length"
           :sort-value="worldSortValue"
           :extra-sort-options="worldExtraSortOptions"
           :search-placeholder="worldSearchPlaceholder"
@@ -17,7 +20,6 @@
           :card-spacing-percent="worldCardSpacingPercent"
           :card-spacing-slider="worldCardSpacingSlider"
           @update:sort-value="handleSortValueChange"
-          @search="searchWorldFavorites"
           @import="handleWorldImportClick"
           @export="handleWorldExportClick"
         />
@@ -61,7 +63,7 @@
         @bulk-unfavorite="showWorldBulkUnfavoriteSelectionConfirm"
       >
         <template #title>
-          <span v-if="isSearchActive">{{ t("view.favorite.worlds.search") }}</span>
+          <span v-if="isSearchActive">{{ t("filters.all_groups") }} · {{ worldFavoriteSearchResults.length }}</span>
           <template v-else-if="activeRemoteGroup">
             <span
               >{{ activeRemoteGroup.displayName }} &nbsp;<small>{{ activeRemoteGroup.count }}/{{ activeRemoteGroup.capacity }}</small></span
@@ -163,7 +165,11 @@ import { useModalStore } from "../../stores/modal";
 import { logFailure } from "../../stores/log-failure";
 import { favoriteRequest } from "../../api/favorite";
 import { worldRequest } from "../../api/world";
-import { debounce } from "../../shared/utils/common";
+import { useFavoriteFilters } from "./composables/use-favorite-filters";
+import { matchesContent, visibilityGroup } from "@/shared/filters/content";
+import { players, capacity } from "@/shared/filters/counts";
+import { dateGroup } from "@/shared/filters/dates";
+import { platformGroup } from "@/shared/filters/people";
 import { useFavoritesCardScaling } from "./composables/use-favorites-card-scaling.ts";
 import { useFavoritesGroupPanel } from "./composables/use-favorites-group-panel.ts";
 import { useFavoritesLocalGroups } from "./composables/use-favorites-local-groups.ts";
@@ -232,7 +238,6 @@ const {
 const groupsOpen = ref(false);
 const worldExportDialogVisible = ref(false);
 const worldFavoriteSearch = ref("");
-const worldFavoriteSearchResults = ref<WorldSearchEntry[]>([]);
 const worldGroupPlaceholders = WORLD_GROUP_PLACEHOLDERS;
 const worldEditMode = ref(false);
 const worldToolbarMenuOpen = ref(false);
@@ -283,8 +288,37 @@ const { handleVisibilitySelection, handleRemoteRename, handleRemoteClear, handle
 });
 
 const hasWorldSelection = computed(() => selectedFavoriteWorlds.value.length > 0);
-const hasSearchInput = computed(() => worldFavoriteSearch.value.trim().length > 0);
-const isSearchActive = computed(() => worldFavoriteSearch.value.trim().length >= 3);
+const {
+  filters,
+  filterGroups,
+  results: worldFavoriteSearchResults,
+  isSearchActive,
+  hasSearchInput,
+  resetSearch,
+} = useFavoriteFilters({
+  search: worldFavoriteSearch,
+  remote: favoriteWorlds,
+  groups: favoriteWorldGroups,
+  local: localWorldFavorites,
+  sortByDate: sortFavorites,
+  remoteEntry: ({ ref }): WorldSearchEntry | undefined => (isWorldSearchEntry(ref) ? ref : undefined),
+  localEntry: (entry): WorldSearchEntry | undefined => (isWorldSearchEntry(entry) ? entry : undefined),
+  sections: () => [
+    platformGroup(t),
+    players.group(t("dialog.world.info.players")),
+    capacity.group(t("dialog.world.info.capacity")),
+    visibilityGroup(t),
+    dateGroup(t, t("filters.updated")),
+  ],
+  compare: (a, b) => (worldSortMode.value === "players" ? (b.occupants ?? 0) - (a.occupants ?? 0) : 0),
+  matches: (entry, query, selected, range) => {
+    if (!matchesContent(entry, selected, range) || !players.matches(selected, entry.occupants) || !capacity.matches(selected, entry.capacity)) return false;
+    if (!query) return true;
+    if (worldSearchMode.value === "tag")
+      return entry.tags?.some((tag) => tag.startsWith("author_tag_") && tag.substring(11).toLowerCase().includes(query)) ?? false;
+    return entry.name.toLowerCase().includes(query) || (entry.authorName ?? "").toLowerCase().includes(query);
+  },
+});
 
 const closeWorldToolbarMenu = () => {
   worldToolbarMenuOpen.value = false;
@@ -311,27 +345,6 @@ const groupedWorldFavorites = computed(() => {
     grouped.set(world.groupKey, group);
   });
   return grouped;
-});
-
-const flattenedLocalWorldFavorites = computed(() => {
-  return Object.values(localWorldFavorites.value).flat();
-});
-
-const searchableWorldEntries = computed(() => {
-  const seen = new Set<string>();
-  const entries: WorldSearchEntry[] = [];
-  const pushIfNew = (candidate: unknown) => {
-    if (!isWorldSearchEntry(candidate) || !candidate.id || seen.has(candidate.id)) {
-      return;
-    }
-    seen.add(candidate.id);
-    entries.push(candidate);
-  };
-  flattenedLocalWorldFavorites.value.forEach((entry) => pushIfNew(entry));
-  favoriteWorlds.value.forEach((favorite) => {
-    pushIfNew(favorite.ref);
-  });
-  return entries;
 });
 
 const currentRemoteFavorites = computed<WorldFavoriteEntry[]>(() => {
@@ -408,12 +421,6 @@ watch(isSearchActive, (isActive) => {
   }
 });
 
-watch(worldSearchMode, () => {
-  if (isSearchActive.value) {
-    doSearchWorldFavorites();
-  }
-});
-
 watch([currentLocalFavorites, worldCardScale, worldCardSpacing, activeLocalGroupName], () => {
   void nextTick(() => {
     localVirtualizer.value.measure();
@@ -431,10 +438,7 @@ watch(
 
 function handleGroupClick(type: string, key: string) {
   groupsOpen.value = false;
-  if (hasSearchInput.value) {
-    worldFavoriteSearch.value = "";
-    doSearchWorldFavorites("");
-  }
+  resetSearch();
   selectGroup(type, key, { userInitiated: true });
 }
 
@@ -517,23 +521,6 @@ function handleRefreshFavorites() {
   refreshFavorites();
   void getLocalWorldFavorites().catch(logFailure(WORLD_FAVORITES_LOG_LABEL));
 }
-
-function doSearchWorldFavorites(searchInput?: string) {
-  const search = (searchInput ?? worldFavoriteSearch.value).trim().toLowerCase();
-  if (search.length < 3) {
-    worldFavoriteSearchResults.value = [];
-    return;
-  }
-  const isTagMode = worldSearchMode.value === "tag";
-  worldFavoriteSearchResults.value = searchableWorldEntries.value.filter((entry) => {
-    if (isTagMode) {
-      return (entry.tags ?? []).some((tag) => tag.startsWith("author_tag_") && tag.substring(11).toLowerCase().includes(search));
-    }
-    const authorName = entry.authorName ?? "";
-    return entry.name.toLowerCase().includes(search) || authorName.toLowerCase().includes(search);
-  });
-}
-const searchWorldFavorites = debounce(doSearchWorldFavorites, 200);
 
 const { refreshingLocalFavorites, refreshLocalFavorites, cancelLocalRefresh } = useFavoritesLocalRefresh(async (worldId) => {
   await worldRequest.getWorld({

@@ -3,10 +3,13 @@
     <FavoritesPanels v-model:groups-open="groupsOpen" config-key="VRCX_FavoritesFriendSplitter">
       <template #toolbar>
         <FavoritesToolbar
+          v-model:filters="filters"
           v-model:search-query="friendFavoriteSearch"
           v-model:toolbar-menu-open="friendToolbarMenuOpen"
           v-model:card-scale-value="friendCardScaleValue"
           v-model:card-spacing-value="friendCardSpacingValue"
+          :filter-groups="filterGroups"
+          :result-count="friendFavoriteSearchResults.length"
           :sort-value="sortFavorites ? 'date' : 'name'"
           :search-placeholder="t('view.favorite.worlds.search')"
           :card-scale-percent="friendCardScalePercent"
@@ -14,7 +17,6 @@
           :card-spacing-percent="friendCardSpacingPercent"
           :card-spacing-slider="friendCardSpacingSlider"
           @update:sort-value="handleSortFavoritesChange"
-          @search="searchFriendFavorites"
           @import="handleFriendImportClick"
           @export="handleFriendExportClick"
         />
@@ -161,7 +163,7 @@
         @bulk-unfavorite="showFriendBulkUnfavoriteSelectionConfirm"
       >
         <template #title>
-          <span v-if="isSearchActive">{{ t("view.favorite.worlds.search") }}</span>
+          <span v-if="isSearchActive">{{ t("filters.all_groups") }} · {{ friendFavoriteSearchResults.length }}</span>
           <template v-else-if="activeRemoteGroup">
             <span>
               {{ activeRemoteGroup.displayName }}
@@ -261,7 +263,10 @@ import type { FavoriteObjectCtx } from "../../stores/favorite-types";
 import { isVrcxUser } from "../../stores/friend-types";
 import { logFailure } from "../../stores/log-failure";
 import { useUserStore } from "../../stores/user";
-import { debounce } from "../../shared/utils/common";
+import { useFavoriteFilters } from "./composables/use-favorite-filters";
+import { matchesChoice } from "@/shared/filters/selection";
+import { friendStateGroup, platformGroup, statusGroup, notesGroup, rankGroup, matchesPerson } from "@/shared/filters/people";
+import { useFriendStore } from "@/stores/friend";
 import type { VrcxUser } from "../../types/vrcx";
 import { useFavoritesCardScaling } from "./composables/use-favorites-card-scaling.ts";
 import { useFavoritesGroupPanel } from "./composables/use-favorites-group-panel.ts";
@@ -330,7 +335,6 @@ const {
 
 const friendExportDialogVisible = ref(false);
 const friendFavoriteSearch = ref("");
-const friendFavoriteSearchResults = ref<FavoriteFriendEntry[]>([]);
 const friendEditMode = ref(false);
 const friendToolbarMenuOpen = ref(false);
 
@@ -375,7 +379,7 @@ function toFriendEntry(favorite: FavoriteObjectCtx): FavoriteFriendEntry {
   return {
     id: favorite.id,
     name: favorite.name,
-    ref: isVrcxUser(favorite.ref) ? favorite.ref : undefined,
+    ref: isVrcxUser(favorite.ref) ? favorite.ref : localFriendEntry(favorite.id).ref,
   };
 }
 
@@ -387,8 +391,36 @@ function handleSortFavoritesChange(value: string) {
 }
 
 const hasFriendSelection = computed(() => selectedFavoriteFriends.value.length > 0);
-const hasSearchInput = computed(() => friendFavoriteSearch.value.trim().length > 0);
-const isSearchActive = computed(() => friendFavoriteSearch.value.trim().length >= 3);
+const friendStore = useFriendStore();
+
+function localFriendEntry(userId: string): FavoriteFriendEntry {
+  const user = cachedUsers.value.get(userId) ?? friendStore.friends.get(userId)?.ref;
+  const name = user?.displayName;
+  return { id: userId, ref: user ?? undefined, name: name === "" ? userId : (name ?? userId) };
+}
+
+const {
+  filters,
+  filterGroups,
+  results: friendFavoriteSearchResults,
+  isSearchActive,
+  hasSearchInput,
+  resetSearch,
+} = useFavoriteFilters({
+  search: friendFavoriteSearch,
+  remote: favoriteFriends,
+  groups: favoriteFriendGroups,
+  local: localFriendFavorites,
+  sortByDate: sortFavorites,
+  remoteEntry: toFriendEntry,
+  localEntry: localFriendEntry,
+  sections: () => [friendStateGroup(t), platformGroup(t), statusGroup(t), notesGroup(t), rankGroup(t)],
+  matches: (entry, query, selected) => {
+    const user = entry.ref;
+    if (!matchesChoice(selected, "state", friendStore.friends.get(entry.id)?.state ?? user?.state) || !matchesPerson(user, selected)) return false;
+    return !query || (user?.displayName ?? entry.name ?? "").toLowerCase().includes(query) || (user?.username ?? "").toLowerCase().includes(query);
+  },
+});
 
 const closeFriendToolbarMenu = () => {
   friendToolbarMenuOpen.value = false;
@@ -404,20 +436,6 @@ function handleFriendExportClick() {
   showFriendExportDialog();
 }
 
-const searchableFriendEntries = computed(() => {
-  const seen = new Set<string>();
-  const entries: FavoriteFriendEntry[] = [];
-  for (const favorite of favoriteFriends.value) {
-    const entry = toFriendEntry(favorite);
-    if (!entry.ref || !entry.id || seen.has(entry.id)) {
-      continue;
-    }
-    seen.add(entry.id);
-    entries.push(entry);
-  }
-  return entries;
-});
-
 const currentFriendFavorites = computed<FavoriteFriendEntry[]>(() => {
   if (!activeRemoteGroup.value) {
     return [];
@@ -430,15 +448,7 @@ const currentLocalFriendFavorites = computed<FavoriteFriendEntry[]>(() => {
     return [];
   }
   const userIds = localFriendFavorites.value[activeLocalGroupName.value] ?? [];
-  return userIds.map((userId) => {
-    const user = cachedUsers.value.get(userId);
-    const displayName = user?.displayName;
-    return {
-      id: userId,
-      ref: user ?? undefined,
-      name: displayName === "" ? userId : (displayName ?? userId),
-    };
-  });
+  return userIds.map(localFriendEntry);
 });
 
 const isAllFriendsSelected = computed(() => {
@@ -494,27 +504,7 @@ function handleRefreshFavorites() {
 
 function handleGroupClick(type: string, key: string) {
   groupsOpen.value = false;
-  if (hasSearchInput.value) {
-    friendFavoriteSearch.value = "";
-    doSearchFriendFavorites("");
-  }
+  resetSearch();
   selectGroup(type, key);
 }
-
-function doSearchFriendFavorites(searchTerm?: string) {
-  const search = (searchTerm ?? friendFavoriteSearch.value).trim().toLowerCase();
-  if (search.length < 3) {
-    friendFavoriteSearchResults.value = [];
-    return;
-  }
-  friendFavoriteSearchResults.value = searchableFriendEntries.value.filter((favorite) => {
-    const user = favorite.ref;
-    if (!user) {
-      return false;
-    }
-    const username = user.username ?? "";
-    return user.displayName.toLowerCase().includes(search) || username.toLowerCase().includes(search);
-  });
-}
-const searchFriendFavorites = debounce(doSearchFriendFavorites, 200);
 </script>

@@ -4,6 +4,7 @@
       <DataTableLayout
         class="min-w-0 w-full"
         :table="table"
+        :filtered="!!appliedSearch.trim() || hasSelection(filters)"
         auto-height
         :page-sizes="pageSizes"
         :total-items="totalItems"
@@ -18,19 +19,10 @@
             @commit-search="friendsListSearchChange"
           >
             <template #leading>
-              <FavoritesOnlyToggle :is-active="friendsListSearchFilterVIP" @update="friendsListSearchFilterVIP = $event" />
+              <FavoritesOnlyToggle :is-active="isFavoritesOnly" @update="setFavoritesOnly" />
             </template>
             <template #filters>
-              <Select v-model="friendsListSearchFilters" multiple>
-                <SelectTrigger size="sm" class="min-w-28 max-w-48 flex-1" :aria-label="t('view.friend_list.filter_placeholder')">
-                  <SelectValue :placeholder="t('view.friend_list.filter_placeholder')" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="(label, field) in searchFields" :key="field" :value="field">
-                    {{ t(label) }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <ListFilters v-model="filters" :groups="filterGroups" :count="totalItems" />
             </template>
             <template #actions>
               <template v-if="friendsListBulkUnfriendMode">
@@ -90,11 +82,11 @@
 </template>
 
 <script setup lang="ts">
-import Select from "@/components/ui/select/Select.vue";
-import SelectContent from "@/components/ui/select/SelectContent.vue";
-import SelectItem from "@/components/ui/select/SelectItem.vue";
-import SelectTrigger from "@/components/ui/select/SelectTrigger.vue";
-import SelectValue from "@/components/ui/select/SelectValue.vue";
+import ListFilters from "@/components/filters/ListFilters.vue";
+import { favoritesGroup } from "@/shared/filters/activity";
+import { hasSelection, matchesChoice, toggleChoice, type FilterGroup, type FilterValues } from "@/shared/filters/selection";
+import { friendStateGroup, languageGroup, matchesPerson, notesGroup, platformGroup, rankGroup, statusGroup } from "@/shared/filters/people";
+import { dateGroup, useDateWindow, withinWindow } from "@/shared/filters/dates";
 import Dialog from "@/components/ui/dialog/Dialog.vue";
 import DialogContent from "@/components/ui/dialog/DialogContent.vue";
 import DialogFooter from "@/components/ui/dialog/DialogFooter.vue";
@@ -179,13 +171,35 @@ const searchFields = {
   note: "dialog.user.info.note",
   memo: "dialog.user.info.memo",
 };
-const friendsListSearchFilters = ref<string[]>([]);
+const filters = ref<FilterValues>({});
+const lastSeenRange = useDateWindow(filters);
+const isFavoritesOnly = computed(() => !!filters.value["favorites"]?.length);
+function setFavoritesOnly(isEnabled: boolean) {
+  if (isFavoritesOnly.value !== isEnabled) filters.value = toggleChoice(filters.value, favoritesGroup(t), "only");
+}
+const languages = computed(() =>
+  languageGroup(
+    t,
+    Array.from(friends.value.values(), (item) => item.ref)
+  )
+);
+const filterGroups = computed<FilterGroup[]>(() => [
+  favoritesGroup(t),
+  friendStateGroup(t),
+  platformGroup(t),
+  statusGroup(t),
+  rankGroup(t),
+  notesGroup(t),
+  dateGroup(t, t("table.friendList.lastSeen")),
+  languages.value,
+  { key: "fields", label: t("filters.search_in"), prefix: true, options: Object.entries(searchFields).map(([value, key]) => ({ value, label: t(key) })) },
+]);
 const friendsListBulkUnfriendMode = ref(false);
 const bulkBusy = ref(false);
 const loadProgress = shallowRef<{ current: number; total: number } | null>(null);
-const friendsListSearchFilterVIP = ref(false);
+const appliedSearch = ref(friendsListSearch.value);
 const selectedFriends = ref(new Set<string>());
-const friendsListDisplayData = ref<VrcxUser[]>([]);
+const friendsListDisplayData = computed(filterFriendList);
 const pageSizes = computed(() => appearanceSettingsStore.tablePageSizes);
 const defaultSorting = [{ id: "friendNumber", desc: true }];
 
@@ -290,7 +304,7 @@ watch(
 );
 
 watch(friendsListSearch, scheduleFriendsListSearchChange);
-watch([friendsListSearchFilterVIP, friendsListSearchFilters], friendsListSearchChange);
+watch(filters, friendsListSearchChange);
 
 onBeforeUnmount(() => {
   loadProgress.value = null;
@@ -307,9 +321,6 @@ async function loadFriendProfiles() {
   const profiles = await database.getAllUserProfiles();
   friendProfiles.value = new Map(profiles.map((profile): [string | null, FriendProfile] => [profile.userId, profile]));
   friendSearchCache.clear();
-  if (friendsListSearch.value) {
-    applyFriendsListSearchChange();
-  }
 }
 
 function getFriendStatsRefreshKey() {
@@ -390,33 +401,41 @@ function getFriendSearchEntry(ctx: FriendContext) {
 }
 
 function applyFriendsListSearchChange() {
-  const query = friendsListSearch.value;
+  appliedSearch.value = friendsListSearch.value;
+  table.setPageIndex(0);
+}
+
+function filterFriendList() {
+  const query = appliedSearch.value.trim();
+  const selected = filters.value;
+  const seen = lastSeenRange.value;
   const cleanedQuery = removeWhitespace(query);
   const upperQuery = query.toUpperCase();
-  const filters = friendsListSearchFilters.value.length ? friendsListSearchFilters.value : Object.keys(searchFields);
+  const fields = selected["fields"]?.length ? selected["fields"] : Object.keys(searchFields);
   const results: VrcxUser[] = [];
   const isEntryMatchingQuery = (entry: FriendSearchEntry) => {
-    if (filters.includes("displayName") && entry.displayName) {
+    if (fields.includes("displayName") && entry.displayName) {
       if (localeIncludes(entry.displayName, cleanedQuery, stringComparer.value)) return true;
       if (localeIncludes(entry.normalizedDisplayName, cleanedQuery, stringComparer.value)) return true;
     }
-    if (filters.includes("memo") && entry.memo && localeIncludes(entry.memo, query, stringComparer.value)) return true;
-    if (filters.includes("note") && entry.note && localeIncludes(entry.note, query, stringComparer.value)) return true;
-    if (filters.includes("bio") && entry.bio && localeIncludes(entry.bio, query, stringComparer.value)) return true;
-    if (filters.includes("status") && entry.status && localeIncludes(entry.status, query, stringComparer.value)) return true;
-    return filters.includes("rank") && entry.rank.includes(upperQuery);
+    if (fields.includes("memo") && entry.memo && localeIncludes(entry.memo, query, stringComparer.value)) return true;
+    if (fields.includes("note") && entry.note && localeIncludes(entry.note, query, stringComparer.value)) return true;
+    if (fields.includes("bio") && entry.bio && localeIncludes(entry.bio, query, stringComparer.value)) return true;
+    if (fields.includes("status") && entry.status && localeIncludes(entry.status, query, stringComparer.value)) return true;
+    return fields.includes("rank") && entry.rank.includes(upperQuery);
   };
   for (const ctx of friends.value.values()) {
     if (!ctx.ref) continue;
-    if (friendsListSearchFilterVIP.value && !allFavoriteFriendIds.value.has(ctx.id)) continue;
+    if (isFavoritesOnly.value && !allFavoriteFriendIds.value.has(ctx.id)) continue;
+    if (selected["state"]?.length && !matchesChoice(selected, "state", ctx.state)) continue;
+    if (!matchesPerson(ctx.ref, selected) || (seen && !withinWindow(ctx.ref.$lastSeen, seen))) continue;
     if (query) {
       const searchEntry = getFriendSearchEntry(ctx);
       if (!searchEntry || !isEntryMatchingQuery(searchEntry)) continue;
     }
     results.push(ctx.ref);
   }
-  friendsListDisplayData.value = results;
-  table.setPageIndex(0);
+  return results;
 }
 
 function toggleFriendSelection(id: string) {

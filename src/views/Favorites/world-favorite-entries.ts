@@ -1,3 +1,4 @@
+import type { ContentDetails } from "@/shared/filters/content";
 import type { FavoriteObjectCtx, LocalFavoriteEntry } from "../../stores/favorite-types";
 
 type WorldFavoriteDetails = {
@@ -6,6 +7,7 @@ type WorldFavoriteDetails = {
   thumbnailImageUrl?: string | null;
   releaseStatus?: string | null;
   occupants?: number | null;
+  capacity?: number | null;
 };
 
 export type WorldFavoriteEntry = WorldFavoriteDetails & {
@@ -14,12 +16,12 @@ export type WorldFavoriteEntry = WorldFavoriteDetails & {
   ref?: WorldFavoriteDetails | null;
 };
 
-export type WorldSearchEntry = {
-  id: string;
-  name: string;
-  authorName?: string | null;
-  tags?: string[];
-};
+export type WorldSearchEntry = ContentDetails &
+  WorldFavoriteDetails & {
+    id: string;
+    name: string;
+    tags?: string[];
+  };
 
 export const worldGroupVisibilityOptions = ["public", "friends", "private"] as const;
 export type WorldGroupVisibility = (typeof worldGroupVisibilityOptions)[number];
