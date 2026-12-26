@@ -423,7 +423,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight } from "lucide-vue-next";
+import { ArrowRight, CalendarPlus, Clock } from "lucide-vue-next";
 import { statusClass, formatVrFeedDate } from "../vr-status";
 import type { VrFeedItem } from "../vr-types";
 import VrLocation from "./VrLocation.vue";

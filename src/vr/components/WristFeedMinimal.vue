@@ -447,6 +447,8 @@ import {
   AlertTriangle,
   ArrowRight,
   Ban,
+  CalendarCheck,
+  CalendarPlus,
   Check,
   Circle,
   Footprints,
