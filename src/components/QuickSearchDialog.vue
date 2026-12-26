@@ -5,12 +5,13 @@ import CommandInput from "@/components/ui/command/CommandInput.vue";
 import CommandItem from "@/components/ui/command/CommandItem.vue";
 import CommandList from "@/components/ui/command/CommandList.vue";
 import Dialog from "@/components/ui/dialog/Dialog.vue";
+import DialogCloseButton from "@/components/ui/dialog/DialogCloseButton.vue";
 import DialogContent from "@/components/ui/dialog/DialogContent.vue";
 import DialogDescription from "@/components/ui/dialog/DialogDescription.vue";
 import DialogHeader from "@/components/ui/dialog/DialogHeader.vue";
 import DialogTitle from "@/components/ui/dialog/DialogTitle.vue";
 import { Trash2, X } from "lucide-vue-next";
-import { computed, ref, watch } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import Button from "@/components/ui/button/Button.vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
@@ -50,8 +51,9 @@ const categories = [
   { key: "group", label: "side_panel.search_groups", hint: "side_panel.search_scope_joined" },
   { key: "page", label: "side_panel.search_pages", hint: "view.settings.interface.navigation.header" },
 ] as const;
-type Category = (typeof categories)[number]["key"];
-const scope = ref<Category>("all");
+const selectedCategory = shallowRef<(typeof categories)[number]>(categories[0]);
+const scope = computed(() => selectedCategory.value.key);
+const searchLabel = computed(() => `${t("nav_tooltip.search")}, ${t(selectedCategory.value.label)}`);
 const includes = (type: string) => scope.value === "all" || scope.value === type;
 const historyResults = computed(() => recent.value.filter((item) => includes(item.type)));
 const pages = computed(() => searchPages(t, useDashboardStore().getDashboardNavDefinitions()));
@@ -78,7 +80,7 @@ const hasMatches = computed(() => {
   }
 });
 watch(isOpen, (isVisible) => {
-  if (!isVisible) scope.value = "all";
+  if (!isVisible) selectedCategory.value = categories[0];
 });
 
 function handleSelect(item: Parameters<typeof selectResult>[0]) {
@@ -93,23 +95,30 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
         <DialogTitle>{{ t("side_panel.search_placeholder") }}</DialogTitle>
         <DialogDescription>{{ t("side_panel.search_placeholder") }}</DialogDescription>
       </DialogHeader>
-      <Command highlight-on-hover>
+      <Command class="@container/search" highlight-on-hover>
         <QuickSearchSync />
-        <CommandInput :aria-label="t('side_panel.search_placeholder')" :placeholder="t('side_panel.search_placeholder')" />
-        <div role="group" :aria-label="t('side_panel.search_categories')" class="flex flex-wrap gap-1 border-b px-3 py-2">
+        <div class="flex min-w-0 shrink-0 items-center gap-2 px-3 pt-2">
+          <CommandInput class="text-[15px]" :aria-label="searchLabel" :placeholder="t('side_panel.search_placeholder')" />
+          <DialogCloseButton class="size-8" @keydown.enter.stop @keydown.space.stop />
+        </div>
+        <div
+          role="group"
+          :aria-label="t('side_panel.search_categories')"
+          class="grid grid-cols-3 gap-1 border-b px-3 py-2 @min-[30rem]/search:flex @min-[30rem]/search:flex-wrap"
+        >
           <Button
             v-for="category in categories"
             :key="category.key"
             size="sm"
             type="button"
             :variant="scope === category.key ? 'secondary' : 'ghost'"
-            :class="['h-7 rounded-full px-3 text-[13px]', { 'text-muted-foreground': scope !== category.key }]"
+            :class="['h-8 min-w-0 rounded-full px-1 text-[13px] @min-[30rem]/search:px-3', { 'text-muted-foreground': scope !== category.key }]"
             :title="t(category.hint)"
             :aria-pressed="scope === category.key"
             @keydown.enter.stop
             @keydown.space.stop
             @pointerdown.prevent
-            @click="scope = category.key"
+            @click="selectedCategory = category"
           >
             {{ t(category.label) }}
           </Button>
@@ -246,21 +255,6 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
 </template>
 
 <style scoped>
-:deep([data-slot="command-input-wrapper"]) {
-  height: 3rem;
-  gap: 0.625rem;
-}
-
-:deep([data-slot="command-input"]) {
-  font-size: 0.9375rem;
-  height: 2.75rem;
-}
-
-:deep([data-slot="command-input-wrapper"] > .lucide-search) {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
 :deep([data-slot="command-item"]) {
   font-size: 0.9375rem;
   padding-top: 0.5rem;
