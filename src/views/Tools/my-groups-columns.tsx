@@ -36,7 +36,9 @@ export const createColumns = ({ onOpen, onLeave }: MyGroupsColumnsOptions): Vrcx
     cell: ({ row }) => (
       <button
         type="button"
-        class="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm pl-2 text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        class="flex w-full min-w-0 items-center gap-2 rounded-sm pl-2 text-left font-medium outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-ring"
+        disabled={!row.original.id}
+        aria-haspopup={row.original.id ? "dialog" : undefined}
         title={row.original.name}
         data-testid="group-name"
         onClick={() => onOpen(row.original.id)}
@@ -44,7 +46,7 @@ export const createColumns = ({ onOpen, onLeave }: MyGroupsColumnsOptions): Vrcx
         <span class="size-6 shrink-0 overflow-hidden rounded-sm bg-muted">
           {row.original.iconUrl ? <img src={convertFileUrlToImageUrl(row.original.iconUrl)} alt="" loading="lazy" class="size-full object-cover" /> : null}
         </span>
-        <span class="min-w-0 truncate">{row.original.name}</span>
+        <span class={["min-w-0 truncate", row.original.id && "x-link"]}>{row.original.name || row.original.id}</span>
       </button>
     ),
   },

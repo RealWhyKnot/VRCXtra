@@ -25,14 +25,9 @@
         <DataTableEmpty v-if="!filteredInfoPushes.length && !isLoading" type="nodata" />
         <div v-else-if="BANNER_CATEGORIES.includes(activeCategory)" class="space-y-4">
           <div v-for="item in filteredInfoPushes" :id="`info-push-${item.id}`" :key="item.id">
-            <img
-              v-if="getImageUrl(item)"
-              :src="getImageUrl(item)"
-              :alt="getName(item)"
-              class="w-full cursor-pointer rounded"
-              loading="lazy"
-              @click="showFullscreenImageDialog(getImageUrl(item))"
-            />
+            <ImagePreviewButton v-if="getImageUrl(item)" :label="getName(item)" class="w-full" @click.stop="showFullscreenImageDialog(getImageUrl(item))"
+              ><img :src="getImageUrl(item)" class="w-full rounded" loading="lazy" alt=""
+            /></ImagePreviewButton>
             <div v-else class="text-sm font-medium" v-text="getName(item)"></div>
             <div class="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
               <TooltipWrapper :content="getEndDateTooltip(item)" side="top">
@@ -40,6 +35,11 @@
               </TooltipWrapper>
               <Button v-if="getAction(item) && isLinkActionable(getAction(item))" size="sm" variant="outline" class="ml-auto" @click="runLink(getAction(item))">
                 {{ getLinkLabel(getAction(item)) }}
+                <ArrowUpRight v-if="getAction(item)?.command === 'OpenURL'" class="size-3.5 shrink-0" aria-hidden="true" /><ChevronRight
+                  v-else
+                  class="size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
               </Button>
             </div>
           </div>
@@ -47,13 +47,9 @@
         <template v-else>
           <div v-for="item in filteredInfoPushes" :id="`info-push-${item.id}`" :key="item.id" class="border-b py-2 last:border-b-0">
             <div class="flex min-w-0 gap-3">
-              <img
-                v-if="getImageUrl(item)"
-                :src="getImageUrl(item)"
-                class="h-14 w-24 flex-none cursor-pointer rounded object-cover"
-                loading="lazy"
-                @click.stop="showFullscreenImageDialog(getImageUrl(item))"
-              />
+              <ImagePreviewButton v-if="getImageUrl(item)" :label="getName(item)" class="h-14 w-24" @click.stop="showFullscreenImageDialog(getImageUrl(item))"
+                ><img :src="getImageUrl(item)" class="size-full rounded object-cover" loading="lazy" alt=""
+              /></ImagePreviewButton>
               <div class="min-w-0 flex-1 text-sm">
                 <div class="flex flex-wrap items-center gap-2">
                   <button
@@ -92,10 +88,15 @@
                     <button
                       v-if="isLinkActionable(getAction(item))"
                       type="button"
-                      class="cursor-pointer text-primary hover:underline"
+                      class="x-link inline-flex min-h-6 items-center gap-1 rounded-sm text-left text-primary"
                       @click.stop="runLink(getAction(item))"
                     >
                       {{ getLinkLabel(getAction(item)) }}
+                      <ArrowUpRight v-if="getAction(item)?.command === 'OpenURL'" class="size-3.5 shrink-0" aria-hidden="true" /><ChevronRight
+                        v-else
+                        class="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
                     </button>
                     <span v-else>{{ getAction(item)?.command }}</span>
                   </template>
@@ -107,16 +108,16 @@
               <InfoPushContentPanel v-if="isContentShelf(item)" :key="item.id" :entry-id="item.id" />
               <div v-if="getArticleBlocks(item).length" class="space-y-2">
                 <template v-for="(block, index) in getArticleBlocks(item)" :key="index">
-                  <img
+                  <ImagePreviewButton
                     v-if="block.type === 'image'"
-                    :src="block.value"
-                    class="w-full max-w-lg cursor-pointer rounded"
-                    loading="lazy"
-                    @click="showFullscreenImageDialog(block.value)"
-                  />
+                    :label="getName(item)"
+                    class="block w-full max-w-lg"
+                    @click.stop="showFullscreenImageDialog(block.value)"
+                    ><img :src="block.value" class="w-full rounded" loading="lazy" alt=""
+                  /></ImagePreviewButton>
                   <Button v-else-if="block.type === 'video'" size="sm" variant="outline" @click="openExternalLink(block.value)">
                     <Video class="size-4" />
-                    {{ t("dialog.info_push.open_video") }}
+                    {{ t("dialog.info_push.open_video") }} <ArrowUpRight class="size-3.5" aria-hidden="true" />
                   </Button>
                   <p v-else class="wrap-anywhere whitespace-pre-line" :class="{ 'text-base font-semibold': block.type === 'heading' }" v-text="block.value"></p>
                 </template>
@@ -138,7 +139,11 @@
                   :disabled="!isLinkActionable(link)"
                   @click="runLink(link)"
                 >
-                  {{ getLinkLabel(link) }}
+                  {{ getLinkLabel(link) }} <ArrowUpRight v-if="link.command === 'OpenURL'" class="size-3.5 shrink-0" aria-hidden="true" /><ChevronRight
+                    v-else-if="isLinkActionable(link)"
+                    class="size-3.5 shrink-0"
+                    aria-hidden="true"
+                  />
                 </Button>
               </div>
             </div>
@@ -150,7 +155,8 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronRight, RefreshCw, Video } from "lucide-vue-next";
+import ImagePreviewButton from "@/components/ImagePreviewButton.vue";
+import { ArrowUpRight, ChevronRight, RefreshCw, Video } from "lucide-vue-next";
 import Dialog from "@/components/ui/dialog/Dialog.vue";
 import DialogContent from "@/components/ui/dialog/DialogContent.vue";
 import DialogHeader from "@/components/ui/dialog/DialogHeader.vue";

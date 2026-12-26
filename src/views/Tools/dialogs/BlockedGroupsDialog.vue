@@ -23,9 +23,12 @@
           <div class="min-w-0 flex-1 text-sm">
             <button
               type="button"
-              class="block max-w-full truncate font-medium hover:underline cursor-pointer"
+              class="x-text-link"
+              aria-haspopup="dialog"
+              :title="group.name || group.id"
+              :disabled="!group.id"
               @click="showGroupDialog(group.id)"
-              v-text="group.name"
+              v-text="group.name || group.id"
             ></button>
             <div class="truncate text-xs text-muted-foreground">{{ group.shortCode }}.{{ group.discriminator }} · {{ group.memberCount }}</div>
           </div>

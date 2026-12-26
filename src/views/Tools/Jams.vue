@@ -55,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft } from "lucide-vue-next";
+import { ArrowLeft, ChevronRight } from "lucide-vue-next";
 import { computed, h, onActivated, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -178,17 +178,18 @@ const jamColumns = computed<VrcxColumn<Json<Jam>>[]>(() => [
     meta: { stretch: true, label: () => t("view.tools.jams.title") },
     header: ({ column }) => sortButton(column, t("view.tools.jams.title")),
     cell: ({ row }) => {
-      const label = asText(row.original.title);
+      const label = asText(row.original.title) || row.original.id;
+      if (!row.original.id) return h("span", { class: "truncate pl-2" }, label);
       return h(
         "button",
         {
           type: "button",
           class:
-            "flex w-full min-w-0 cursor-pointer items-center rounded-sm pl-2 text-left text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+            "flex w-full min-h-6 min-w-0 cursor-pointer items-center gap-1 rounded-sm pl-2 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
           title: label,
           onClick: () => selectJam(row.original),
         },
-        [h("span", { class: "min-w-0 truncate" }, label)]
+        [h("span", { class: "min-w-0 truncate" }, label), h(ChevronRight, { class: "size-3.5 shrink-0 text-muted-foreground", "aria-hidden": "true" })]
       );
     },
   },
@@ -233,17 +234,20 @@ const submissionColumns = computed<VrcxColumn<Json<JamSubmission>>[]>(() => [
     meta: { stretch: true, label: () => t("view.tools.jams.submission") },
     header: ({ column }) => sortButton(column, t("view.tools.jams.submission")),
     cell: ({ row }) => {
-      const label = asText(row.original.description) || asText(row.original.contentId);
+      const id = asText(row.original.contentId);
+      const label = asText(row.original.description) || id;
+      if (!/^(avtr|wrld)_\S+$/.test(id)) return h("span", { class: "truncate pl-2" }, label);
       return h(
         "button",
         {
           type: "button",
           class:
-            "flex w-full min-w-0 cursor-pointer items-center rounded-sm pl-2 text-left text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+            "flex w-full min-h-6 min-w-0 cursor-pointer items-center gap-1 rounded-sm pl-2 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
           title: label,
-          onClick: () => openSubmission(row.original.contentId),
+          "aria-haspopup": "dialog",
+          onClick: () => openSubmission(id),
         },
-        [h("span", { class: "min-w-0 truncate" }, label)]
+        [h("span", { class: "x-link min-w-0 truncate" }, label)]
       );
     },
   },

@@ -39,14 +39,14 @@
         <TabsContent value="purchases" class="max-h-[60vh] overflow-y-auto">
           <DataTableEmpty v-if="!filteredPurchases.length && !isLoading" type="nodata" />
           <div v-for="purchase in filteredPurchases" :key="purchase.purchaseId" class="flex items-start gap-3 border-b py-3 last:border-b-0">
-            <img
+            <ImagePreviewButton
               v-if="purchase.listingImageId"
-              :src="getFileImageUrl(purchase.listingImageId)"
-              :alt="purchase.listingDisplayName"
-              class="size-12 flex-none cursor-pointer rounded-md object-cover"
-              loading="lazy"
-              @click="showFullscreenImageDialog(getFileImageUrl(purchase.listingImageId))"
-            />
+              :label="purchase.listingDisplayName || purchase.listingImageId"
+              class="size-12"
+              small
+              @click.stop="showFullscreenImageDialog(getFileImageUrl(purchase.listingImageId))"
+              ><img :src="getFileImageUrl(purchase.listingImageId)" class="size-full rounded-md object-cover" loading="lazy" alt=""
+            /></ImagePreviewButton>
             <div class="min-w-0 flex-1 text-sm">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="truncate font-medium">
@@ -71,14 +71,7 @@
               </div>
               <div class="text-muted-foreground">
                 {{ t("dialog.purchase_history.seller") }}:
-                <button
-                  v-if="purchase.sellerId"
-                  type="button"
-                  class="cursor-pointer hover:underline focus-visible:outline-none focus-visible:underline"
-                  @click="openTransactionUser(purchase.sellerId)"
-                >
-                  {{ purchase.sellerDisplayName }}
-                </button>
+                <UserLookupLink v-if="purchase.sellerId" :user-id="purchase.sellerId" :display-name="purchase.sellerDisplayName" />
                 <span v-else>{{ purchase.sellerDisplayName }}</span>
                 · {{ formatPrice(purchase) }}
                 <template v-if="purchase.stackQuantity && purchase.stackQuantity > 1">
@@ -89,7 +82,8 @@
                 <button
                   v-if="purchase.purchaseContext?.groupId && purchase.purchaseContext?.groupName"
                   type="button"
-                  class="cursor-pointer hover:underline focus-visible:outline-none focus-visible:underline"
+                  class="x-text-link"
+                  aria-haspopup="dialog"
                   @click="openGroup(purchase.purchaseContext.groupId)"
                 >
                   {{ replaceBioSymbols(purchase.purchaseContext.groupName) }}
@@ -99,7 +93,8 @@
                 <button
                   v-if="purchase.purchaseContext?.worldId && purchase.purchaseContext?.worldName"
                   type="button"
-                  class="cursor-pointer hover:underline focus-visible:outline-none focus-visible:underline"
+                  class="x-text-link"
+                  aria-haspopup="dialog"
                   @click="openWorld(purchase.purchaseContext.worldId)"
                 >
                   {{ replaceBioSymbols(purchase.purchaseContext.worldName) }}
@@ -130,14 +125,14 @@
             :key="`${subscription.listingId}:${subscription.groupId ?? ''}`"
             class="flex items-start gap-3 border-b py-3 last:border-b-0"
           >
-            <img
+            <ImagePreviewButton
               v-if="subscription.listingImageId"
-              :src="getFileImageUrl(subscription.listingImageId)"
-              :alt="subscription.listingDisplayName"
-              class="size-12 flex-none cursor-pointer rounded-md object-cover"
-              loading="lazy"
-              @click="showFullscreenImageDialog(getFileImageUrl(subscription.listingImageId))"
-            />
+              :label="subscription.listingDisplayName || subscription.listingImageId"
+              class="size-12"
+              small
+              @click.stop="showFullscreenImageDialog(getFileImageUrl(subscription.listingImageId))"
+              ><img :src="getFileImageUrl(subscription.listingImageId)" class="size-full rounded-md object-cover" loading="lazy" alt=""
+            /></ImagePreviewButton>
             <div class="min-w-0 flex-1 text-sm">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="truncate font-medium">
@@ -155,7 +150,8 @@
                 <button
                   v-if="subscription.groupId && subscription.groupName"
                   type="button"
-                  class="cursor-pointer hover:underline focus-visible:outline-none focus-visible:underline"
+                  class="x-text-link"
+                  aria-haspopup="dialog"
                   @click="openGroup(subscription.groupId)"
                 >
                   {{ replaceBioSymbols(subscription.groupName) }}
@@ -164,14 +160,7 @@
                 <template v-if="subscription.groupName && subscription.sellerDisplayName"> · </template>
                 <template v-if="subscription.sellerDisplayName">
                   {{ t("dialog.purchase_history.seller") }}:
-                  <button
-                    v-if="subscription.sellerId"
-                    type="button"
-                    class="cursor-pointer hover:underline focus-visible:outline-none focus-visible:underline"
-                    @click="openTransactionUser(subscription.sellerId)"
-                  >
-                    {{ subscription.sellerDisplayName }}
-                  </button>
+                  <UserLookupLink v-if="subscription.sellerId" :user-id="subscription.sellerId" :display-name="subscription.sellerDisplayName" />
                   <span v-else>{{ subscription.sellerDisplayName }}</span>
                 </template>
               </div>
@@ -196,7 +185,9 @@
                 <button
                   v-if="license.productId && isLinkableProductId(license.productId)"
                   type="button"
-                  class="cursor-pointer truncate font-medium hover:underline focus-visible:outline-none focus-visible:underline"
+                  class="x-text-link"
+                  aria-haspopup="dialog"
+                  :title="license.productId"
                   @click="openLicenseTarget(license.productId)"
                 >
                   {{ license.productId }}
@@ -209,14 +200,7 @@
               </div>
               <div v-if="license.ownerDisplayName" class="text-muted-foreground">
                 {{ t("dialog.purchase_history.seller") }}:
-                <button
-                  v-if="license.ownerId"
-                  type="button"
-                  class="cursor-pointer hover:underline focus-visible:outline-none focus-visible:underline"
-                  @click="openTransactionUser(license.ownerId)"
-                >
-                  {{ license.ownerDisplayName }}
-                </button>
+                <UserLookupLink v-if="license.ownerId" :user-id="license.ownerId" :display-name="license.ownerDisplayName" />
                 <span v-else>{{ license.ownerDisplayName }}</span>
               </div>
               <div class="mt-1 text-xs text-muted-foreground">
@@ -246,16 +230,17 @@
               <div v-if="transaction.fromUserDisplayName || transaction.toUserDisplayName" class="text-muted-foreground">
                 <template v-if="transaction.fromUserDisplayName">
                   {{ t("dialog.purchase_history.from") }}:
-                  <span :class="{ 'cursor-pointer hover:underline': transaction.fromUserId }" @click="openTransactionUser(transaction.fromUserId)">
-                    {{ transaction.fromUserDisplayName }}
-                  </span>
+                  <UserLookupLink v-if="transaction.fromUserId" :user-id="transaction.fromUserId" :display-name="transaction.fromUserDisplayName" /><span
+                    v-else
+                    >{{ transaction.fromUserDisplayName }}</span
+                  >
                 </template>
                 <template v-if="transaction.fromUserDisplayName && transaction.toUserDisplayName"> · </template>
                 <template v-if="transaction.toUserDisplayName">
                   {{ t("dialog.purchase_history.to") }}:
-                  <span :class="{ 'cursor-pointer hover:underline': transaction.toUserId }" @click="openTransactionUser(transaction.toUserId)">
-                    {{ transaction.toUserDisplayName }}
-                  </span>
+                  <UserLookupLink v-if="transaction.toUserId" :user-id="transaction.toUserId" :display-name="transaction.toUserDisplayName" /><span v-else>{{
+                    transaction.toUserDisplayName
+                  }}</span>
                 </template>
               </div>
               <div class="mt-1 text-xs text-muted-foreground">
@@ -304,7 +289,8 @@ import { useUserStore } from "../../../stores/user";
 import { marketplaceRequest } from "../../../api/marketplace";
 import { showAvatarDialog } from "../../../coordinators/avatar-coordinator";
 import { showGroupDialog } from "../../../coordinators/group-dialog-coordinator";
-import { showUserDialog } from "../../../coordinators/user-coordinator";
+import ImagePreviewButton from "@/components/ImagePreviewButton.vue";
+import UserLookupLink from "@/components/UserLookupLink.vue";
 import { showWorldDialog } from "../../../coordinators/world-coordinator";
 import { logError } from "../../../stores/vrcx-messages";
 import type { EconomySubscription, HeldLicense } from "../../../types/vrcx";
@@ -342,12 +328,6 @@ type TransactionRow = NonNullable<Awaited<ReturnType<typeof marketplaceRequest.g
 const transactions = ref<TransactionRow[]>([]);
 const subscriptions = ref<EconomySubscription[]>([]);
 const licenses = ref<HeldLicense[]>([]);
-
-function openTransactionUser(userId: string | undefined) {
-  if (userId) {
-    showUserDialog(userId);
-  }
-}
 
 function openGroup(groupId: string | undefined) {
   if (groupId) {

@@ -28,11 +28,15 @@
           <div class="min-w-0 flex-1 text-sm">
             <div class="flex items-center gap-2">
               <button
+                v-if="detailsFor(report)"
                 type="button"
-                class="truncate font-medium hover:underline"
-                @click="showContent(report)"
+                class="x-text-link"
+                aria-haspopup="dialog"
+                :title="report.contentName || report.contentId"
+                @click="detailsFor(report)?.(report.contentId)"
                 v-text="report.contentName || report.contentId"
               ></button>
+              <span v-else class="truncate font-medium">{{ report.contentName || report.contentId }}</span>
               <Badge variant="outline">{{ report.type }}</Badge>
             </div>
             <div class="text-muted-foreground">{{ categoryLabel(report.category) }} · {{ reasonLabel(report.reason) }}</div>
@@ -172,20 +176,19 @@ function reasonLabel(key: string) {
   return cachedConfig.value.reportReasons?.[key]?.text ?? key;
 }
 
-function showContent(report: Json<ModerationReport>) {
+function detailsFor(report: Json<ModerationReport>) {
+  if (!report.contentId) return;
   switch (report.type) {
     case "user":
-      showUserDialog(report.contentId);
-      break;
+      return showUserDialog;
     case "world":
-      showWorldDialog(report.contentId);
-      break;
+      return showWorldDialog;
     case "avatar":
-      showAvatarDialog(report.contentId);
-      break;
+      return showAvatarDialog;
     case "group":
-      showGroupDialog(report.contentId);
-      break;
+      return showGroupDialog;
+    default:
+      return undefined;
   }
 }
 </script>

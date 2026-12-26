@@ -114,20 +114,15 @@ function spacer<TRow extends RowData>(): VrcxColumn<TRow> {
 
 function nameButton(label: string, onClick: () => void, testId = "person-name") {
   return (
-    <button
-      type="button"
-      class="min-w-0 max-w-full cursor-pointer truncate rounded-sm text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-      title={label}
-      data-testid={testId}
-      onClick={onClick}
-    >
+    <button type="button" class="x-text-link" aria-haspopup="dialog" title={label} data-testid={testId} onClick={onClick}>
       {label}
     </button>
   );
 }
 
 function personButton(id: string, displayName: string, onOpenUser: (userId: string) => void) {
-  return nameButton(displayName, () => onOpenUser(id));
+  if (!id) return <span class="min-w-0 truncate">{displayName}</span>;
+  return nameButton(displayName || id, () => onOpenUser(id));
 }
 
 function durationCell(milliseconds: number) {

@@ -32,9 +32,12 @@
           </Avatar>
           <button
             type="button"
-            class="min-w-0 flex-1 cursor-pointer truncate text-left text-sm font-medium hover:underline"
+            class="x-text-link flex-1 text-sm"
+            aria-haspopup="dialog"
+            :title="group.name || group.id"
+            :disabled="!group.id"
             @click="showGroupMemberModerationDialog(group.id)"
-            v-text="group.name"
+            v-text="group.name || group.id"
           ></button>
           <TooltipWrapper v-if="group.id in counts" side="top" :content="t('dialog.group_member_moderation.join_requests')">
             <Button

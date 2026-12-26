@@ -75,15 +75,16 @@ function personChip(person: SightingPersonRef, isMatch: boolean, options: Sighti
       key={person.userId || person.displayName}
       type="button"
       class={[
-        "inline-flex h-5 max-w-36 min-w-10 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex h-6 max-w-36 min-w-10 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
         isMatch ? "shrink-0 bg-primary/10 ring-1 ring-primary/40 ring-inset" : "shrink bg-muted hover:bg-accent",
       ]}
+      aria-haspopup="dialog"
       title={person.displayName}
       data-testid="sighting-person"
       data-match={isMatch ? "true" : undefined}
       onClick={() => openPerson(person, options)}
     >
-      <span class="min-w-0 truncate">{person.displayName}</span>
+      <span class="x-link min-w-0 truncate">{person.displayName}</span>
       {person.isFriend ? friendMark() : null}
     </button>
   );
@@ -101,7 +102,7 @@ function peopleList(row: SightingRow, people: readonly SightingPersonRef[], matc
       <PopoverTrigger asChild>
         <button
           type="button"
-          class="h-5 shrink-0 cursor-pointer rounded-md px-1 text-xs text-muted-foreground tabular-nums outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          class="h-6 min-w-6 shrink-0 cursor-pointer rounded-md border border-border px-1 text-xs text-muted-foreground tabular-nums outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={t("view.tools.instance_log.all_people")}
           data-testid="sighting-extra"
         >
@@ -121,12 +122,13 @@ function peopleList(row: SightingRow, people: readonly SightingPersonRef[], matc
                 "flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-sm px-2 py-1 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
                 isPersonMatch(person, match) && "bg-primary/10",
               ]}
+              aria-haspopup="dialog"
               title={person.displayName}
               data-testid="sighting-list-person"
               data-match={isPersonMatch(person, match) ? "true" : undefined}
               onClick={() => openPerson(person, options)}
             >
-              <span class="min-w-0 truncate">{highlighted(person.displayName, needle)}</span>
+              <span class="x-link min-w-0 truncate">{highlighted(person.displayName, needle)}</span>
               {person.isFriend ? friendMark() : null}
             </button>
           ))}
@@ -162,7 +164,8 @@ function creatorLabel(row: SightingRow, options: SightingColumnsOptions) {
     return (
       <button
         type="button"
-        class="max-w-full min-w-0 cursor-pointer truncate rounded-sm text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        class="x-text-link"
+        aria-haspopup="dialog"
         title={label}
         data-testid="sighting-host"
         onClick={() => (isGroup ? options.onOpenGroup(row.creatorId) : options.onOpenUser(row.creatorId))}
@@ -188,7 +191,7 @@ function creatorCell(row: SightingRow, options: SightingColumnsOptions) {
       {creatorLabel(row, options)}
       <button
         type="button"
-        class="ml-1 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        class="ml-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         title={label}
         aria-label={label}
         data-testid="sighting-filter-creator"

@@ -83,11 +83,12 @@
             <ContextMenu v-for="instance in visibleInstances" :key="instance.location">
               <ContextMenuTrigger as-child>
                 <Item variant="outline" size="sm" class="flex-col flex-nowrap items-stretch gap-0 overflow-hidden p-0" data-testid="instance-card">
-                  <ItemHeader class="relative w-full shrink-0 basis-auto">
+                  <TooltipWrapper side="top" :content="instance.description || instance.worldName" content-class="max-w-80 break-words">
                     <button
                       type="button"
-                      class="block w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                      :aria-label="instance.worldName"
+                      class="relative block w-full shrink-0 basis-auto cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                      :aria-label="instance.worldName || instance.worldId"
+                      aria-haspopup="dialog"
                       data-testid="world-thumbnail"
                       @click="openWorld(instance)"
                     >
@@ -101,25 +102,24 @@
                       <span v-else class="flex aspect-[2/1] w-full items-center justify-center bg-muted text-muted-foreground">
                         <Globe class="size-6" />
                       </span>
+                      <span
+                        class="pointer-events-none absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/80 px-1.5 py-0.5 text-xs font-medium text-foreground tabular-nums backdrop-blur-sm"
+                      >
+                        <Users class="size-3" />
+                        {{ occupancyText(instance) }}
+                      </span>
+                      <span class="x-link block w-full truncate px-3 pt-2 text-sm font-medium" data-testid="world-title">
+                        {{ instance.worldName || instance.worldId }}
+                      </span>
                     </button>
-                    <span
-                      class="pointer-events-none absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/80 px-1.5 py-0.5 text-xs font-medium text-foreground tabular-nums backdrop-blur-sm"
-                    >
-                      <Users class="size-3" />
-                      {{ occupancyText(instance) }}
-                    </span>
-                  </ItemHeader>
-                  <ItemContent class="w-full min-w-0 flex-1 gap-0 p-3 pt-2">
-                    <TooltipWrapper side="top" :content="instance.description || instance.worldName" content-class="max-w-80 break-words">
-                      <ItemTitle class="block w-full cursor-pointer truncate hover:underline" data-testid="world-title" @click="openWorld(instance)">
-                        {{ instance.worldName }}
-                      </ItemTitle>
-                    </TooltipWrapper>
+                  </TooltipWrapper>
+                  <ItemContent class="w-full min-w-0 flex-1 gap-0 p-3 pt-0">
                     <div class="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums" data-testid="instance-meta">
                       <button
-                        v-if="worldAuthorId(instance)"
+                        v-if="instance.worldAuthorName && worldAuthorId(instance)"
                         type="button"
-                        class="min-h-6 min-w-0 cursor-pointer truncate rounded-sm text-left outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        class="x-text-link truncate hover:text-foreground"
+                        aria-haspopup="dialog"
                         :title="instance.worldAuthorName"
                         data-testid="world-author"
                         @click.stop="showUserDialog(worldAuthorId(instance))"
@@ -149,7 +149,8 @@
                       <button
                         v-if="isClickableOwner(instance.ownerId)"
                         type="button"
-                        class="min-h-6 min-w-0 cursor-pointer truncate rounded-sm text-left font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        class="x-text-link truncate text-foreground"
+                        aria-haspopup="dialog"
                         :title="instance.ownerName || instance.ownerId"
                         data-testid="instance-owner"
                         @click.stop="openOwner(instance.ownerId)"
@@ -267,8 +268,6 @@ import InputGroupField from "@/components/ui/input-group/InputGroupField.vue";
 import Item from "@/components/ui/item/Item.vue";
 import ItemContent from "@/components/ui/item/ItemContent.vue";
 import ItemGroup from "@/components/ui/item/ItemGroup.vue";
-import ItemHeader from "@/components/ui/item/ItemHeader.vue";
-import ItemTitle from "@/components/ui/item/ItemTitle.vue";
 import Select from "@/components/ui/select/Select.vue";
 import SelectContent from "@/components/ui/select/SelectContent.vue";
 import SelectGroup from "@/components/ui/select/SelectGroup.vue";

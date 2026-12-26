@@ -55,7 +55,9 @@
                 <button
                   v-if="creatorOf(item.attribution)?.userId"
                   type="button"
-                  class="cursor-pointer truncate hover:underline focus-visible:outline-none focus-visible:underline"
+                  class="x-text-link"
+                  aria-haspopup="dialog"
+                  :title="creatorOf(item.attribution)?.label"
                   @click.stop="openCreator(item.attribution)"
                 >
                   {{ creatorOf(item.attribution)?.label }}
