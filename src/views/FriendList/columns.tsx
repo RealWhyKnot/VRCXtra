@@ -1,4 +1,4 @@
-import { ArrowUpDown, EyeOff, User, UserMinus } from "lucide-vue-next";
+import { ArrowDown, ArrowUp, ArrowUpDown, EyeOff, User, UserMinus } from "lucide-vue-next";
 import Avatar from "../../components/ui/avatar/Avatar.vue";
 import AvatarFallback from "../../components/ui/avatar/AvatarFallback.vue";
 import AvatarImage from "../../components/ui/avatar/AvatarImage.vue";
@@ -39,22 +39,12 @@ type FriendColumnsContext = {
 
 const sortButton = ({ column, label, descFirst = false }: { column: SortableColumn; label: string | (() => string); descFirst?: boolean }) => {
   const resolvedLabel = typeof label === "function" ? label() : label;
+  const sorted = column.getIsSorted();
+  const SortIcon = sorted === "desc" ? ArrowDown : sorted === "asc" ? ArrowUp : ArrowUpDown;
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      class="-ml-2 h-8 px-2"
-      onClick={() => {
-        const sorted = column.getIsSorted();
-        if (!sorted && descFirst) {
-          column.toggleSorting(true);
-          return;
-        }
-        column.toggleSorting(sorted === "asc");
-      }}
-    >
+    <Button variant="ghost" size="sm" class="-ml-2 h-8 px-2" onClick={() => column.toggleSorting(sorted === "asc" || (!sorted && descFirst))}>
       {resolvedLabel}
-      <ArrowUpDown class="ml-1 h-4 w-4" />
+      <SortIcon class={sorted ? "text-foreground" : "opacity-60"} />
     </Button>
   );
 };
@@ -110,21 +100,9 @@ export const createColumns = ({
 
   cols.push(
     {
-      id: "leftSpacer",
-      header: () => null,
-      size: 20,
-      enableSorting: false,
-      enableResizing: false,
-      meta: {
-        thClass: "p-0",
-        tdClass: "p-0",
-      },
-      cell: () => null,
-    },
-    {
       id: "bulkSelect",
       header: () => null,
-      size: 55,
+      size: 36,
       enableSorting: false,
       meta: {
         thClass: "p-0",
@@ -135,7 +113,7 @@ export const createColumns = ({
         const isChecked = selectedFriends.value.has(id);
         return (
           <div class="flex items-center justify-center" onClick={(event: MouseEvent) => event.stopPropagation()}>
-            <Checkbox modelValue={isChecked} onUpdate:modelValue={() => onToggleFriendSelection(id)} />
+            <Checkbox aria-label={row.original.displayName} modelValue={isChecked} onUpdate:modelValue={() => onToggleFriendSelection(id)} />
           </div>
         );
       },
@@ -149,8 +127,8 @@ export const createColumns = ({
           label: () => t("table.friendList.no"),
           descFirst: true,
         }),
-      size: 100,
-      meta: { label: () => t("table.friendList.no") },
+      size: 80,
+      meta: { label: () => t("table.friendList.no"), tdClass: "tabular-nums text-muted-foreground" },
       sortFn: sortByNumber((row) => row.$friendNumber),
       cell: ({ row }) => <span>{row.original.$friendNumber || ""}</span>,
     },
@@ -158,7 +136,7 @@ export const createColumns = ({
       id: "avatar",
       accessorFn: (row) => ("photo" in row ? row.photo : undefined),
       header: () => t("table.friendList.avatar"),
-      size: 90,
+      size: 68,
       enableSorting: false,
       meta: { label: () => t("table.friendList.avatar") },
       cell: ({ row }) => {
@@ -183,15 +161,19 @@ export const createColumns = ({
           column,
           label: () => t("table.friendList.displayName"),
         }),
-      size: 200,
-      meta: { label: () => t("table.friendList.displayName") },
+      size: 168,
+      meta: {
+        label: () => t("table.friendList.displayName"),
+        thClass: "left-0 z-30",
+        tdClass: "sticky left-0 z-10 bg-background group-hover/row:bg-muted",
+      },
       sortFn: sortByString((row) => row.displayName),
       cell: ({ row }) => {
-        const style = randomUserColours.value ? { color: row.original.$userColour } : null;
+        const style = randomUserColours.value ? { "--user-colour": row.original.$userColour } : null;
         return (
-          <span class="name" style={style}>
+          <button type="button" class="x-text-link x-user-colour" style={style} title={row.original.displayName}>
             {row.original.displayName}
-          </span>
+          </button>
         );
       },
     },
@@ -203,7 +185,7 @@ export const createColumns = ({
           column,
           label: () => t("table.friendList.rank"),
         }),
-      size: 140,
+      size: 128,
       meta: { label: () => t("table.friendList.rank") },
       sortFn: sortByNumber((row) => row.$trustSortNum),
       cell: ({ row }) => {
@@ -211,7 +193,7 @@ export const createColumns = ({
           return <span class={row.original.$trustClass}>{row.original.$trustLevel}</span>;
         }
         return (
-          <span class="name" style={{ color: row.original.$userColour }}>
+          <span class="name x-user-colour" style={{ "--user-colour": row.original.$userColour }}>
             {row.original.$trustLevel}
           </span>
         );
@@ -415,13 +397,18 @@ export const createColumns = ({
         label: t("table.friendList.unfriend"),
       },
       cell: ({ row }) => (
-        <UserMinus
-          class="h-4 w-4 text-destructive inline-block"
+        <button
+          type="button"
+          class="inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-destructive"
+          title={t("table.friendList.unfriend")}
+          aria-label={`${t("table.friendList.unfriend")} ${row.original.displayName}`}
           onClick={(event: MouseEvent) => {
             event.stopPropagation();
             onConfirmDeleteFriend(row.original.id);
           }}
-        />
+        >
+          <UserMinus />
+        </button>
       ),
     }
   );

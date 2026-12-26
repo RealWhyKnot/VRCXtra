@@ -1,20 +1,26 @@
 <template>
-  <div class="friend-view x-container">
-    <div v-if="settingsReady" class="friend-view-toolbar">
-      <Tabs v-model="activeSegment" class="friend-view-tabs">
-        <TabsList>
+  <div class="friend-view x-container grid min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-2">
+    <div v-if="settingsReady" class="flex min-w-0 flex-wrap items-center gap-2">
+      <Tabs v-model="activeSegment" class="min-w-0 gap-0">
+        <TabsList class="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger v-for="option in segmentedOptions" :key="option.value" :value="option.value">
             {{ option.label }}
           </TabsTrigger>
         </TabsList>
       </Tabs>
-      <div class="friend-view-actions">
-        <InputGroupSearch v-model="searchTerm" class="friend-view-search" :placeholder="t('view.friends_locations.search_placeholder')" />
+      <div class="flex min-w-0 flex-[1_1_14rem] items-center gap-2">
+        <InputGroupSearch
+          v-model="searchTerm"
+          size="sm"
+          class="min-w-0 flex-1"
+          :aria-label="t('view.friends_locations.search_placeholder')"
+          :placeholder="t('view.friends_locations.search_placeholder')"
+        />
         <TooltipWrapper :content="t('view.charts.instance_activity.settings.header')" side="top">
           <div>
             <Popover>
               <PopoverTrigger as-child>
-                <Button class="rounded-full mr-2" size="icon" variant="ghost" :aria-label="t('view.charts.instance_activity.settings.header')">
+                <Button size="icon-sm" variant="ghost" :aria-label="t('view.charts.instance_activity.settings.header')">
                   <Settings />
                 </Button>
               </PopoverTrigger>
@@ -61,8 +67,8 @@
         </TooltipWrapper>
       </div>
     </div>
-    <div v-else class="friend-view-toolbar friend-view-toolbar-loading">
-      <span class="friend-view-loading-text">{{ t("view.friends_locations.loading_more") }}</span>
+    <div v-else class="flex h-8 items-center justify-end text-sm text-muted-foreground">
+      <span>{{ t("view.friends_locations.loading_more") }}</span>
     </div>
     <div v-if="settingsReady" ref="scrollbarRef" class="friend-view-scroll">
       <div v-if="virtualRows.length" class="friend-view-virtual" :style="virtualContainerStyle">
@@ -83,14 +89,16 @@
             </template>
 
             <template v-else-if="item.row.type === 'group-header'">
-              <div
-                class="flex cursor-pointer select-none items-center gap-1.5 px-1 py-1.5 text-[13px] font-semibold hover:opacity-80"
+              <button
+                type="button"
+                class="flex w-full cursor-pointer select-none items-center gap-1.5 rounded-sm px-1 py-1.5 text-sm font-semibold hover:bg-muted"
+                :aria-expanded="!item.row.collapsed"
                 @click="toggleGroupCollapse(item.row.groupKey)"
               >
                 <ChevronDown class="size-4 shrink-0 transition-transform duration-200 ease-in-out" :class="{ '-rotate-90': item.row.collapsed }" />
-                <span class="flex-none">{{ item.row.label }}</span>
-                <span class="text-xs font-normal opacity-70">({{ item.row.count }})</span>
-              </div>
+                <span class="truncate">{{ item.row.label }}</span>
+                <span class="text-xs font-normal tabular-nums text-muted-foreground">{{ item.row.count }}</span>
+              </button>
             </template>
 
             <template v-else-if="item.row.type === 'divider'">
@@ -118,7 +126,7 @@
       </div>
     </div>
     <div v-else class="friend-view-initial-loading">
-      <Loader2 class="friend-view-loading-icon" :size="22" />
+      <Loader2 class="animate-spin" :size="22" />
     </div>
   </div>
 </template>
@@ -373,34 +381,8 @@ onBeforeMount(() => {
 </script>
 
 <style scoped>
-.friend-view {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 16px;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-}
-
 .friend-view.x-container {
   overflow: hidden;
-}
-
-.friend-view-toolbar {
-  display: flex;
-  gap: 20px;
-  align-items: center;
-  padding: 8px 2px 0;
-}
-
-.friend-view-tabs {
-  gap: 0;
-}
-
-.friend-view-toolbar-loading {
-  justify-content: flex-end;
-  font-size: 0.8125rem;
-  font-weight: 500;
 }
 
 .friend-view-settings {
@@ -408,23 +390,7 @@ onBeforeMount(() => {
   gap: 12px;
 }
 
-.friend-view-loading-text {
-  padding-right: 12px;
-}
-
-.friend-view-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
 .friend-view-virtual {
-  width: 100%;
-  padding: 2px;
-  box-sizing: border-box;
   position: relative;
 }
 
@@ -434,7 +400,7 @@ onBeforeMount(() => {
   position: absolute;
   left: 0;
   top: 0;
-  padding-bottom: calc(var(--friend-card-gap, 14px) - 4px);
+  padding-bottom: var(--friend-card-gap, 14px);
 }
 
 .friend-view-virtual-row-header {
@@ -447,18 +413,11 @@ onBeforeMount(() => {
   padding-bottom: calc(var(--friend-card-gap, 14px) - 4px);
 }
 
-.friend-view-virtual-row-cards {
-  padding: 2px;
-  padding-bottom: calc(var(--friend-card-gap, 14px) - 4px);
-}
-
 .friend-view-row {
   display: grid;
-  grid-template-columns: repeat(var(--friend-grid-columns, 1), minmax(var(--friend-card-min-width, 200px), var(--friend-card-target-width, 1fr)));
+  grid-template-columns: repeat(var(--friend-grid-columns, 1), minmax(0, var(--friend-card-target-width, 1fr)));
   gap: var(--friend-card-gap, 14px);
   justify-content: start;
-  padding: 2px;
-  box-sizing: border-box;
 }
 
 .friend-view-settings-label {
@@ -493,15 +452,10 @@ onBeforeMount(() => {
   margin-right: 12px;
 }
 
-.friend-view-search {
-  width: 240px;
-  flex: 1;
-}
-
 .friend-view-scroll {
   overflow: auto;
+  overscroll-behavior: contain;
   min-height: 0;
-  height: 100%;
 }
 
 .friend-view-initial-loading {
@@ -513,6 +467,7 @@ onBeforeMount(() => {
 .friend-view-instance-header {
   display: flex;
   align-items: center;
+  gap: 6px;
   padding: 4px 2px;
   font-weight: 600;
   font-size: 0.8125rem;
@@ -543,7 +498,7 @@ onBeforeMount(() => {
 
 .friend-view-virtual-row-group-header {
   padding: 2px;
-  padding-bottom: calc(var(--friend-card-gap, 14px) - 8px);
+  padding-bottom: max(0px, var(--friend-card-gap, 14px) - 8px);
 }
 
 .friend-view-empty {
@@ -552,19 +507,5 @@ onBeforeMount(() => {
   min-height: 240px;
   font-size: 0.9375rem;
   letter-spacing: 0.5px;
-}
-
-.friend-view-loading-icon {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>

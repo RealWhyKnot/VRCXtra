@@ -61,7 +61,6 @@ export function useFriendsLocationsGrid({ cardScale, cardSpacing, gridWidth, scr
     }
 
     return {
-      minWidth,
       gap,
       columns,
       cardWidth,
@@ -70,13 +69,11 @@ export function useFriendsLocationsGrid({ cardScale, cardSpacing, gridWidth, scr
 
   const gridStyle = computed(() => {
     return (count = 1, options: GridLayoutOptions = {}) => {
-      const { minWidth, gap, cardWidth, columns } = computeGridLayout(count, options);
+      const { gap, cardWidth, columns } = computeGridLayout(count, options);
       return {
-        "--friend-card-min-width": `${Math.round(minWidth)}px`,
         "--friend-card-gap": `${Math.round(gap)}px`,
         "--friend-card-target-width": `${Math.round(cardWidth)}px`,
         "--friend-grid-columns": `${columns}`,
-        "--friend-card-spacing": cardSpacing.value.toFixed(2),
       };
     };
   });
@@ -220,17 +217,11 @@ export function useFriendsLocationsGrid({ cardScale, cardSpacing, gridWidth, scr
       return 36;
     }
 
-    const itemCount = row.items.length;
-    const { columns, gap } = computeGridLayout(itemCount, { shouldMatchMaxColumnWidth: true });
-    const safeColumns = Math.max(1, columns);
-    const rows = Math.max(1, Math.ceil(itemCount / safeColumns));
+    const { gap } = computeGridLayout(row.items.length);
     const scale = cardScale.value;
-    const spacing = cardSpacing.value;
-    const baseCardHeight = 150;
-    const cardHeight = baseCardHeight * scale * spacing;
-    const rowGap = Math.max(0, gap - 4);
-
-    return rows * cardHeight + (rows - 1) * rowGap + 8;
+    const header = 36;
+    const location = row.items.some((item) => item.displayInstanceInfo) ? 24 + 8 * scale * cardSpacing.value : 0;
+    return header + location + 20 * scale + 2 + Math.round(gap);
   };
 
   const virtualizer = useVirtualizer(

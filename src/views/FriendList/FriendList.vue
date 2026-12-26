@@ -4,7 +4,6 @@
       <DataTableLayout
         class="min-w-0 w-full"
         :table="table"
-        :loading="friendsListLoading"
         auto-height
         :page-sizes="pageSizes"
         :total-items="totalItems"
@@ -13,86 +12,60 @@
         :on-row-click="handleRowClick"
       >
         <template #toolbar>
-          <div class="mb-2 flex items-center justify-between">
-            <div class="flex flex-none mr-2 items-center">
-              <TooltipWrapper side="bottom" :content="t('view.friend_list.favorites_only_tooltip')">
-                <div>
-                  <Toggle
-                    variant="outline"
-                    size="sm"
-                    :model-value="friendsListSearchFilterVIP"
-                    :aria-label="t('view.friend_list.favorites_only_tooltip')"
-                    @update:model-value="
-                      (v) => {
-                        friendsListSearchFilterVIP = v;
-                        friendsListSearchChange();
-                      }
-                    "
-                  >
-                    <Star v-if="friendsListSearchFilterVIP" fill="currentColor" />
-                    <Star v-else />
-                  </Toggle>
-                </div>
-              </TooltipWrapper>
-              <Select
-                multiple
-                :model-value="Array.isArray(friendsListSearchFilters) ? friendsListSearchFilters : []"
-                @update:model-value="handleFriendListFilterChange"
-              >
-                <SelectTrigger class="mx-2 w-37.5">
+          <LogTableToolbar
+            v-model:search="friendsListSearch"
+            :search-placeholder="t('view.friend_list.search_placeholder')"
+            @commit-search="friendsListSearchChange"
+          >
+            <template #leading>
+              <FavoritesOnlyToggle :is-active="friendsListSearchFilterVIP" @update="friendsListSearchFilterVIP = $event" />
+            </template>
+            <template #filters>
+              <Select v-model="friendsListSearchFilters" multiple>
+                <SelectTrigger size="sm" class="min-w-28 max-w-48 flex-1" :aria-label="t('view.friend_list.filter_placeholder')">
                   <SelectValue :placeholder="t('view.friend_list.filter_placeholder')" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectGroup>
-                    <SelectItem v-for="type in ['Display Name', 'User Name', 'Rank', 'Status', 'Bio', 'Note', 'Memo']" :key="type" :value="type">
-                      {{ type }}
-                    </SelectItem>
-                  </SelectGroup>
+                  <SelectItem v-for="(label, field) in searchFields" :key="field" :value="field">
+                    {{ t(label) }}
+                  </SelectItem>
                 </SelectContent>
               </Select>
-              <InputGroupField
-                v-model="friendsListSearch"
-                :placeholder="t('view.friend_list.search_placeholder')"
-                clearable
-                class="w-[250px]"
-                @input="scheduleFriendsListSearchChange"
-                @change="friendsListSearchChange"
-              />
-            </div>
-            <div class="flex items-center">
-              <div v-if="friendsListBulkUnfriendMode" class="inline-block mr-2">
-                <Button variant="outline" @click="showBulkUnfriendSelectionConfirm">
-                  {{ t("view.friend_list.bulk_unfriend_selection") }}
+            </template>
+            <template #actions>
+              <template v-if="friendsListBulkUnfriendMode">
+                <Button size="sm" variant="outline" :disabled="bulkBusy" @click="friendsListBulkUnfriendMode = false">
+                  {{ t("common.actions.cancel") }}
                 </Button>
-              </div>
-              <div class="flex items-center mr-2">
-                <span class="name mr-2 text-xs">{{ t("view.friend_list.bulk_unfriend") }}</span>
-                <Switch
-                  v-model="friendsListBulkUnfriendMode"
-                  :aria-label="t('view.friend_list.bulk_unfriend')"
-                  @update:model-value="toggleFriendsListBulkUnfriendMode"
-                />
-              </div>
-              <div class="flex items-center">
-                <TooltipWrapper v-if="isMutualFetching" :content="t('view.friend_list.mutual_loading_hint')">
-                  <span>
-                    <Button variant="outline" class="mr-2" disabled>
-                      <Loader2 class="h-4 w-4 animate-spin" />
-                      {{ t("view.friend_list.load_mutual_friends") }}
-                    </Button>
-                  </span>
-                </TooltipWrapper>
-                <Button v-else variant="outline" class="mr-2" :disabled="isMutualOptOut" @click="loadMutualFriends">
-                  {{ t("view.friend_list.load_mutual_friends") }}
+                <Button size="sm" variant="destructive" :disabled="bulkBusy || !selectedRows.length" @click="showBulkUnfriendSelectionConfirm">
+                  <Loader2 v-if="bulkBusy" class="animate-spin" />
+                  {{ t("view.friend_list.bulk_unfriend_selection") }} ({{ selectedRows.length }})
                 </Button>
-
-                <Button variant="outline" @click="friendsListLoadUsers">{{ t("view.friend_list.load") }}</Button>
-              </div>
-            </div>
-          </div>
+              </template>
+              <DropdownMenu v-else>
+                <DropdownMenuTrigger as-child>
+                  <Button size="sm" variant="outline" :title="isMutualFetching ? t('view.friend_list.mutual_loading_hint') : undefined">
+                    <Loader2 v-if="isMutualFetching" class="animate-spin" />
+                    {{ t("nav_tooltip.manage") }}
+                    <ChevronDown />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem :disabled="isMutualFetching || isMutualOptOut" @select="loadMutualFriends">
+                    {{ t("view.friend_list.load_mutual_friends") }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @select="friendsListLoadUsers">{{ t("view.friend_list.load") }}</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuCheckboxItem v-model="friendsListBulkUnfriendMode" indicator-position="right">
+                    {{ t("view.friend_list.bulk_unfriend") }}
+                  </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </template>
+          </LogTableToolbar>
         </template>
       </DataTableLayout>
-      <Dialog v-model:open="friendsListLoadDialogVisible">
+      <Dialog v-if="loadProgress" open>
         <DialogContent :show-close-button="false" class="sm:max-w-[420px]" @interact-outside.prevent @escape-key-down.prevent>
           <DialogHeader>
             <DialogTitle>{{ t("view.friend_list.load_dialog_title") }}</DialogTitle>
@@ -103,10 +76,10 @@
             <span class="text-xs w-10 text-right">{{ friendsListLoadingPercent }}%</span>
           </div>
           <div class="mt-2 text-right">
-            <span>{{ friendsListLoadingCurrent }} / {{ friendsListLoadingTotal }}</span>
+            <span>{{ loadProgress.current }} / {{ loadProgress.total }}</span>
           </div>
           <DialogFooter>
-            <Button variant="secondary" @click="cancelFriendsListLoad">
+            <Button variant="secondary" @click="loadProgress = null">
               {{ t("view.friend_list.load_cancel") }}
             </Button>
           </DialogFooter>
@@ -119,7 +92,6 @@
 <script setup lang="ts">
 import Select from "@/components/ui/select/Select.vue";
 import SelectContent from "@/components/ui/select/SelectContent.vue";
-import SelectGroup from "@/components/ui/select/SelectGroup.vue";
 import SelectItem from "@/components/ui/select/SelectItem.vue";
 import SelectTrigger from "@/components/ui/select/SelectTrigger.vue";
 import SelectValue from "@/components/ui/select/SelectValue.vue";
@@ -128,11 +100,16 @@ import DialogContent from "@/components/ui/dialog/DialogContent.vue";
 import DialogFooter from "@/components/ui/dialog/DialogFooter.vue";
 import DialogHeader from "@/components/ui/dialog/DialogHeader.vue";
 import DialogTitle from "@/components/ui/dialog/DialogTitle.vue";
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
 import Button from "@/components/ui/button/Button.vue";
-import InputGroupField from "@/components/ui/input-group/InputGroupField.vue";
+import DropdownMenu from "@/components/ui/dropdown-menu/DropdownMenu.vue";
+import DropdownMenuCheckboxItem from "@/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue";
+import DropdownMenuContent from "@/components/ui/dropdown-menu/DropdownMenuContent.vue";
+import DropdownMenuItem from "@/components/ui/dropdown-menu/DropdownMenuItem.vue";
+import DropdownMenuSeparator from "@/components/ui/dropdown-menu/DropdownMenuSeparator.vue";
+import DropdownMenuTrigger from "@/components/ui/dropdown-menu/DropdownMenuTrigger.vue";
 import Progress from "@/components/ui/progress/Progress.vue";
-import { Loader2, Star } from "lucide-vue-next";
+import { ChevronDown, Loader2 } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
@@ -148,9 +125,8 @@ import { useUserStore } from "../../stores/user";
 import { friendRequest } from "../../api/friend";
 import { userRequest } from "../../api/user";
 import DataTableLayout from "../../components/ui/data-table/DataTableLayout.vue";
-import Switch from "../../components/ui/switch/Switch.vue";
-import Toggle from "../../components/ui/toggle/Toggle.vue";
-import TooltipWrapper from "../../components/ui/tooltip/TooltipWrapper.vue";
+import FavoritesOnlyToggle from "../../components/ui/data-table/FavoritesOnlyToggle.vue";
+import LogTableToolbar from "../../components/ui/data-table/LogTableToolbar.vue";
 import { createColumns } from "./columns.tsx";
 import { localeIncludes, replaceBioSymbols } from "../../shared/utils/base/string";
 import { removeConfusables, removeWhitespace } from "../../services/confusables";
@@ -195,21 +171,28 @@ const { userImage } = useUserDisplay();
 
 const { stringComparer, friendsListSearch } = storeToRefs(useSearchStore());
 
+const searchFields = {
+  displayName: "table.friendList.displayName",
+  rank: "table.friendList.rank",
+  status: "table.friendList.status",
+  bio: "dialog.user.info.bio",
+  note: "dialog.user.info.note",
+  memo: "dialog.user.info.memo",
+};
 const friendsListSearchFilters = ref<string[]>([]);
 const friendsListBulkUnfriendMode = ref(false);
-const friendsListLoading = ref(false);
-const friendsListLoadingCurrent = ref(0);
-const friendsListLoadingTotal = ref(0);
-const friendsListLoadDialogVisible = ref(false);
+const bulkBusy = ref(false);
+const loadProgress = shallowRef<{ current: number; total: number } | null>(null);
 const friendsListSearchFilterVIP = ref(false);
 const selectedFriends = ref(new Set<string>());
 const friendsListDisplayData = ref<VrcxUser[]>([]);
 const pageSizes = computed(() => appearanceSettingsStore.tablePageSizes);
 const defaultSorting = [{ id: "friendNumber", desc: true }];
 
+const selectedRows = computed(() => (selectedFriends.value.size ? friendsListDisplayData.value.filter((item) => selectedFriends.value.has(item.id)) : []));
 const friendsListLoadingPercent = computed(() => {
-  if (!friendsListLoadingTotal.value) return 0;
-  return Math.min(100, Math.round((friendsListLoadingCurrent.value / friendsListLoadingTotal.value) * 100));
+  const progress = loadProgress.value;
+  return progress?.total ? Math.round((progress.current / progress.total) * 100) : 0;
 });
 
 const friendSearchCache = new Map<string, FriendSearchEntry>();
@@ -232,7 +215,7 @@ const friendsListColumns = computed(() =>
   })
 );
 
-const { table, sorting, pagination } = useVrcxVueTable({
+const { table, pagination } = useVrcxVueTable({
   persistKey: "friendList",
   get data() {
     return friendsListDisplayData.value;
@@ -278,11 +261,8 @@ watch(
 watch(
   friendsListBulkUnfriendMode,
   (isEnabled) => {
-    const column = table.getColumn("bulkSelect");
-    if (!column) {
-      return;
-    }
-    column.toggleVisibility(isEnabled);
+    if (!isEnabled) selectedFriends.value.clear();
+    table.getColumn("bulkSelect")?.toggleVisibility(isEnabled);
   },
   { immediate: true }
 );
@@ -309,7 +289,11 @@ watch(
   }
 );
 
+watch(friendsListSearch, scheduleFriendsListSearchChange);
+watch([friendsListSearchFilterVIP, friendsListSearchFilters], friendsListSearchChange);
+
 onBeforeUnmount(() => {
+  loadProgress.value = null;
   if (friendsListSearchTimer) {
     clearTimeout(friendsListSearchTimer);
   }
@@ -406,28 +390,21 @@ function getFriendSearchEntry(ctx: FriendContext) {
 }
 
 function applyFriendsListSearchChange() {
-  friendsListLoading.value = true;
-  let query = "";
-  let cleanedQuery = "";
-  let upperQuery = "";
-  friendsListDisplayData.value = [];
-  const filters = friendsListSearchFilters.value.length ? [...friendsListSearchFilters.value] : ["Display Name", "Rank", "Status", "Bio", "Note", "Memo"];
+  const query = friendsListSearch.value;
+  const cleanedQuery = removeWhitespace(query);
+  const upperQuery = query.toUpperCase();
+  const filters = friendsListSearchFilters.value.length ? friendsListSearchFilters.value : Object.keys(searchFields);
   const results: VrcxUser[] = [];
-  if (friendsListSearch.value) {
-    query = friendsListSearch.value;
-    cleanedQuery = removeWhitespace(query);
-    upperQuery = query.toUpperCase();
-  }
   const isEntryMatchingQuery = (entry: FriendSearchEntry) => {
-    if (filters.includes("Display Name") && entry.displayName) {
+    if (filters.includes("displayName") && entry.displayName) {
       if (localeIncludes(entry.displayName, cleanedQuery, stringComparer.value)) return true;
       if (localeIncludes(entry.normalizedDisplayName, cleanedQuery, stringComparer.value)) return true;
     }
-    if (filters.includes("Memo") && entry.memo && localeIncludes(entry.memo, query, stringComparer.value)) return true;
-    if (filters.includes("Note") && entry.note && localeIncludes(entry.note, query, stringComparer.value)) return true;
-    if (filters.includes("Bio") && entry.bio && localeIncludes(entry.bio, query, stringComparer.value)) return true;
-    if (filters.includes("Status") && entry.status && localeIncludes(entry.status, query, stringComparer.value)) return true;
-    return filters.includes("Rank") && entry.rank.includes(upperQuery);
+    if (filters.includes("memo") && entry.memo && localeIncludes(entry.memo, query, stringComparer.value)) return true;
+    if (filters.includes("note") && entry.note && localeIncludes(entry.note, query, stringComparer.value)) return true;
+    if (filters.includes("bio") && entry.bio && localeIncludes(entry.bio, query, stringComparer.value)) return true;
+    if (filters.includes("status") && entry.status && localeIncludes(entry.status, query, stringComparer.value)) return true;
+    return filters.includes("rank") && entry.rank.includes(upperQuery);
   };
   for (const ctx of friends.value.values()) {
     if (!ctx.ref) continue;
@@ -440,11 +417,6 @@ function applyFriendsListSearchChange() {
   }
   friendsListDisplayData.value = results;
   table.setPageIndex(0);
-  table.setSorting([...defaultSorting]);
-  sorting.value = [...defaultSorting];
-  nextTick().then(() => {
-    friendsListLoading.value = false;
-  }, logFriendListError);
 }
 
 function toggleFriendSelection(id: string) {
@@ -455,103 +427,79 @@ function toggleFriendSelection(id: string) {
   }
 }
 
-function toggleFriendsListBulkUnfriendMode() {
-  if (!friendsListBulkUnfriendMode.value) {
-    selectedFriends.value.clear();
-  }
-}
-
-function showBulkUnfriendSelectionConfirm() {
-  const pending = friendsListDisplayData.value.filter((item) => selectedFriends.value.has(item.id)).map((item) => item.displayName);
-  if (!pending.length) return;
-  const description =
-    `Are you sure you want to delete ${pending.length} friends?\n` +
-    "This can negatively affect your trust rank,\n" +
-    "This action cannot be undone.\n\n" +
-    pending.join("\n");
-
-  modalStore
-    .confirm({
-      description,
+async function showBulkUnfriendSelectionConfirm() {
+  if (bulkBusy.value) return;
+  if (friendsListSearchTimer) friendsListSearchChange();
+  if (!selectedRows.value.length) return;
+  const pending = selectedRows.value.map(({ id, displayName }) => ({ id, displayName }));
+  bulkBusy.value = true;
+  try {
+    const { ok } = await modalStore.confirm({
       title: `Delete ${pending.length} friends?`,
-    })
-    .then(({ ok }) => (ok ? bulkUnfriendSelection() : undefined))
-    .catch(logFriendListError);
-}
-
-async function bulkUnfriendSelection() {
-  if (!selectedFriends.value.size) return;
-  const selectedFriendsCount = selectedFriends.value.size;
-  let unfriendedCount = 0;
-  for (const item of friendsListDisplayData.value) {
-    if (selectedFriends.value.has(item.id)) {
-      console.log(`Unfriending ${item.displayName} (${item.id})`);
+      description:
+        `Are you sure you want to delete ${pending.length} friends?\n` +
+        "This can negatively affect your trust rank,\n" +
+        "This action cannot be undone.\n\n" +
+        pending.map((item) => item.displayName).join("\n"),
+    });
+    if (!ok) return;
+    let unfriendedCount = 0;
+    for (const { id } of pending) {
       try {
-        await friendRequest.deleteFriend({ userId: item.id }).then((args) => handleFriendDelete(args));
-        selectedFriends.value.delete(item.id);
-        unfriendedCount += 1;
-      } catch (err) {
-        logFriendListError(err);
+        await friendRequest.deleteFriend({ userId: id }).then((args) => handleFriendDelete(args));
+        selectedFriends.value.delete(id);
+        unfriendedCount++;
+      } catch (error) {
+        logFriendListError(error);
       }
     }
-  }
-  modalStore
-    .alert({
-      description: `Unfriended ${unfriendedCount} of ${selectedFriendsCount} friends.`,
+    await modalStore.alert({
+      description: `Unfriended ${unfriendedCount} of ${pending.length} friends.`,
       title: "Bulk Unfriend Complete",
-    })
-    .catch(logFriendListError);
+    });
+  } catch (error) {
+    logFriendListError(error);
+  } finally {
+    bulkBusy.value = false;
+  }
 }
 
 async function friendsListLoadUsers() {
-  await loadFriendProfiles();
-  const toFetch = Array.from(friends.value.values())
-    .flatMap((ctx) => (ctx.ref ? [{ userId: ctx.id, needsUser: !ctx.ref.date_joined, needsProfile: !friendProfiles.value.has(ctx.id) }] : []))
-    .filter((item) => item.needsUser || item.needsProfile);
-  const total = toFetch.length;
-  friendsListLoadingTotal.value = total;
-  friendsListLoadingCurrent.value = 0;
-  if (!total) {
-    toast.success(t("view.friend_list.load_complete"));
-    return;
-  }
-  friendsListLoading.value = true;
-  friendsListLoadDialogVisible.value = true;
-  let isCancelled = false;
-  for (const { userId, needsUser, needsProfile } of toFetch) {
-    if (isFriendsListLoadStopped()) {
-      isCancelled = true;
-      break;
-    }
-    friendsListLoadingCurrent.value += 1;
-    try {
-      if (needsUser) {
-        await userRequest.getUser({ userId });
+  if (loadProgress.value) return;
+  const progress = reactive({ current: 0, total: 0 });
+  loadProgress.value = progress;
+  try {
+    await loadFriendProfiles();
+    if (loadProgress.value !== progress) return;
+    const toFetch = Array.from(friends.value.values())
+      .flatMap((ctx) => (ctx.ref ? [{ userId: ctx.id, needsUser: !ctx.ref.date_joined, needsProfile: !friendProfiles.value.has(ctx.id) }] : []))
+      .filter((item) => item.needsUser || item.needsProfile);
+    progress.total = toFetch.length;
+    let failures = 0;
+    for (const { userId, needsUser, needsProfile } of toFetch) {
+      if (loadProgress.value !== progress) return;
+      try {
+        if (needsUser) await userRequest.getUser({ userId });
+        if (needsProfile && loadProgress.value === progress) await userRequest.getPublicProfile({ userId });
+      } catch {
+        failures++;
       }
-      if (needsProfile) {
-        await userRequest.getPublicProfile({ userId });
-      }
-    } catch (err) {
-      console.error(err);
+      progress.current++;
     }
+    if (loadProgress.value !== progress) return;
+    if (failures) {
+      console.warn("Friend profiles failed to load:", failures);
+      toast.error(`${t("message.user.load_failed")} (${failures} / ${progress.total})`);
+    } else {
+      toast.success(t("view.friend_list.load_complete"));
+    }
+  } catch (error) {
+    if (loadProgress.value === progress) toast.error(t("message.user.load_failed"));
+    logFriendListError(error);
+  } finally {
+    if (loadProgress.value === progress) loadProgress.value = null;
+    if (progress.current) loadFriendProfiles().catch(logFriendListError);
   }
-  friendsListLoading.value = false;
-  loadFriendProfiles().catch(logFriendListError);
-  friendsListLoadDialogVisible.value = false;
-  friendsListLoadingCurrent.value = 0;
-  friendsListLoadingTotal.value = 0;
-  if (!isCancelled) {
-    toast.success(t("view.friend_list.load_complete"));
-  }
-}
-
-function isFriendsListLoadStopped() {
-  return !friendsListLoading.value;
-}
-
-function cancelFriendsListLoad() {
-  friendsListLoading.value = false;
-  friendsListLoadDialogVisible.value = false;
 }
 
 function selectFriendsListRow(val: VrcxUser | null | undefined) {
@@ -564,10 +512,5 @@ async function loadMutualFriends() {
   if (isMutualFetching.value) return;
   await chartsStore.fetchMutualGraph();
   await Promise.allSettled([getAllUserMutualCount(), getAllUserMutualOptedOut()]);
-}
-
-function handleFriendListFilterChange(value: unknown) {
-  friendsListSearchFilters.value = Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-  friendsListSearchChange();
 }
 </script>
