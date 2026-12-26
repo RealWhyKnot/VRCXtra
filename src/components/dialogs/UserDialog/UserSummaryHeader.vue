@@ -9,10 +9,10 @@
           '--banner-colour': userDialog.ref.bannerColor ? `#${userDialog.ref.bannerColor}` : 'var(--muted)',
         }"
       ></div>
-      <button
+      <ImagePreviewButton
         v-else
-        type="button"
-        class="absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        :label="t('dialog.edit_profile.banner')"
+        class="absolute inset-0 focus-visible:-outline-offset-2"
         @click="showFullscreenImageDialog(userDialog.ref.bannerUrl)"
       >
         <img
@@ -22,7 +22,7 @@
           loading="lazy"
           @error="profileImageError = true"
         />
-      </button>
+      </ImagePreviewButton>
       <div class="absolute bottom-0 pt-7 sm:pt-10 right-2.5 z-30 translate-y-1/2 flex gap-1 sm:gap-1.5">
         <TooltipWrapper v-if="userDialog.isBlock" :content="t('dialog.user.actions.moderation_block')" side="top">
           <XCircle class="h-6 w-6 text-red-400" />
@@ -46,10 +46,10 @@
             v-if="userDialog.loading || userIconError || !userDialog.publicProfileRef?.iconUrl"
             class="size-full! bg-muted p-3 text-muted-foreground sm:p-5"
           />
-          <button
+          <ImagePreviewButton
             v-else
-            type="button"
-            class="block size-full rounded-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            :label="t('dialog.edit_profile.icon')"
+            class="block size-full rounded-full focus-visible:-outline-offset-2"
             @click.stop="showFullscreenImageDialog(userDialog.publicProfileRef?.iconUrl ?? '')"
           >
             <img
@@ -59,7 +59,7 @@
               loading="lazy"
               @error="userIconError = true"
             />
-          </button>
+          </ImagePreviewButton>
         </div>
         <IconFrame :icon-frame="userDialog.ref.iconFrame ?? ''" class="z-2" />
         <TooltipWrapper v-if="userDialog.publicProfileRef?.iconUrl && !avatarImageUrl" :content="t('dialog.user.info.icon_hides_avatar')">
@@ -86,13 +86,11 @@
                 <ChevronDown class="inline-block" />
               </TooltipWrapper>
             </template>
-            <button
-              type="button"
-              class="max-w-full min-h-6 text-left font-bold cursor-pointer wrap-anywhere rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-              :title="userDialog.ref.displayName || userDialog.id"
+            <CopyLabel
+              class="font-bold"
+              :label="userDialog.ref.displayName || userDialog.id"
               @click="copyUserDisplayName(userDialog.ref.displayName || userDialog.id)"
-              v-text="userDialog.ref.displayName || userDialog.id"
-            ></button>
+            />
             <TooltipWrapper v-if="userDialog.publicProfileRef?.isEconomyCreator" side="top" :content="t('dialog.user.info.economy_creator')">
               <BadgeCheck class="h-3.5 w-3.5 text-(--brand-blue)" />
             </TooltipWrapper>
@@ -101,13 +99,12 @@
               <span class="x-grey font-mono text-xs wrap-anywhere" v-text="replaceBioSymbols(userDialog.ref.pronouns)"></span>
             </TooltipWrapper>
           </div>
-          <button
+          <CopyLabel
             v-if="isOwnProfile && currentUser.username"
-            type="button"
-            class="x-grey min-h-6 max-w-full font-mono text-xs text-left wrap-anywhere cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+            class="x-grey font-mono text-xs"
+            :label="currentUser.username"
             @click="copyToClipboard(currentUser.username)"
-            v-text="currentUser.username"
-          ></button>
+          />
         </div>
         <UserActionDropdown class="flex-none mt-0.5" :user-dialog-command="userDialogCommand" />
       </div>
@@ -128,6 +125,7 @@
           <i class="x-user-status mt-0.5 flex-none" :class="userStatusClass(userDialog.ref)"></i>
         </TooltipWrapper>
         <span class="min-w-0 wrap-anywhere">{{ userDialog.ref.statusDescription || getUserStateText(userDialog.ref) }}</span>
+        <Pencil v-if="isOwnProfile" aria-hidden="true" class="size-3.5 shrink-0" />
       </component>
 
       <div v-show="!userDialog.loading" class="flex flex-wrap gap-1 text-xs">
@@ -240,22 +238,31 @@
           <div class="inline-block">
             <Popover>
               <PopoverTrigger as-child>
-                <img
-                  class="cursor-pointer hover:grayscale-0 h-[30px] w-[30px] rounded-[var(--radius-sm)] object-cover"
-                  :src="badge.badgeImageUrl"
-                  :class="{ grayscale: badge.hidden }"
-                  loading="lazy"
-                />
+                <button
+                  type="button"
+                  :aria-label="badge.badgeName"
+                  class="cursor-pointer rounded-sm ring-1 ring-border hover:ring-ring focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <img
+                    class="hover:grayscale-0 size-7.5 rounded-sm object-cover"
+                    alt=""
+                    :src="badge.badgeImageUrl"
+                    :class="{ grayscale: badge.hidden }"
+                    loading="lazy"
+                  />
+                </button>
               </PopoverTrigger>
-              <PopoverContent side="right" class="w-75">
-                <img
-                  :src="badge.badgeImageUrl"
-                  :class="['cursor-pointer', 'max-w-full', 'max-h-full']"
-                  loading="lazy"
+              <PopoverContent side="right" class="w-75 max-w-[calc(100vw-1rem)]">
+                <ImagePreviewButton
+                  v-if="badge.badgeImageUrl"
+                  :label="badge.badgeName"
+                  class="max-w-full"
                   @click="showFullscreenImageDialog(badge.badgeImageUrl)"
-                />
+                >
+                  <img :src="badge.badgeImageUrl" class="max-h-full max-w-full" alt="" loading="lazy" />
+                </ImagePreviewButton>
                 <br />
-                <div class="block w-[275px] [word-break:normal]">
+                <div class="block min-w-0 wrap-anywhere">
                   <span>{{ badge.badgeName }}</span>
                   <br />
                   <span class="x-grey text-xs">{{ badge.badgeDescription }}</span>
@@ -313,13 +320,9 @@
     </h3>
     <div class="flex items-center justify-between gap-2 text-sm">
       <AvatarInfo :imageurl="avatarImageUrl" :userid="userDialog.id" :avatartags="userDialog.ref.currentAvatarTags" />
-      <button
-        type="button"
-        class="h-12 w-16 shrink-0 cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-        @click="showFullscreenImageDialog(avatarImageUrl)"
-      >
+      <ImagePreviewButton :label="t('dialog.user.info.avatar_info')" small class="h-12 w-16" @click="showFullscreenImageDialog(avatarImageUrl)">
         <img class="size-full rounded-md object-cover" :src="avatarImageUrl" :alt="t('dialog.user.info.avatar_info')" loading="lazy" />
-      </button>
+      </ImagePreviewButton>
     </div>
   </div>
 
@@ -329,17 +332,17 @@
     </h3>
     <div class="flex items-center gap-2">
       <button type="button" class="min-w-0 flex-1 cursor-pointer text-left" @click="showGroupDialog(userDialog.representedGroup.groupId)">
-        <span class="block truncate text-sm font-medium">
+        <span class="x-link block truncate text-sm font-medium">
           <span v-if="userDialog.representedGroup.ownerId === userDialog.id" class="mr-1">👑</span>
           {{ userDialog.representedGroup.name }}
         </span>
         <span class="text-xs text-muted-foreground">{{ userDialog.representedGroup.memberCount }}</span>
       </button>
-      <button
+      <ImagePreviewButton
         v-if="userDialog.representedGroup.iconUrl"
-        type="button"
-        class="shrink-0 cursor-zoom-in rounded-lg"
-        :aria-label="userDialog.representedGroup.name"
+        :label="userDialog.representedGroup.name"
+        small
+        class="rounded-lg"
         @click="showFullscreenImageDialog(userDialog.representedGroup.iconUrl)"
       >
         <Avatar class="size-10! rounded-lg!">
@@ -350,26 +353,29 @@
           />
           <AvatarFallback class="rounded-lg!"><Image class="size-4 text-muted-foreground" /></AvatarFallback>
         </Avatar>
-      </button>
+      </ImagePreviewButton>
     </div>
-    <button
+    <ImagePreviewButton
       v-if="userDialog.representedGroup.bannerUrl"
-      type="button"
-      class="mt-2 block w-full cursor-zoom-in"
+      :label="userDialog.representedGroup.name"
+      class="mt-2 block w-full"
       @click="showFullscreenImageDialog(userDialog.representedGroup.bannerUrl)"
     >
       <img class="h-20 w-full rounded-lg object-cover" :src="userDialog.representedGroup.bannerUrl" :alt="userDialog.representedGroup.name" loading="lazy" />
-    </button>
+    </ImagePreviewButton>
   </div>
 </template>
 
 <script setup lang="ts">
+import CopyLabel from "@/components/CopyLabel.vue";
+import ImagePreviewButton from "@/components/ImagePreviewButton.vue";
 import { logFailure } from "../../../stores/log-failure";
 import {
   Apple,
   BadgeCheck,
   ChevronDown,
   IdCard,
+  Pencil,
   Image,
   Info,
   Monitor,

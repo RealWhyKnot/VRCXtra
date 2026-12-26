@@ -21,12 +21,20 @@
                 <component
                   :is="isLocationLink ? 'button' : 'span'"
                   :type="isLocationLink ? 'button' : undefined"
+                  :aria-haspopup="isLocationLink ? 'dialog' : undefined"
                   :class="isLocationLink ? 'x-text-link' : 'truncate'"
-                  @click="handleShowWorldDialog"
+                  @click="handleLocationClick"
                 >
                   {{ text }}<span v-if="showInstanceIdInLocation && instanceName" class="ml-1">{{ `· #${instanceName}` }}</span>
                 </component>
-                <button v-if="groupName && parsedLocation.groupId" type="button" class="x-text-link" :title="groupName" @click.stop="handleShowGroupDialog">
+                <button
+                  v-if="link && groupName && parsedLocation.groupId"
+                  type="button"
+                  class="x-text-link"
+                  aria-haspopup="dialog"
+                  :title="groupName"
+                  @click.stop="handleShowGroupDialog"
+                >
                   ({{ groupName }})
                 </button>
                 <span v-else-if="groupName" class="truncate">({{ groupName }})</span>
@@ -115,6 +123,7 @@ const { showInstanceIdInLocation, isAgeGatedInstancesVisible } = storeToRefs(use
 const props = withDefaults(
   defineProps<{
     location?: string | undefined;
+    shortName?: string | undefined;
     traveling?: string | undefined;
     hint?: string | undefined;
     grouphint?: string;
@@ -128,6 +137,7 @@ const props = withDefaults(
   }>(),
   {
     location: undefined,
+    shortName: undefined,
     traveling: undefined,
     hint: "",
     grouphint: "",
@@ -301,17 +311,25 @@ function setText(parsed: ParsedLocation) {
   }
 }
 
+function handleLocationClick(event: MouseEvent) {
+  if (!isLocationLink.value) return;
+  event.stopPropagation();
+  handleShowWorldDialog();
+}
+
 function handleShowWorldDialog() {
   if (isLocationLink.value) {
-    const instanceId = currentInstanceId();
+    const instanceId = currentInstanceId() ?? "";
     if (!instanceId && props.hint.length === 8) {
       void verifyShortName("", props.hint).catch(logFailure("Checking the instance short name failed:"));
       return;
     }
     if (props.isOpenPreviousInstanceInfoDialog) {
-      showPreviousInstancesInfoDialog(instanceId ?? "");
+      showPreviousInstancesInfoDialog(instanceId);
+    } else if (props.shortName) {
+      showWorldDialog(instanceId, props.shortName);
     } else {
-      showWorldDialog(instanceId ?? "");
+      showWorldDialog(instanceId);
     }
   }
 }

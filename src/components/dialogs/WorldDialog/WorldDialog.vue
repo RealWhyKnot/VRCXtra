@@ -21,15 +21,9 @@
           <div class="flex min-w-0 flex-col">
             <div class="flex justify-between gap-2">
               <div class="min-w-0 flex-1">
-                <button
-                  type="button"
-                  class="min-h-6 max-w-full cursor-pointer text-left font-bold wrap-anywhere"
-                  :title="`${t('common.actions.copy')} ${worldDialog.ref.name || worldDialog.id}`"
-                  @click="copyWorldName"
-                >
-                  <Home v-if="currentUser.$homeLocation?.worldId === worldDialog.id" class="inline-block" />
-                  {{ worldDialog.ref.name || worldDialog.id }}
-                </button>
+                <CopyLabel class="font-bold" :label="worldDialog.ref.name || worldDialog.id" @click="copyWorldName"
+                  ><Home v-if="currentUser.$homeLocation?.worldId === worldDialog.id" class="inline-block" />
+                </CopyLabel>
                 <div>
                   <button
                     type="button"
@@ -355,6 +349,7 @@
 </template>
 
 <script setup lang="ts">
+import CopyLabel from "@/components/CopyLabel.vue";
 import DialogCloseButton from "@/components/ui/dialog/DialogCloseButton.vue";
 import {
   Apple,

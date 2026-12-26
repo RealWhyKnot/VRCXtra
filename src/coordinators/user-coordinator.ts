@@ -3,6 +3,7 @@ import type { Avatar, CurrentUser, GetLicensedAvatars, SearchAvatars } from "vrc
 import type { Json, VrcxUser } from "../types/vrcx";
 import { i18n } from "../plugins/i18n";
 import { extractFileId } from "../shared/utils/file-utils";
+import { isLookupName } from "../shared/utils/user-lookup";
 import { findUserByDisplayName, getReadableProfileThemeColor } from "../shared/utils/user";
 import { getWorldName } from "../shared/utils/world";
 import { getUserMemo } from "./memo-coordinator";
@@ -437,7 +438,7 @@ export async function lookupUser(ref: { userId?: string | undefined; displayName
     showUserDialog(ref.userId);
     return;
   }
-  if (!ref.displayName || ref.displayName.startsWith("ID:")) {
+  if (!isLookupName(ref.displayName)) {
     return;
   }
   const found = findUserByDisplayName(userStore.cachedUsers, ref.displayName, userStore.cachedUserIdsByDisplayName);

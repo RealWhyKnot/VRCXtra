@@ -3,7 +3,7 @@
     :is="imageurl ? 'button' : 'span'"
     :type="imageurl ? 'button' : undefined"
     class="flex min-w-0 max-w-full items-center gap-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
-    :class="{ 'min-h-6 cursor-pointer hover:underline': imageurl }"
+    :class="{ 'min-h-6 x-link': imageurl }"
     :title="avatarName || undefined"
     @click="confirm"
   >

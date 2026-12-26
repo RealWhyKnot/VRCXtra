@@ -59,10 +59,11 @@
                 />
               </div>
             </div>
-            <button
+            <ImagePreviewButton
               v-if="!userDialog.loading && userDialog.instance?.ref?.world?.thumbnailImageUrl"
-              type="button"
-              class="h-15 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded-lg"
+              :label="userDialog.instance.ref.world.name || userDialog.$location.worldId || t('table.notification.photo')"
+              small
+              class="h-15 w-20 rounded-lg"
               @click="showFullscreenImageDialog(userDialog.instance.ref.world.imageUrl || userDialog.instance.ref.world.thumbnailImageUrl)"
             >
               <img
@@ -71,7 +72,7 @@
                 class="size-full object-cover"
                 loading="lazy"
               />
-            </button>
+            </ImagePreviewButton>
           </div>
           <InstancePeople
             v-if="isRealInstance(userDialog.$location.tag)"
@@ -180,18 +181,7 @@
             {{ bioCache.translated || replaceBioSymbols(userDialog.publicProfileRef.bio) }}
           </p>
           <div v-if="userDialog.publicProfileRef?.bioLinks && userDialog.publicProfileRef?.bioLinks.length" class="flex flex-wrap items-center gap-1.5 mt-2">
-            <TooltipWrapper v-for="(link, index) in userDialog.publicProfileRef?.bioLinks" :key="index">
-              <template #content>
-                <span v-text="link"></span>
-              </template>
-              <button
-                type="button"
-                class="inline-flex size-6 cursor-pointer items-center justify-center rounded-sm hover:bg-muted"
-                @click="openExternalLink(link)"
-              >
-                <img :src="getFaviconUrl(link)" class="size-4" :alt="link" loading="lazy" />
-              </button>
-            </TooltipWrapper>
+            <ProfileLink v-for="(link, index) in userDialog.publicProfileRef.bioLinks" :key="index" :url="link" />
           </div>
         </div>
 
@@ -279,7 +269,10 @@
                 @click="showPreviousInstancesListDialog(userDialog.ref)"
               >
                 <span>{{ currentUser.id === userDialog.id ? t("dialog.user.info.play_time") : t("dialog.user.info.join_count") }}</span>
-                <span class="text-right tabular-nums">{{ currentUser.id === userDialog.id ? timeToText(userDialog.timeSpent) : userDialog.joinCount }}</span>
+                <span class="inline-flex items-center gap-1 text-right tabular-nums"
+                  >{{ currentUser.id === userDialog.id ? timeToText(userDialog.timeSpent) : userDialog.joinCount
+                  }}<ChevronRight class="size-3.5" aria-hidden="true"
+                /></span>
               </button>
             </TooltipWrapper>
           </div>
@@ -372,8 +365,9 @@
 </template>
 
 <script setup lang="ts">
+import ImagePreviewButton from "@/components/ImagePreviewButton.vue";
 import Timer from "@/components/Timer.vue";
-import { Copy, Info, Languages, Pencil, Trash2, User } from "lucide-vue-next";
+import { ChevronRight, Copy, Info, Languages, Pencil, Trash2, User } from "lucide-vue-next";
 import Avatar from "@/components/ui/avatar/Avatar.vue";
 import AvatarFallback from "@/components/ui/avatar/AvatarFallback.vue";
 import AvatarImage from "@/components/ui/avatar/AvatarImage.vue";
@@ -386,10 +380,10 @@ import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
 import { logError } from "../../../stores/notification/errors";
 
-import { copyToClipboard, openExternalLink } from "../../../shared/utils/app-actions";
+import { copyToClipboard } from "../../../shared/utils/app-actions";
 import { formatDateFilter } from "../../../coordinators/date-coordinator";
 import UserDialogHistoryRows from "./UserDialogHistoryRows.vue";
-import { getFaviconUrl } from "../../../shared/utils/url-utils";
+import ProfileLink from "@/components/ProfileLink.vue";
 import { isFriendOnline } from "../../../shared/utils/friend";
 import { isRealInstance } from "../../../shared/utils/instance";
 import { replaceBioSymbols } from "../../../shared/utils/base/string";

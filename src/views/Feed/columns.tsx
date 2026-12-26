@@ -1,3 +1,4 @@
+import ImagePreviewButton from "@/components/ImagePreviewButton.vue";
 import AvatarInfo from "../../components/AvatarInfo.vue";
 import Location from "../../components/Location.vue";
 import Badge from "../../components/ui/badge/Badge.vue";
@@ -5,7 +6,7 @@ import Button from "../../components/ui/button/Button.vue";
 import Tooltip from "../../components/ui/tooltip/Tooltip.vue";
 import TooltipContent from "../../components/ui/tooltip/TooltipContent.vue";
 import TooltipTrigger from "../../components/ui/tooltip/TooltipTrigger.vue";
-import { ArrowDown, ArrowRight, ArrowUpDown, ChevronDown, ChevronRight, Info } from "lucide-vue-next";
+import { ArrowDown, ArrowRight, ArrowUpRight, ArrowUpDown, ChevronDown, ChevronRight, Info } from "lucide-vue-next";
 import { formatDateFilter } from "../../coordinators/date-coordinator";
 import { getFaviconUrl } from "../../shared/utils/url-utils";
 import { openExternalLink } from "../../shared/utils/app-actions";
@@ -92,14 +93,13 @@ export const expandedRow = ({ row }: { row: { original: FeedRow } }) => {
     const current = avatarImage(original.currentAvatarThumbnailImageUrl, original.currentAvatarImageUrl);
     const preview = (src: string, fullUrl: string, name = "", ownerId = "") => (
       <div class="w-40 min-w-0">
-        <button
-          type="button"
-          class="block w-full cursor-zoom-in overflow-hidden rounded-md bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-          aria-label={name || t("view.feed.filters.Avatar")}
+        <ImagePreviewButton
+          class="block w-full overflow-hidden bg-muted"
+          label={name || t("view.feed.filters.Avatar")}
           onClick={() => showFullscreenImageDialog(fullUrl || src, "")}
         >
           <img src={src} alt="" class="aspect-4/3 w-full object-cover" loading="lazy" />
-        </button>
+        </ImagePreviewButton>
         <AvatarInfo imageurl={src} userid={original.userId ?? ""} hintownerid={ownerId} hintavatarname={name} />
       </div>
     );
@@ -139,13 +139,10 @@ export const expandedRow = ({ row }: { row: { original: FeedRow } }) => {
       {links.length ? (
         <div class="mt-1 flex flex-col gap-0.5 text-xs">
           {links.map(({ link, className }) => (
-            <button
-              type="button"
-              class="flex w-fit max-w-full cursor-pointer items-center gap-1 text-left hover:underline"
-              onClick={() => openExternalLink(link)}
-            >
+            <button type="button" class="x-link flex min-h-6 w-fit max-w-full items-center gap-1 text-left" onClick={() => openExternalLink(link)}>
               <img src={getFaviconUrl(link)} alt="" class="size-4" loading="lazy" />
               <span class={["whitespace-normal wrap-anywhere", className]}>{link}</span>
+              <ArrowUpRight aria-hidden="true" class="size-3.5 shrink-0" />
             </button>
           ))}
         </div>

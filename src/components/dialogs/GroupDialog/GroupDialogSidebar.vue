@@ -13,14 +13,9 @@
       <div class="flex flex-col p-3 mt-10">
         <div class="flex w-full min-w-0 max-w-full items-start justify-between gap-2">
           <div class="flex min-w-0 flex-1 flex-col">
-            <button
-              type="button"
-              class="min-h-6 max-w-full cursor-pointer text-left font-bold wrap-anywhere"
-              :title="`${t('common.actions.copy')} ${groupDialog.ref.name || groupDialog.id}`"
-              @click="copyToClipboard(groupDialog.ref.name || groupDialog.id)"
+            <CopyLabel class="font-bold" :label="groupDialog.ref.name || groupDialog.id" @click="copyToClipboard(groupDialog.ref.name || groupDialog.id)"
+              ><span v-if="groupDialog.ref.ownerId === currentUser.id">👑 </span></CopyLabel
             >
-              <span v-if="groupDialog.ref.ownerId === currentUser.id">👑 </span>{{ groupDialog.ref.name || groupDialog.id }}
-            </button>
             <button
               type="button"
               class="x-text-link x-grey font-mono text-xs"
@@ -326,6 +321,7 @@
 </template>
 
 <script setup lang="ts">
+import CopyLabel from "@/components/CopyLabel.vue";
 import { Bookmark, BookmarkCheck, Check, Copy, Info, MessageSquare, X } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";

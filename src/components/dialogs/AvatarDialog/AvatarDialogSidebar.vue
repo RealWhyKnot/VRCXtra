@@ -7,14 +7,11 @@
       <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 p-3">
         <div class="contents">
           <div class="col-start-1 row-start-1 overflow-hidden">
-            <button
-              type="button"
-              class="min-h-6 max-w-full cursor-pointer text-left font-bold wrap-anywhere"
-              :title="`${t('common.actions.copy')} ${avatarDialog.ref.name || avatarDialog.id}`"
+            <CopyLabel
+              class="font-bold"
+              :label="avatarDialog.ref.name || avatarDialog.id"
               @click="copyToClipboard(avatarDialog.ref.name || avatarDialog.id)"
-            >
-              {{ avatarDialog.ref.name || avatarDialog.id }}
-            </button>
+            ></CopyLabel>
           </div>
           <div class="col-start-1 row-start-2 min-w-0">
             <button
@@ -115,6 +112,7 @@
 </template>
 
 <script setup lang="ts">
+import CopyLabel from "@/components/CopyLabel.vue";
 import { Copy, Info } from "lucide-vue-next";
 import { computed } from "vue";
 import { storeToRefs } from "pinia";

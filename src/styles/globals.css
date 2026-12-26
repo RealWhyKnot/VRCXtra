@@ -368,6 +368,11 @@ body {
   color: oklch(from var(--user-colour, var(--foreground)) max(l, 0.68) c h);
 }
 
+[data-sidebar][aria-current="page"]:not(:focus-visible) {
+  box-shadow: inset 3px 0 var(--sidebar-primary);
+  font-weight: 600;
+}
+
 .x-text-link {
   display: inline-block;
   min-width: min(24px, 100%);
@@ -379,16 +384,30 @@ body {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-weight: 500;
-  cursor: pointer;
   border-radius: var(--radius-sm);
 }
 
-.x-text-link:hover {
-  text-decoration: underline;
+.x-text-link:disabled,
+.x-link:disabled {
+  cursor: default;
+  text-decoration: none;
+}
+
+.x-text-link:not(:disabled),
+.x-link:not(:disabled) {
+  cursor: pointer;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, currentcolor 52%, transparent);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
-.x-text-link:focus-visible {
+:is(.x-text-link, .x-link):not(:disabled):is(:hover, :focus-visible) {
+  text-decoration-color: currentcolor;
+  text-decoration-thickness: 2px;
+}
+
+:is(.x-text-link, .x-link):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
