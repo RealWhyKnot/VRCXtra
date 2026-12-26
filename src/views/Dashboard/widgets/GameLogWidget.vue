@@ -3,7 +3,7 @@
     <WidgetHeader :title="t('dashboard.widget.game_log')" icon="ri-history-line" route-name="game-log">
       <DropdownMenu v-if="configUpdater">
         <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon-sm">
+          <Button variant="ghost" size="icon-sm" :aria-label="t('common.actions.configure') + ' · ' + t('dashboard.widget.game_log')">
             <Settings class="size-3.5" />
           </Button>
         </DropdownMenuTrigger>
@@ -56,23 +56,22 @@
               </template>
               <template v-else-if="item.type === 'OnPlayerJoined'">
                 <LogIn class="mr-1 inline-block h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span
-                  class="cursor-pointer [color:var(--tag-colour,inherit)]"
+                <UserLookupLink
+                  :user-id="item.userId"
+                  :display-name="item.displayName"
+                  class="[color:var(--tag-colour,inherit)]"
                   :style="item.tagColour ? { '--tag-colour': item.tagColour } : null"
-                  @click="openUser(item.userId)"
-                  >{{ item.displayName }}</span
-                >
+                />
                 <span v-if="item.isFriend">{{ item.isFavorite ? "⭐" : "💚" }}</span>
               </template>
               <template v-else-if="item.type === 'OnPlayerLeft'">
                 <LogOut class="mr-1 inline-block h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span
-                  class="cursor-pointer hover:underline"
+                <UserLookupLink
+                  :user-id="item.userId"
+                  :display-name="item.displayName"
                   :class="item.tagColour ? 'text-(--tag-colour)' : 'text-muted-foreground/70'"
                   :style="item.tagColour ? { '--tag-colour': item.tagColour } : null"
-                  @click="openUser(item.userId)"
-                  >{{ item.displayName }}</span
-                >
+                />
                 <span v-if="item.isFriend">{{ item.isFavorite ? "⭐" : "💚" }}</span>
               </template>
               <template v-else-if="item.type === 'VideoPlay'">
@@ -83,19 +82,19 @@
                 >
                   <span>
                     <span v-if="item.videoId" class="mr-1 text-muted-foreground">{{ item.videoId }}:</span>
-                    <span
-                      v-if="item.videoId !== 'PopcornPalace' && !!item.videoUrl"
-                      class="cursor-pointer text-muted-foreground hover:underline"
-                      @click="openExternalLink(item.videoUrl)"
-                      >{{ item.videoName || item.videoUrl }}</span
-                    >
+                    <ExternalTextLink
+                      v-if="item.videoId !== 'PopcornPalace' && item.videoUrl"
+                      :url="item.videoUrl"
+                      :label="item.videoName"
+                      class="text-muted-foreground"
+                    />
                     <span v-else class="text-muted-foreground">{{ item.videoName }}</span>
                   </span>
                 </TooltipWrapper>
               </template>
               <template v-else-if="item.type === 'PortalSpawn'">
                 <Waypoints class="mr-1 inline-block h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span class="cursor-pointer hover:underline" @click="openUser(item.userId)">{{ item.displayName }}</span>
+                <UserLookupLink :user-id="item.userId" :display-name="item.displayName" />
                 <span class="text-muted-foreground"> → </span>
                 <div v-if="item.location" class="min-w-0 flex-1 truncate">
                   <Location :location="item.location ?? ''" :hint="item.worldName ?? ''" enable-context-menu disable-tooltip />
@@ -105,12 +104,14 @@
               <template v-else>
                 <TooltipWrapper v-if="!showDetail" :content="item.data || item.message || ''" side="top">
                   <span>
-                    <span>{{ item.displayName }}</span>
+                    <UserLookupLink v-if="item.userId" :user-id="item.userId" :display-name="item.displayName" />
+                    <span v-else>{{ item.displayName }}</span>
                     <span class="text-muted-foreground"> {{ item.type }}</span>
                   </span>
                 </TooltipWrapper>
                 <template v-else>
-                  <span>{{ item.displayName }}</span>
+                  <UserLookupLink v-if="item.userId" :user-id="item.userId" :display-name="item.displayName" />
+                  <span v-else>{{ item.displayName }}</span>
                   <span class="text-muted-foreground"> {{ item.type }}</span>
                   <span v-if="item.data || item.message" class="ml-1 text-muted-foreground">&mdash; {{ item.data || item.message }}</span>
                 </template>
@@ -132,11 +133,11 @@ import { useI18n } from "vue-i18n";
 import { LogIn, LogOut, MapPin, Settings, Play, Waypoints } from "lucide-vue-next";
 
 import { database } from "@/services/database";
-import { showUserDialog } from "@/coordinators/user-coordinator";
+import UserLookupLink from "@/components/UserLookupLink.vue";
 import { useFriendStore } from "@/stores/friend";
 import { useGameLogStore } from "@/stores/gameLog";
 import { formatDateFilter } from "@/coordinators/date-coordinator";
-import { openExternalLink } from "@/shared/utils/app-actions";
+import ExternalTextLink from "@/components/ExternalTextLink.vue";
 import { createRowKeys } from "@/shared/utils/row-keys";
 import { watchState } from "@/services/watch-state";
 import { logFailure } from "@/stores/log-failure";
@@ -285,12 +286,6 @@ function formatTime(dateStr: string | null | undefined) {
 
 function formatExactTime(dateStr: string | null | undefined) {
   return formatDateFilter(dateStr ?? null, "long");
-}
-
-function openUser(userId: string | null | undefined) {
-  if (userId) {
-    showUserDialog(userId);
-  }
 }
 
 defineExpose({ GAMELOG_TYPES });

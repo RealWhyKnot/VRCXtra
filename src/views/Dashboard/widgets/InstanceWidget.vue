@@ -3,7 +3,7 @@
     <WidgetHeader :title="t('dashboard.widget.instance')" icon="ri-group-3-line" route-name="player-list">
       <DropdownMenu v-if="configUpdater">
         <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon-sm">
+          <Button variant="ghost" size="icon-sm" :aria-label="t('common.actions.configure') + ' · ' + t('dashboard.widget.instance')">
             <Settings class="size-3.5" />
           </Button>
         </DropdownMenuTrigger>
@@ -32,7 +32,7 @@
       <div class="min-h-0 flex-1 overflow-y-auto">
         <Table class="is-compact-table">
           <TableBody>
-            <TableRow v-for="player in playersData" :key="player.ref?.id || player.displayName" class="cursor-pointer" @click="openUser(player)">
+            <TableRow v-for="player in playersData" :key="player.ref?.id || player.displayName" class="relative">
               <TableCell v-if="isColumnVisible('icon')" class="w-12 text-center text-[11px]">
                 <span v-if="player.isMaster">👑</span>
                 <span v-else-if="player.isModerator">⚔️</span>
@@ -42,8 +42,8 @@
                 <IdCard v-if="player.ageVerified" class="inline-block h-3.5 w-3.5 x-tag-age-verification" />
               </TableCell>
 
-              <TableCell class="truncate font-medium" :class="player.ref?.$trustClass">
-                {{ player.displayName || player.ref?.id }}
+              <TableCell class="truncate font-medium [&>button]:after:absolute [&>button]:after:inset-0" :class="player.ref?.$trustClass">
+                <UserLookupLink :user-id="player.ref?.id" :display-name="player.displayName" />
               </TableCell>
 
               <TableCell v-if="isColumnVisible('rank')" class="w-24 truncate text-[11px]" :class="player.ref?.$trustClass">
@@ -92,8 +92,7 @@ import { useI18n } from "vue-i18n";
 import { useInstanceStore } from "@/stores/instance";
 import { useLocationStore } from "@/stores/location";
 import { languageClass, statusClass } from "@/shared/utils/user";
-import { showUserDialog, lookupUser } from "@/coordinators/user-coordinator";
-import { logFailure } from "@/stores/log-failure";
+import UserLookupLink from "@/components/UserLookupLink.vue";
 import { displayLocation } from "@/shared/utils/location-parser";
 
 import Button from "@/components/ui/button/Button.vue";
@@ -177,15 +176,6 @@ const locationInfo = computed(() => {
 const playerCount = computed(() => {
   return lastLocation.value.playerList.size;
 });
-
-function openUser(player: InstanceUserEntry) {
-  const ref = player.ref;
-  if (ref.id) {
-    showUserDialog(ref.id);
-  } else {
-    void lookupUser(ref).catch(logFailure("Failed to look up user:"));
-  }
-}
 
 onMounted(() => {
   instanceStore.getCurrentInstanceUserList();

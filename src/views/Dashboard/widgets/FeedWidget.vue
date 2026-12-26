@@ -3,7 +3,7 @@
     <WidgetHeader :title="t('dashboard.widget.feed')" icon="ri-rss-line" route-name="feed">
       <DropdownMenu v-if="configUpdater">
         <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon-sm">
+          <Button variant="ghost" size="icon-sm" :aria-label="t('common.actions.configure') + ' · ' + t('dashboard.widget.feed')">
             <Settings class="size-3.5" />
           </Button>
         </DropdownMenuTrigger>
@@ -47,7 +47,7 @@
                 <div class="flex items-center min-w-0">
                   <MapPin class="mr-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <UserContextMenu :user-id="item.userId ?? ''" :state="getFriendState(item.userId)" :location="getFriendLocation(item.userId)">
-                    <span class="shrink-0 cursor-pointer" @click="openUser(item.userId)">{{ item.displayName }}</span>
+                    <span class="min-w-0 max-w-[55%] truncate"><UserLookupLink :user-id="item.userId" :display-name="item.displayName" /></span>
                   </UserContextMenu>
                   <span class="shrink-0 text-muted-foreground mx-1"> → </span>
                   <div class="min-w-0 flex-1 truncate">
@@ -65,7 +65,7 @@
                 <div class="flex items-center min-w-0">
                   <i class="x-user-status online mr-1 shrink-0"></i>
                   <UserContextMenu :user-id="item.userId ?? ''" :state="getFriendState(item.userId)" :location="getFriendLocation(item.userId)">
-                    <span class="shrink-0 cursor-pointer" @click="openUser(item.userId)">{{ item.displayName }}</span>
+                    <span class="min-w-0 max-w-[55%] truncate"><UserLookupLink :user-id="item.userId" :display-name="item.displayName" /></span>
                   </UserContextMenu>
                   <template v-if="item.location">
                     <span class="shrink-0 text-muted-foreground"> → </span>
@@ -84,33 +84,33 @@
               <template v-else-if="item.type === 'Offline'">
                 <i class="x-user-status mr-1"></i>
                 <UserContextMenu :user-id="item.userId ?? ''" :state="getFriendState(item.userId)" :location="getFriendLocation(item.userId)">
-                  <span class="cursor-pointer" @click="openUser(item.userId)">{{ item.displayName }}</span>
+                  <span><UserLookupLink :user-id="item.userId" :display-name="item.displayName" /></span>
                 </UserContextMenu>
               </template>
               <template v-else-if="item.type === 'Status'">
                 <i class="x-user-status mr-1" :class="statusClass(item.status ?? undefined)"></i>
                 <UserContextMenu :user-id="item.userId ?? ''" :state="getFriendState(item.userId)" :location="getFriendLocation(item.userId)">
-                  <span class="cursor-pointer" @click="openUser(item.userId)">{{ item.displayName }}</span>
+                  <span><UserLookupLink :user-id="item.userId" :display-name="item.displayName" /></span>
                 </UserContextMenu>
                 <span class="text-muted-foreground ml-1"> {{ item.statusDescription }}</span>
               </template>
               <template v-else-if="item.type === 'Avatar'">
                 <Box class="mr-1 inline-block h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <UserContextMenu :user-id="item.userId ?? ''" :state="getFriendState(item.userId)" :location="getFriendLocation(item.userId)">
-                  <span class="cursor-pointer" @click="openUser(item.userId)">{{ item.displayName }}</span>
+                  <span><UserLookupLink :user-id="item.userId" :display-name="item.displayName" /></span>
                 </UserContextMenu>
                 <span class="text-muted-foreground"> → {{ item.avatarName }}</span>
               </template>
               <template v-else-if="item.type === 'Bio'">
                 <Pencil class="mr-1 inline-block h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <UserContextMenu :user-id="item.userId ?? ''" :state="getFriendState(item.userId)" :location="getFriendLocation(item.userId)">
-                  <span class="cursor-pointer" @click="openUser(item.userId)">{{ item.displayName }}</span>
+                  <span><UserLookupLink :user-id="item.userId" :display-name="item.displayName" /></span>
                 </UserContextMenu>
                 <span class="ml-1 text-muted-foreground">{{ t("dashboard.widget.feed_bio") }}</span>
               </template>
               <template v-else>
                 <UserContextMenu :user-id="item.userId ?? ''" :state="getFriendState(item.userId)" :location="getFriendLocation(item.userId)">
-                  <span class="cursor-pointer" @click="openUser(item.userId)">{{ item.displayName }}</span>
+                  <span><UserLookupLink :user-id="item.userId" :display-name="item.displayName" /></span>
                 </UserContextMenu>
                 <span class="text-muted-foreground"> {{ item.type }}</span>
               </template>
@@ -133,7 +133,7 @@ import { Box, MapPin, Pencil, Settings } from "lucide-vue-next";
 import { createRowKeys } from "@/shared/utils/row-keys";
 import { statusClass } from "@/shared/utils/user";
 import { formatDateFilter } from "@/coordinators/date-coordinator";
-import { showUserDialog } from "@/coordinators/user-coordinator";
+import UserLookupLink from "@/components/UserLookupLink.vue";
 import { useFeedStore } from "@/stores/feed";
 import { useFriendStore } from "@/stores/friend";
 
@@ -230,12 +230,6 @@ function formatTime(dateStr: string | null) {
 
 function formatExactTime(dateStr: string | null) {
   return formatDateFilter(dateStr, "long");
-}
-
-function openUser(userId: string | null) {
-  if (userId) {
-    showUserDialog(userId);
-  }
 }
 
 function getFriendState(userId: string | null) {
