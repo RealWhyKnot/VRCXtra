@@ -70,7 +70,7 @@
                 v-show="isSideBarTabShow && !compactAside"
                 :disabled="!isSideBarTabShow || compactAside"
                 :aria-label="t('side_panel.friends')"
-                class="z-20 opacity-0 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-foreground"
+                class="z-20 opacity-0 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-foreground"
               />
               <ResizablePanel
                 v-show="compactAside ? showCompactAside : isSideBarTabShow"
@@ -81,7 +81,7 @@
                 :collapsed-size="0"
                 collapsible
                 :order="2"
-                :class="compactAside ? 'min-w-full' : { 'min-w-60 max-w-[min(700px,calc(100%_-_22rem))]': !isAsideCollapsedStatic }"
+                :class="compactAside ? 'min-w-full' : { 'min-w-60 max-w-[min(700px,calc(100%_-_37.5rem))]': !isAsideCollapsedStatic }"
               >
                 <Sidebar id="friends-pane" />
               </ResizablePanel>
@@ -219,20 +219,26 @@ const hasOpenedChangelog = useLazyOpen(() => vrcxUpdaterStore.changeLogDialog.vi
 const hasOpenedWhatsNew = useLazyOpen(() => vrcxUpdaterStore.whatsNewDialog.visible);
 const { navWidth, isNavCollapsed } = storeToRefs(appearanceSettingsStore);
 
-const sidebarOpen = computed(() => !isNavCollapsed.value);
 const isMobile = useMediaQuery(SIDEBAR_MOBILE_QUERY);
 const { width } = useWindowSize();
+const narrowNav = computed(() => !isMobile.value && width.value < 1088);
+const narrowNavOpen = ref(false);
+const sidebarOpen = computed(() => (narrowNav.value ? narrowNavOpen.value : !isNavCollapsed.value));
 const minNavWidth = 64;
 const maxNavWidth = computed(() => Math.max(minNavWidth, Math.min(480, width.value - 360)));
 const visibleNavWidth = computed(() => Math.min(navWidth.value, maxNavWidth.value));
-const compactAside = computed(() => isMobile.value || width.value - (sidebarOpen.value ? visibleNavWidth.value + 8 : 48) < 600);
+const compactAside = computed(() => isMobile.value || width.value - (sidebarOpen.value ? visibleNavWidth.value + 8 : 48) < 840);
 
 function adjustNavWidth(delta: number) {
   appearanceSettingsStore.setNavWidth(Math.max(minNavWidth, Math.min(maxNavWidth.value, visibleNavWidth.value + delta)));
 }
 
 const handleSidebarOpenChange = (isOpen: boolean) => {
-  appearanceSettingsStore.setNavCollapsed(!isOpen);
+  if (narrowNav.value) {
+    narrowNavOpen.value = isOpen;
+  } else {
+    appearanceSettingsStore.setNavCollapsed(!isOpen);
+  }
 };
 
 let isResizingNav = false;

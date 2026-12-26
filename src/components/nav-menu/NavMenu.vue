@@ -5,12 +5,12 @@
         <SidebarMenuItem>
           <SidebarMenuButton
             :tooltip="t('dashboard.new_dashboard')"
-            class="outline-1 -outline-offset-1 outline-dashed outline-primary/40 text-primary hover:bg-primary/10"
+            class="text-muted-foreground hover:text-sidebar-foreground"
             @click="handleQuickCreateDashboard"
           >
-            <div class="flex items-center gap-2">
+            <div class="flex min-w-0 items-center gap-2">
               <span class="inline-flex w-6 justify-center group-data-[collapsible=icon]:w-4"><Plus class="size-4" /></span>
-              <span v-show="!isCollapsed">{{ t("dashboard.new_dashboard") }}</span>
+              <span v-show="!isCollapsed" class="truncate">{{ t("dashboard.new_dashboard") }}</span>
             </div>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -19,7 +19,7 @@
 
     <ContextMenu>
       <ContextMenuTrigger as-child>
-        <SidebarContent class="pt-2 @container">
+        <SidebarContent class="@container">
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu v-if="navLayoutReady">
@@ -30,10 +30,11 @@
                         <SidebarMenuButton
                           :aria-label="item.titleIsCustom ? item.title : t(item.title || '')"
                           :is-active="activeMenuIndex === item.index"
+                          :aria-current="activeMenuIndex === item.index ? 'page' : undefined"
                           :tooltip="getItemTooltip(item)"
                           @click="handleMenuItemClick(item)"
                         >
-                          <i :class="item.icon" class="inline-flex size-6 items-center justify-center text-lg relative">
+                          <i aria-hidden="true" :class="item.icon" class="inline-flex size-6 items-center justify-center text-lg relative">
                             <span
                               v-if="isNavItemNotified(item)"
                               class="notify-dot-not-collapsed bg-red-500"
@@ -41,7 +42,7 @@
                               aria-hidden="true"
                             ></span>
                           </i>
-                          <span v-show="!isCollapsed">{{ item.titleIsCustom ? item.title : t(item.title || "") }}</span>
+                          <span v-show="!isCollapsed" class="truncate">{{ item.titleIsCustom ? item.title : t(item.title || "") }}</span>
                           <span v-if="item.action === 'direct-access' && !isCollapsed" class="nav-shortcut-hint ml-auto inline-flex items-center gap-2">
                             <Kbd>{{ isMac ? "⌘" : "Ctrl" }}</Kbd>
                             <Kbd>D</Kbd>
@@ -138,7 +139,7 @@
       @table-density-select="handleTableDensitySelect"
       @open-custom-nav="handleOpenCustomNavDialog"
       @logout-click="handleLogoutClick"
-      @toggle-nav-collapse="toggleNavCollapse"
+      @toggle-nav-collapse="toggleSidebar"
       @open-github="openGithub"
     />
   </Sidebar>
@@ -229,9 +230,9 @@ const { logout } = useAuthStore();
 const modalStore = useModalStore();
 
 const appearanceSettingsStore = useAppearanceSettingsStore();
-const { themeMode, tableDensity, isDarkMode, isNavCollapsed, showNewDashboardButton } = storeToRefs(appearanceSettingsStore);
-const { isMobile, openMobile, setOpenMobile } = useSidebar();
-const isCollapsed = computed(() => !isMobile.value && isNavCollapsed.value);
+const { themeMode, tableDensity, isDarkMode, showNewDashboardButton } = storeToRefs(appearanceSettingsStore);
+const { isMobile, openMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
+const isCollapsed = computed(() => !isMobile.value && state.value === "collapsed");
 watch(router.currentRoute, () => {
   if (openMobile.value) {
     setOpenMobile(false);
@@ -422,14 +423,6 @@ const handleCollapsedSubmenuSelect = (event: Event, entry: NavMenuChild) => {
 const handleMenuItemClick = (item: NavMenuItem) => {
   setOpenMobile(false);
   triggerNavAction(item);
-};
-
-const toggleNavCollapse = () => {
-  if (isMobile.value) {
-    setOpenMobile(false);
-  } else {
-    appearanceSettingsStore.toggleNavCollapsed();
-  }
 };
 
 watch(

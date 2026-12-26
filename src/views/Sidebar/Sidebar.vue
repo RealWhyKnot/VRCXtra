@@ -246,11 +246,11 @@
     <TabsUnderline default-value="friends" :items="sidebarTabs" :unmount-on-hide="false" variant="equal" compact fill class="zero-margin-tabs flex-1 min-h-0">
       <template #label-friends>
         <span>{{ t("side_panel.friends") }}</span>
-        <span class="sidebar-tab-count"> ({{ onlineFriendCount }}/{{ friends.size }}) </span>
+        <span class="sidebar-tab-count">{{ onlineFriendCount }}/{{ friends.size }}</span>
       </template>
       <template #label-groups>
         <span>{{ t("side_panel.groups") }}</span>
-        <span class="sidebar-tab-count"> ({{ groupInstances.length }}) </span>
+        <span class="sidebar-tab-count">{{ groupInstances.length }}</span>
       </template>
       <template #friends>
         <div class="h-full overflow-hidden">
@@ -432,7 +432,10 @@ const sidebarTabs = computed(() => [
 }
 
 .sidebar-tab-count {
+  color: var(--muted-foreground);
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
   margin-left: 4px;
 }
 

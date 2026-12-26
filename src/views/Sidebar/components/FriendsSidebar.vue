@@ -12,20 +12,19 @@
               :style="rowStyle(item)"
             >
               <template v-if="item.row.type === 'toggle-header'">
-                <div
-                  class="flex cursor-pointer items-center text-xs [padding:var(--header-padding,1rem_0_0.5rem)] px-2! focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  role="button"
-                  tabindex="0"
+                <button
+                  type="button"
+                  class="flex min-h-6 w-full cursor-pointer items-center text-[13px] font-medium [padding:var(--header-padding,1rem_0_0.5rem)] px-2! text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   :aria-expanded="item.row.isExpanded"
                   :style="item.row.headerPadding ? { '--header-padding': item.row.headerPadding } : undefined"
                   @click="item.row.onClick && item.row.onClick()"
-                  @keydown.enter.self.prevent="item.row.onClick && item.row.onClick()"
-                  @keydown.space.self.prevent="item.row.onClick && item.row.onClick()"
                 >
                   <ChevronDown class="transition-transform duration-200 ease-in-out" :class="{ '-rotate-90': !item.row.isExpanded }" />
                   <span class="ml-1.5 truncate" :title="item.row.label">{{ item.row.label }}</span>
-                  <span v-if="item.row.count !== null && item.row.count !== undefined" class="ml-1 shrink-0">&horbar; {{ item.row.count }}</span>
-                </div>
+                  <span v-if="item.row.count !== null && item.row.count !== undefined" class="ml-auto shrink-0 pl-2 tabular-nums font-normal">{{
+                    item.row.count
+                  }}</span>
+                </button>
               </template>
 
               <template v-else-if="item.row.type === 'me-item'">
@@ -50,14 +49,14 @@
                       </div>
                       <div class="flex-1 overflow-hidden h-9 flex flex-col justify-between">
                         <span
-                          class="block truncate font-medium leading-[18px] [color:var(--user-colour,inherit)]"
+                          class="block truncate font-medium leading-[18px] x-user-colour"
                           :title="currentUser.displayName"
                           :style="{ '--user-colour': currentUser.$userColour }"
                           >{{ currentUser.displayName }}</span
                         >
                         <Location
                           v-if="isGameRunning && !gameLogDisabled"
-                          class="extra block truncate text-xs"
+                          class="extra block truncate text-xs text-muted-foreground"
                           :location="lastLocation.location"
                           :traveling="lastLocationDestination"
                           :link="false"
@@ -65,14 +64,16 @@
                         />
                         <Location
                           v-else-if="isRealInstance(currentUser.$locationTag) || isRealInstance(currentUser.$travelingToLocation)"
-                          class="extra block truncate text-xs"
+                          class="extra block truncate text-xs text-muted-foreground"
                           :location="currentUser.$locationTag"
                           :traveling="currentUser.$travelingToLocation"
                           :link="false"
                           has-full-text-tooltip
                         />
 
-                        <span v-else class="extra block truncate text-xs" :title="currentUser.statusDescription">{{ currentUser.statusDescription }}</span>
+                        <span v-else class="extra block truncate text-xs text-muted-foreground" :title="currentUser.statusDescription">{{
+                          currentUser.statusDescription
+                        }}</span>
                       </div>
                     </div>
                   </ContextMenuTrigger>

@@ -17,11 +17,11 @@
         </Avatar>
         <IconFrame :enabled="sidebarCosmetics" :icon-frame="friend.ref.iconFrame ?? ''" />
       </div>
-      <div class="flex-1 overflow-hidden h-9 flex flex-col justify-between">
+      <div class="min-w-0 flex-1 overflow-hidden h-9 flex flex-col justify-between text-muted-foreground">
         <span
           v-if="!hideNicknames && friend.$nickName"
           :title="`${friend.ref.displayName} (${friend.$nickName})`"
-          class="block truncate font-medium leading-[18px] [color:var(--user-colour,inherit)]"
+          class="block truncate font-medium leading-[18px] x-user-colour"
           :style="{ '--user-colour': friend.ref.$userColour }"
         >
           <TooltipWrapper v-if="hasRecentInviteAction" :content="t('side_panel.recently_invited')" side="top"
@@ -31,7 +31,7 @@
         <span
           v-else
           :title="friend.ref.displayName"
-          class="block truncate font-medium leading-[18px] [color:var(--user-colour,inherit)]"
+          class="block truncate font-medium leading-[18px] x-user-colour"
           :style="{ '--user-colour': friend.ref.$userColour }"
           ><TooltipWrapper v-if="hasRecentInviteAction" :content="t('side_panel.recently_invited')" side="top"
             ><Clock class="mr-1 inline size-3.5 align-[-2px] text-muted-foreground" /></TooltipWrapper

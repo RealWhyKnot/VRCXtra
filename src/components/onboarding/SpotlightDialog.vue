@@ -1,107 +1,61 @@
 <template>
-  <Dialog v-model:open="isOpen">
-    <DialogContent
-      class="border border-border bg-background/85 shadow-lg backdrop-blur-xl backdrop-saturate-[1.4] sm:max-w-2xl"
-      :show-close-button="false"
-      @escape-key-down="handleDismiss"
-      @pointer-down-outside="handleDismiss"
-      @interact-outside.prevent
-    >
-      <div class="pt-2 text-center">
-        <div class="mb-2 flex justify-center">
-          <img :src="vrcxLogo" alt="VRCXtra" class="size-12 rounded-xl" />
-        </div>
-        <h2 class="m-0 text-[22px] font-bold tracking-tight">{{ t("onboarding.welcome.title") }}</h2>
-        <p class="mt-1.5 text-sm text-muted-foreground">{{ t("onboarding.welcome.subtitle") }}</p>
+  <Dialog :open="isOpen" @update:open="handleOpenChange">
+    <DialogContent class="max-h-[calc(100dvh-2rem)] gap-5 p-5 sm:max-w-lg sm:p-6" :show-close-button="false">
+      <div class="flex items-center gap-3">
+        <img :src="vrcxLogo" alt="" class="size-10 shrink-0" />
+        <DialogTitle class="pr-0 text-xl leading-tight tracking-tight">{{ t("onboarding.welcome.title") }}</DialogTitle>
       </div>
-
-      <div class="my-4 grid auto-rows-fr grid-cols-4 gap-2.5">
-        <div
-          v-for="(feature, index) in features"
-          :key="feature.key"
-          class="flex h-full feature-tile cursor-default flex-col items-center rounded-[10px] border border-transparent bg-muted/50 px-2 py-3.5 pb-3 text-center transition-all duration-250 hover:-translate-y-0.5 hover:border-primary/25 hover:bg-muted/80 hover:shadow-[0_4px_16px_hsl(from_var(--primary)_h_s_l/0.08)]"
-          :style="{ '--feature-delay': `${0.1 + index * 0.1}s` }"
-        >
-          <div
-            class="mb-2.5 flex size-10 items-center justify-center rounded-[10px] transition-all duration-250 [background:var(--feature-background)] [color:var(--feature-colour)]"
-            :style="{
-              '--feature-background': `hsl(${feature.hue} 60% 50% / 0.12)`,
-              '--feature-colour': `hsl(${feature.hue} 60% 55%)`,
-            }"
-          >
-            <component :is="feature.icon" class="size-5" />
+      <ul class="flex flex-col gap-4">
+        <li v-for="feature in features" :key="feature.key" class="flex items-start gap-3">
+          <component :is="feature.icon" class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <div class="min-w-0 text-sm">
+            <h3 class="mb-0.5 font-semibold">{{ t(`onboarding.welcome.features.${feature.key}.title`) }}</h3>
+            <p class="text-muted-foreground">{{ t(`onboarding.welcome.features.${feature.key}.description`) }}</p>
           </div>
-          <div class="mb-1 w-full text-[13px] font-semibold leading-snug">
-            {{ t(`onboarding.welcome.features.${feature.key}.title`) }}
-          </div>
-          <div class="w-full text-[11.5px] leading-snug text-muted-foreground">
-            {{ t(`onboarding.welcome.features.${feature.key}.description`) }}
-          </div>
-        </div>
-      </div>
-
-      <div class="flex flex-col items-center">
-        <Button class="w-full text-sm font-semibold" size="lg" @click="handleDismiss">
-          {{ t("onboarding.welcome.cta") }}
-        </Button>
-      </div>
+        </li>
+      </ul>
+      <Button class="sm:justify-self-end" @click="handleOpenChange(false)">
+        {{ t("onboarding.welcome.cta") }}
+      </Button>
     </DialogContent>
   </Dialog>
 </template>
 
 <script setup lang="ts">
-import { markRaw, onMounted, ref } from "vue";
+import { ref } from "vue";
+import { useTimeoutFn } from "@vueuse/core";
 import { LayoutDashboard, MousePointerClick, Search, UserSearch } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
 
 import Dialog from "@/components/ui/dialog/Dialog.vue";
 import DialogContent from "@/components/ui/dialog/DialogContent.vue";
+import DialogTitle from "@/components/ui/dialog/DialogTitle.vue";
 import Button from "@/components/ui/button/Button.vue";
 import { configRepository } from "../../services/config";
+import { logFailure } from "../../stores/log-failure";
 import vrcxLogo from "../../../images/VRCX.png";
 
 const { t } = useI18n();
-
 const isOpen = ref(false);
-
 const features = [
-  { key: "user_profiles", icon: markRaw(UserSearch), hue: "280" },
-  { key: "right_click", icon: markRaw(MousePointerClick), hue: "200" },
-  { key: "dashboard", icon: markRaw(LayoutDashboard), hue: "45" },
-  { key: "quick_search", icon: markRaw(Search), hue: "142" },
+  { key: "quick_search", icon: Search },
+  { key: "user_profiles", icon: UserSearch },
+  { key: "right_click", icon: MousePointerClick },
+  { key: "dashboard", icon: LayoutDashboard },
 ];
 
-onMounted(async () => {
-  const hasSeenWelcome = await configRepository.getBool("VRCX_onboarding_welcome_seen", false);
-  if (!hasSeenWelcome) {
-    setTimeout(() => {
-      isOpen.value = true;
-    }, 800);
-  }
-});
+useTimeoutFn(() => {
+  void configRepository
+    .getBool("VRCX_onboarding_welcome_seen", false)
+    .then((hasSeenWelcome) => {
+      isOpen.value = !hasSeenWelcome;
+    })
+    .catch(logFailure("Failed to read welcome preference:"));
+}, 800);
 
-async function handleDismiss() {
+function handleOpenChange(shouldOpen: boolean) {
+  if (shouldOpen || !isOpen.value) return;
   isOpen.value = false;
-  await configRepository.setBool("VRCX_onboarding_welcome_seen", true);
+  void configRepository.setBool("VRCX_onboarding_welcome_seen", true).catch(logFailure("Failed to save welcome preference:"));
 }
 </script>
-
-<style scoped>
-.feature-tile {
-  --feature-delay: 0s;
-
-  animation: feature-appear 0.4s ease-out var(--feature-delay) both;
-}
-
-@keyframes feature-appear {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.95);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-</style>

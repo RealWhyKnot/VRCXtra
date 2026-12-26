@@ -237,6 +237,10 @@ html {
   overflow: hidden;
 }
 
+:root.dark {
+  color-scheme: dark;
+}
+
 .x-container {
   position: relative;
   padding: 8px;
@@ -323,6 +327,70 @@ body {
 .lucide {
   width: 1em;
   height: 1em;
+}
+
+.x-dialog-columns,
+.x-dialog-tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.x-dialog-columns {
+  gap: 0.75rem;
+}
+
+.x-dialog-summary {
+  flex: none;
+  max-height: min(17rem, 38dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (width >= 40rem) {
+  .x-dialog-columns {
+    flex-direction: row;
+  }
+
+  .x-dialog-summary {
+    width: clamp(15rem, 32vw, 19.25rem);
+    max-height: none;
+  }
+}
+
+.x-user-colour {
+  color: oklch(from var(--user-colour, var(--foreground)) min(l, 0.51) c h);
+}
+
+.dark .x-user-colour {
+  color: oklch(from var(--user-colour, var(--foreground)) max(l, 0.68) c h);
+}
+
+.x-text-link {
+  display: inline-block;
+  min-width: min(24px, 100%);
+  min-height: 24px;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: middle;
+  text-align: start;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.x-text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.x-text-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 .x-highlight-ring {

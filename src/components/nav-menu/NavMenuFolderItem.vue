@@ -13,15 +13,15 @@
                 :is-active="item.children?.some((e) => e.index === activeMenuIndex) ?? false"
                 :tooltip="item.titleIsCustom ? item.title : t(item.title || '')"
               >
-                <i :class="item.icon" class="inline-flex size-6 items-center justify-center text-lg relative"
+                <i aria-hidden="true" :class="item.icon" class="inline-flex size-6 items-center justify-center text-lg relative"
                   ><span v-if="isNavItemNotified(item)" class="notify-dot bg-red-500 -right-1!" aria-hidden="true"></span
                 ></i>
-                <span v-show="!isCollapsed">{{ item.titleIsCustom ? item.title : t(item.title || "") }}</span>
+                <span v-show="!isCollapsed" class="truncate">{{ item.titleIsCustom ? item.title : t(item.title || "") }}</span>
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="right" align="start" class="w-56">
               <DropdownMenuItem v-for="entry in item.children" :key="entry.index" @select="(event: Event) => emit('collapsed-submenu-select', event, entry)">
-                <i v-if="entry.icon" :class="entry.icon" class="inline-flex size-4 items-center justify-center text-base relative"
+                <i v-if="entry.icon" aria-hidden="true" :class="entry.icon" class="inline-flex size-4 items-center justify-center text-base relative"
                   ><span v-if="isEntryNotified(entry)" class="notify-dot bg-red-500 -right-1! top-0.5!" aria-hidden="true"></span
                 ></i>
                 <span v-if="entry.titleIsCustom">{{ entry.label }}</span>
@@ -37,10 +37,10 @@
                   :is-active="item.children?.some((e) => e.index === activeMenuIndex) ?? false"
                   :tooltip="item.titleIsCustom ? item.title : t(item.title || '')"
                 >
-                  <i :class="item.icon" class="inline-flex size-6 items-center justify-center text-lg relative"
+                  <i aria-hidden="true" :class="item.icon" class="inline-flex size-6 items-center justify-center text-lg relative"
                     ><span v-if="isNavItemNotified(item)" class="notify-dot bg-red-500" aria-hidden="true"></span
                   ></i>
-                  <span v-show="!isCollapsed">{{ item.titleIsCustom ? item.title : t(item.title || "") }}</span>
+                  <span v-show="!isCollapsed" class="truncate">{{ item.titleIsCustom ? item.title : t(item.title || "") }}</span>
 
                   <ChevronRight v-show="!isCollapsed" class="ml-auto transition-transform" :class="open ? 'rotate-90' : ''" />
                 </SidebarMenuButton>
@@ -50,8 +50,15 @@
                   <SidebarMenuSubItem v-for="entry in item.children" :key="entry.index">
                     <ContextMenu>
                       <ContextMenuTrigger as-child>
-                        <SidebarMenuSubButton :is-active="activeMenuIndex === entry.index" @click="emit('submenu-click', entry)">
-                          <i v-if="entry.icon" :class="entry.icon" class="inline-flex size-5 items-center justify-center text-base relative"
+                        <SidebarMenuSubButton
+                          as="button"
+                          type="button"
+                          class="w-full text-left"
+                          :is-active="activeMenuIndex === entry.index"
+                          :aria-current="activeMenuIndex === entry.index ? 'page' : undefined"
+                          @click="emit('submenu-click', entry)"
+                        >
+                          <i v-if="entry.icon" aria-hidden="true" :class="entry.icon" class="inline-flex size-5 items-center justify-center text-base relative"
                             ><span v-if="isEntryNotified(entry)" class="notify-dot bg-red-500 -right-0.5!" aria-hidden="true"></span
                           ></i>
                           <span v-if="entry.titleIsCustom">{{ entry.label }}</span>

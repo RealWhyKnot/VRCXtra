@@ -13,18 +13,18 @@
             >
               <template v-if="item.row.type === 'group-header'">
                 <div
-                  class="cursor-pointer pb-1.5 text-xs [padding-top:var(--header-padding-top,1rem)]"
+                  class="pb-1.5 text-[13px] font-medium text-muted-foreground [padding-top:var(--header-padding-top,1rem)]"
                   :style="item.row.headerPaddingTop ? { '--header-padding-top': item.row.headerPaddingTop } : undefined"
                 >
                   <button
                     type="button"
-                    class="flex min-h-6 w-full items-center px-2 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+                    class="flex min-h-6 w-full items-center px-2 cursor-pointer hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
                     :aria-expanded="!item.row.isCollapsed"
                     @click="toggleGroupSidebarCollapse(item.row.groupId)"
                   >
                     <ChevronDown class="transition-transform duration-200 ease-in-out" :class="{ '-rotate-90': item.row.isCollapsed }" />
                     <span class="ml-1.5 truncate" :title="item.row.label">{{ item.row.label }}</span>
-                    <span class="ml-1 shrink-0">&ndash; {{ item.row.count }}</span>
+                    <span class="ml-auto shrink-0 pl-2 tabular-nums font-normal">{{ item.row.count }}</span>
                   </button>
                 </div>
               </template>
