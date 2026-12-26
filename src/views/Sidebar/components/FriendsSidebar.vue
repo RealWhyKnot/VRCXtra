@@ -30,52 +30,32 @@
               <template v-else-if="item.row.type === 'me-item'">
                 <ContextMenu>
                   <ContextMenuTrigger as-child>
-                    <div
-                      class="friend-row box-border flex items-center rounded-lg px-2 py-1.5 text-[13px] cursor-pointer transition-colors duration-150 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                      role="button"
-                      tabindex="0"
-                      @click="showUserDialog(currentUser.id)"
-                      @keydown.enter.self.prevent="showUserDialog(currentUser.id)"
-                      @keydown.space.self.prevent="showUserDialog(currentUser.id)"
-                    >
-                      <div class="relative inline-block flex-none size-9 mr-2.5" :class="userStatusClass(currentUser)">
-                        <Avatar class="size-full rounded-full">
-                          <AvatarImage :src="userImage(currentUser)" class="object-cover" />
-                          <AvatarFallback>
-                            <User class="size-5 text-muted-foreground" />
-                          </AvatarFallback>
-                        </Avatar>
-                        <IconFrame :enabled="sidebarCosmetics" :icon-frame="currentUser.iconFrame" />
-                      </div>
-                      <div class="flex-1 overflow-hidden h-9 flex flex-col justify-between">
-                        <span
-                          class="block truncate font-medium leading-[18px] x-user-colour"
-                          :title="currentUser.displayName"
-                          :style="{ '--user-colour': currentUser.$userColour }"
-                          >{{ currentUser.displayName }}</span
-                        >
-                        <Location
-                          v-if="isGameRunning && !gameLogDisabled"
-                          class="extra block truncate text-xs text-muted-foreground"
-                          :location="lastLocation.location"
-                          :traveling="lastLocationDestination"
-                          :link="false"
-                          has-full-text-tooltip
-                        />
-                        <Location
-                          v-else-if="isRealInstance(currentUser.$locationTag) || isRealInstance(currentUser.$travelingToLocation)"
-                          class="extra block truncate text-xs text-muted-foreground"
-                          :location="currentUser.$locationTag"
-                          :traveling="currentUser.$travelingToLocation"
-                          :link="false"
-                          has-full-text-tooltip
-                        />
-
-                        <span v-else class="extra block truncate text-xs text-muted-foreground" :title="currentUser.statusDescription">{{
-                          currentUser.statusDescription
-                        }}</span>
-                      </div>
-                    </div>
+                    <SidebarEntry class="friend-row" :name="currentUser.displayName" :color="currentUser.$userColour" @open="showUserDialog(currentUser.id)">
+                      <template #image>
+                        <div class="relative size-9 shrink-0" :class="userStatusClass(currentUser)">
+                          <Avatar class="size-full rounded-full">
+                            <AvatarImage :src="userImage(currentUser)" class="object-cover" />
+                            <AvatarFallback><User class="size-5 text-muted-foreground" /></AvatarFallback>
+                          </Avatar>
+                          <IconFrame :enabled="sidebarCosmetics" :icon-frame="currentUser.iconFrame" />
+                        </div>
+                      </template>
+                      <Location
+                        v-if="isGameRunning && !gameLogDisabled"
+                        class="min-w-0 max-w-full"
+                        :location="lastLocation.location"
+                        :traveling="lastLocationDestination"
+                        has-full-text-tooltip
+                      />
+                      <Location
+                        v-else-if="isRealInstance(currentUser.$locationTag) || isRealInstance(currentUser.$travelingToLocation)"
+                        class="min-w-0 max-w-full"
+                        :location="currentUser.$locationTag"
+                        :traveling="currentUser.$travelingToLocation"
+                        has-full-text-tooltip
+                      />
+                      <span v-else class="truncate" :title="currentUser.statusDescription">{{ currentUser.statusDescription }}</span>
+                    </SidebarEntry>
                   </ContextMenuTrigger>
                   <ContextMenuContent>
                     <ContextMenuSub>
@@ -236,6 +216,7 @@ import { useUserDisplay } from "../../../composables/use-user-display";
 import { getFriendsLocations } from "../../../shared/utils/location.ts";
 
 import BackToTop from "../../../components/BackToTop.vue";
+import SidebarEntry from "./SidebarEntry.vue";
 import FriendItem from "./FriendItem.vue";
 import Location from "../../../components/Location.vue";
 import EditProfileDialog from "../../../components/dialogs/UserDialog/EditProfileDialog.vue";

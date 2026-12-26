@@ -1,63 +1,33 @@
 <template>
-  <div
-    class="relative isolate box-border flex items-center overflow-hidden rounded-lg px-2 py-1.5 text-[13px] cursor-pointer transition-colors duration-150 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    :role="friend.ref ? 'button' : undefined"
-    :tabindex="friend.ref ? 0 : undefined"
-    @click="showUserDialog(friend.id)"
-    @keydown.enter.self.prevent="showUserDialog(friend.id)"
-    @keydown.space.self.prevent="showUserDialog(friend.id)"
-  >
-    <template v-if="friend.ref">
-      <div class="relative inline-block flex-none size-9 mr-2.5" :class="friendStatusClass">
+  <SidebarEntry v-if="friend.ref" :name="displayName" :color="friend.ref.$userColour" @open="showUserDialog(friend.id)">
+    <template #image>
+      <div class="relative size-9 shrink-0" :class="friendStatusClass">
         <Avatar class="size-full rounded-full">
           <AvatarImage :src="userImage(friend.ref, true)" class="object-cover" />
-          <AvatarFallback>
-            <User class="size-5 text-muted-foreground" />
-          </AvatarFallback>
+          <AvatarFallback><User class="size-5 text-muted-foreground" /></AvatarFallback>
         </Avatar>
         <IconFrame :enabled="sidebarCosmetics" :icon-frame="friend.ref.iconFrame ?? ''" />
       </div>
-      <div class="min-w-0 flex-1 overflow-hidden h-9 flex flex-col justify-between text-muted-foreground">
-        <span
-          v-if="!hideNicknames && friend.$nickName"
-          :title="`${friend.ref.displayName} (${friend.$nickName})`"
-          class="block truncate font-medium leading-[18px] x-user-colour"
-          :style="{ '--user-colour': friend.ref.$userColour }"
-        >
-          <TooltipWrapper v-if="hasRecentInviteAction" :content="t('side_panel.recently_invited')" side="top"
-            ><Clock class="mr-1 inline size-3.5 align-[-2px] text-muted-foreground" /></TooltipWrapper
-          >{{ friend.ref.displayName }} ({{ friend.$nickName }})
-        </span>
-        <span
-          v-else
-          :title="friend.ref.displayName"
-          class="block truncate font-medium leading-[18px] x-user-colour"
-          :style="{ '--user-colour': friend.ref.$userColour }"
-          ><TooltipWrapper v-if="hasRecentInviteAction" :content="t('side_panel.recently_invited')" side="top"
-            ><Clock class="mr-1 inline size-3.5 align-[-2px] text-muted-foreground" /></TooltipWrapper
-          >{{ friend.ref.displayName }}{{ isGroupByInstance && isFavorite ? " ⭐" : "" }}</span
-        >
-
-        <span v-if="isFriendActiveOrOffline" :title="friend.ref.statusDescription" class="block truncate text-xs">{{ friend.ref.statusDescription }}</span>
-        <template v-else>
-          <div v-if="friend.pendingOffline" class="extra block truncate text-xs">
-            {{ t("side_panel.pending_offline") }}
-          </div>
-          <template v-else-if="isGroupByInstance">
-            <div class="flex items-center">
-              <Spinner v-if="isFriendTraveling" class="mr-1" />
-              <Timer class="text-xs" :class="isFriendTraveling ? 'inline-block [overflow:unset]' : undefined" :epoch="epoch" />
-            </div>
-          </template>
-          <Location v-else class="extra block truncate text-xs!" :location="locationProp" :traveling="travelingProp" :link="false" has-full-text-tooltip />
-        </template>
-      </div>
     </template>
-    <template v-else-if="!friend.ref && !isRefreshFriendsLoading">
-      <span>{{ friend.name || friend.id }}</span>
+    <template v-if="hasRecentInviteAction" #prefix>
+      <TooltipWrapper :content="t('side_panel.recently_invited')" side="top">
+        <Clock class="relative size-3.5 shrink-0 text-muted-foreground" />
+      </TooltipWrapper>
+    </template>
+    <span v-if="isFriendActiveOrOffline" :title="friend.ref.statusDescription" class="truncate">{{ friend.ref.statusDescription }}</span>
+    <span v-else-if="friend.pendingOffline" class="truncate">{{ t("side_panel.pending_offline") }}</span>
+    <template v-else-if="isGroupByInstance">
+      <Spinner v-if="isFriendTraveling" class="mr-1" />
+      <Timer class="text-xs" :class="isFriendTraveling ? 'inline-block [overflow:unset]' : undefined" :epoch="epoch" />
+    </template>
+    <Location v-else class="min-w-0 max-w-full" :location="locationProp" :traveling="travelingProp" has-full-text-tooltip />
+  </SidebarEntry>
+  <div v-else class="flex h-12 min-w-0 items-center gap-1 px-2 text-[13px]">
+    <template v-if="!isRefreshFriendsLoading">
+      <button type="button" class="x-text-link min-w-0" @click="showUserDialog(friend.id)">{{ friend.name || friend.id }}</button>
       <TooltipWrapper :content="t('common.actions.delete')" side="left">
-        <Button size="sm" variant="ghost" class="mr-1 w-6 h-6 text-xs" :aria-label="t('common.actions.delete')" @click.stop="confirmDeleteFriend(friend.id)"
-          ><Trash2 class="h-4 w-4" />
+        <Button size="icon-xs" variant="ghost" :aria-label="t('common.actions.delete')" @click.stop="confirmDeleteFriend(friend.id)">
+          <Trash2 class="size-4" />
         </Button>
       </TooltipWrapper>
     </template>
@@ -65,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import SidebarEntry from "./SidebarEntry.vue";
 import Avatar from "@/components/ui/avatar/Avatar.vue";
 import AvatarFallback from "@/components/ui/avatar/AvatarFallback.vue";
 import AvatarImage from "@/components/ui/avatar/AvatarImage.vue";
@@ -101,6 +72,13 @@ const { isRefreshFriendsLoading } = storeToRefs(useFriendStore());
 const { userImage, userStatusClass } = useUserDisplay();
 
 const { t } = useI18n();
+
+const displayName = computed(() => {
+  const friend = props.friend;
+  const name = [friend.ref?.displayName, friend.name].find((value) => value?.trim()) ?? friend.id;
+  if (!hideNicknames.value && friend.$nickName) return `${name} (${friend.$nickName})`;
+  return props.isGroupByInstance && props.isFavorite ? `${name} ⭐` : name;
+});
 
 const isFriendTraveling = computed(() => props.friend.ref?.location === "traveling");
 const isFriendActiveOrOffline = computed(() => props.friend.state === "active" || props.friend.state === "offline");

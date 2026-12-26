@@ -22,11 +22,11 @@
         </ItemMedia>
         <ItemContent class="min-w-0">
           <ItemTitle class="x-user-colour truncate max-w-full" :style="{ '--user-colour': favorite.ref.$userColour }"
-            ><button type="button" class="x-text-link" :title="displayName">{{ displayName }}</button></ItemTitle
+            ><button type="button" class="x-text-link" :title="displayName" aria-haspopup="dialog">{{ displayName }}</button></ItemTitle
           >
           <ItemDescription class="truncate line-clamp-1 text-xs!">
             <template v-if="favorite.ref.location !== 'offline'">
-              <Location :location="favorite.ref.location" :traveling="favorite.ref.travelingToLocation" :link="false" />
+              <Location :location="favorite.ref.location" :traveling="favorite.ref.travelingToLocation" has-full-text-tooltip />
             </template>
             <template v-else>
               {{ favorite.ref.statusDescription }}
@@ -75,7 +75,7 @@
     </UserContextMenu>
   </template>
   <template v-else>
-    <Item variant="outline" class="x-image-dim-hover hover:bg-muted x-hover-list" :style="itemStyle">
+    <Item variant="outline" :style="itemStyle">
       <ItemMedia variant="image">
         <Avatar>
           <AvatarFallback>

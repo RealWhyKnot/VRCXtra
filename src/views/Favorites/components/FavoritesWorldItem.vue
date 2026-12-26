@@ -14,7 +14,8 @@
           <ItemTitle class="w-full items-start">
             <button
               type="button"
-              class="min-h-6 min-w-0 cursor-pointer line-clamp-2 text-left whitespace-normal wrap-anywhere leading-snug"
+              aria-haspopup="dialog"
+              class="x-link min-h-6 min-w-0 line-clamp-2 text-left whitespace-normal wrap-anywhere leading-snug"
               :title="displayName"
             >
               {{ displayName }}

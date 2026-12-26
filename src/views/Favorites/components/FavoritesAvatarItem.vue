@@ -13,7 +13,7 @@
           </ItemMedia>
           <ItemContent class="min-w-0">
             <ItemTitle class="truncate max-w-full">
-              <button type="button" class="x-text-link" :title="displayName">{{ displayName }}</button>
+              <button type="button" class="x-text-link" :title="displayName" aria-haspopup="dialog">{{ displayName }}</button>
               <AlertTriangle v-if="showUnavailable" :title="t('view.favorite.unavailable_tooltip')" class="h-4 w-4" />
               <Lock v-if="isPrivateAvatar" :title="t('view.favorite.private')" class="h-4 w-4" />
             </ItemTitle>
@@ -66,13 +66,13 @@
     </ContextMenu>
   </template>
   <template v-else>
-    <Item variant="outline" class="x-image-dim-hover hover:bg-muted x-hover-list" :style="itemStyle">
+    <Item variant="outline" :style="itemStyle">
       <ItemMedia variant="image" />
       <ItemContent class="min-w-0">
         <ItemTitle class="truncate max-w-full">{{ favorite?.name || favorite?.id }}</ItemTitle>
       </ItemContent>
       <ItemActions>
-        <Button class="rounded-full h-6 w-6" size="icon-sm" variant="ghost" @click.stop="handleDeleteFavorite">
+        <Button class="rounded-full h-6 w-6" size="icon-sm" variant="ghost" :aria-label="deleteMenuLabel" @click.stop="handleDeleteFavorite">
           <Trash2 class="h-4 w-4" />
         </Button>
       </ItemActions>

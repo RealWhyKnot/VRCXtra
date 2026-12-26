@@ -17,7 +17,7 @@
           <IconFrame :enabled="showCosmetics" :icon-frame="friend.ref?.iconFrame ?? ''" />
         </div>
         <div class="min-w-0">
-          <button type="button" class="friend-card-name x-text-link block" :title="friend.name">
+          <button type="button" class="friend-card-name x-text-link block" aria-haspopup="dialog" :title="friend.name">
             {{ friend.name }}
           </button>
           <div v-if="friend.ref?.statusDescription" class="truncate text-xs text-muted-foreground" :title="friend.ref.statusDescription">

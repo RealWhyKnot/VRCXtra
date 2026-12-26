@@ -23,7 +23,7 @@ export type GroupHeaderRow = {
 export type GroupItemRow = {
   type: "group-item";
   key: string;
-  ownerId: string;
+  groupId: string;
   iconUrl: string;
   name: string;
   userCount: number;
@@ -55,12 +55,12 @@ export function buildGroupItemRow(ref: GroupSidebarEntry, index: number, groupId
   return {
     type: "group-item",
     key: `group-item:${groupId}:${ref.instance?.id ?? index}`,
-    ownerId: ref.instance?.ownerId ?? "",
+    groupId,
     iconUrl: ref.group?.iconUrl ?? "",
     name: ref.group?.name ?? "",
     userCount: ref.instance?.userCount ?? 0,
     capacity: ref.instance?.capacity ?? 0,
-    location: ref.instance?.location ?? "",
+    location: ref.instance?.location?.trim() ? ref.instance.location : (ref.location ?? ""),
     isVisible: isAgeGatedVisible || !(ref.ageGate === true || ref.location?.includes("~ageGate") === true),
   };
 }

@@ -32,30 +32,18 @@
               <template v-else-if="item.row.type === 'group-item' && item.row.isVisible">
                 <ContextMenu>
                   <ContextMenuTrigger as-child>
-                    <div
-                      class="box-border flex items-center px-2 py-1.5 text-[13px] cursor-pointer hover:bg-muted/50 rounded-lg focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground"
-                      role="button"
-                      tabindex="0"
-                      @keydown.enter.self.prevent="showGroupDialog(item.row.ownerId)"
-                      @keydown.space.self.prevent="showGroupDialog(item.row.ownerId)"
-                      @click="showGroupDialog(item.row.ownerId)"
-                    >
-                      <div class="relative inline-block flex-none size-9 mr-2.5">
+                    <SidebarEntry :name="item.row.name || item.row.groupId" class="my-0.5" @open="showGroupDialog(item.row.groupId)">
+                      <template #image>
                         <Avatar class="size-9">
                           <AvatarImage :src="getSmallGroupIconUrl(item.row.iconUrl)" class="object-cover" />
-                          <AvatarFallback>
-                            <Users class="size-4 text-muted-foreground" />
-                          </AvatarFallback>
+                          <AvatarFallback><Users class="size-4 text-muted-foreground" /></AvatarFallback>
                         </Avatar>
-                      </div>
-                      <div class="flex-1 overflow-hidden">
-                        <span class="flex font-medium leading-[18px]">
-                          <span class="truncate" :title="item.row.name" v-text="item.row.name"></span>
-                          <span class="ml-1.5 shrink-0 font-normal"> ({{ item.row.userCount }}/{{ item.row.capacity }}) </span>
-                        </span>
-                        <Location has-full-text-tooltip class="text-xs" :location="item.row.location" :link="false" />
-                      </div>
-                    </div>
+                      </template>
+                      <template #suffix>
+                        <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ item.row.userCount }}/{{ item.row.capacity }}</span>
+                      </template>
+                      <Location has-full-text-tooltip class="min-w-0 max-w-full" :location="item.row.location" exclude-group-name />
+                    </SidebarEntry>
                   </ContextMenuTrigger>
                   <ContextMenuContent>
                     <ContextMenuItem :disabled="!checkCanInviteSelf(item.row.location)" @click="groupInstanceLaunch(item.row.location)">
@@ -77,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import SidebarEntry from "./SidebarEntry.vue";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { CSSProperties } from "vue";
 import { ChevronDown, Users } from "lucide-vue-next";

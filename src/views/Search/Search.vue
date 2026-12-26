@@ -48,15 +48,7 @@
               <Spinner class="text-2xl" />
             </div>
             <template v-else-if="searchUserResults.length > 0">
-              <Item
-                v-for="user in searchUserResults"
-                :key="user.id"
-                as="button"
-                type="button"
-                size="sm"
-                class="w-full cursor-pointer text-left gap-2 p-2 hover:bg-muted x-hover-list"
-                @click="showUserDialog(user.id)"
-              >
+              <SearchResultItem v-for="user in searchUserResults" :key="user.id" :target-id="user.id" @open="showUserDialog">
                 <ItemMedia class="relative size-10">
                   <Avatar class="size-full">
                     <AvatarImage :src="userImage(user, true)" loading="lazy" />
@@ -68,7 +60,7 @@
                 </ItemMedia>
                 <ItemContent class="min-w-0">
                   <ItemTitle class="flex flex-wrap items-center gap-1.5 max-w-full">
-                    <span class="truncate">{{ user.displayName }}</span>
+                    <span class="truncate" :title="user.displayName">{{ user.displayName || user.id }}</span>
                     <span v-if="randomUserColours" class="shrink-0 text-xs font-normal" :class="user.$trustClass">
                       {{ user.$trustLevel }}
                     </span>
@@ -81,7 +73,7 @@
                     {{ replaceBioSymbols(user.bio) }}
                   </ItemDescription>
                 </ItemContent>
-              </Item>
+              </SearchResultItem>
             </template>
             <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
           </div>
@@ -124,29 +116,20 @@
             </div>
             <template v-else-if="searchWorldResults.length > 0">
               <ItemGroup class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))]">
-                <Item
-                  v-for="world in searchWorldResults"
-                  :key="world.id"
-                  variant="outline"
-                  size="sm"
-                  class="cursor-pointer gap-2 p-2 text-left hover:bg-muted"
-                  as-child
-                >
-                  <button type="button" class="overflow-hidden" @click="showWorldDialog(world.id)">
-                    <ItemHeader>
-                      <img :src="world.thumbnailImageUrl" alt="" loading="lazy" class="aspect-[16/10] w-full rounded-sm bg-muted object-cover" />
-                    </ItemHeader>
-                    <ItemContent class="min-w-0">
-                      <TooltipWrapper side="top" :content="world.name">
-                        <ItemTitle class="truncate w-auto">{{ world.name }}</ItemTitle>
-                      </TooltipWrapper>
-                      <ItemDescription v-if="world.occupants" class="line-clamp-1 text-xs"> {{ world.authorName }} ({{ world.occupants }}) </ItemDescription>
-                      <ItemDescription v-else class="line-clamp-1 text-xs">
-                        {{ world.authorName }}
-                      </ItemDescription>
-                    </ItemContent>
-                  </button>
-                </Item>
+                <SearchResultItem v-for="world in searchWorldResults" :key="world.id" :target-id="world.id" card @open="showWorldDialog">
+                  <ItemHeader>
+                    <img :src="world.thumbnailImageUrl" alt="" loading="lazy" class="aspect-[16/10] w-full rounded-sm bg-muted object-cover" />
+                  </ItemHeader>
+                  <ItemContent class="min-w-0">
+                    <TooltipWrapper side="top" :content="world.name">
+                      <ItemTitle class="truncate w-auto">{{ world.name }}</ItemTitle>
+                    </TooltipWrapper>
+                    <ItemDescription v-if="world.occupants" class="line-clamp-1 text-xs"> {{ world.authorName }} ({{ world.occupants }}) </ItemDescription>
+                    <ItemDescription v-else class="line-clamp-1 text-xs">
+                      {{ world.authorName }}
+                    </ItemDescription>
+                  </ItemContent>
+                </SearchResultItem>
               </ItemGroup>
             </template>
             <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
@@ -192,35 +175,26 @@
             </div>
             <template v-else-if="searchAvatarPage.length > 0">
               <ItemGroup class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))]">
-                <Item
-                  v-for="avatar in searchAvatarPage"
-                  :key="avatar.id"
-                  variant="outline"
-                  size="sm"
-                  class="cursor-pointer gap-2 p-2 text-left hover:bg-muted"
-                  as-child
-                >
-                  <button type="button" class="overflow-hidden" @click="showAvatarDialog(avatar.id)">
-                    <ItemHeader>
-                      <img
-                        v-if="avatar.thumbnailImageUrl"
-                        :src="avatar.thumbnailImageUrl"
-                        alt=""
-                        loading="lazy"
-                        class="aspect-[16/10] w-full rounded-sm bg-muted object-cover"
-                      />
-                      <img v-else-if="avatar.imageUrl" :src="avatar.imageUrl" alt="" loading="lazy" class="aspect-[16/10] w-full rounded-sm object-cover" />
-                    </ItemHeader>
-                    <ItemContent class="min-w-0">
-                      <TooltipWrapper side="top" :content="avatar.name">
-                        <ItemTitle class="truncate w-auto">{{ avatar.name }}</ItemTitle>
-                      </TooltipWrapper>
-                      <ItemDescription class="line-clamp-1 text-xs">
-                        {{ avatar.authorName }}
-                      </ItemDescription>
-                    </ItemContent>
-                  </button>
-                </Item>
+                <SearchResultItem v-for="avatar in searchAvatarPage" :key="avatar.id" :target-id="avatar.id" card @open="showAvatarDialog">
+                  <ItemHeader>
+                    <img
+                      v-if="avatar.thumbnailImageUrl"
+                      :src="avatar.thumbnailImageUrl"
+                      alt=""
+                      loading="lazy"
+                      class="aspect-[16/10] w-full rounded-sm bg-muted object-cover"
+                    />
+                    <img v-else-if="avatar.imageUrl" :src="avatar.imageUrl" alt="" loading="lazy" class="aspect-[16/10] w-full rounded-sm object-cover" />
+                  </ItemHeader>
+                  <ItemContent class="min-w-0">
+                    <TooltipWrapper side="top" :content="avatar.name">
+                      <ItemTitle class="truncate w-auto">{{ avatar.name }}</ItemTitle>
+                    </TooltipWrapper>
+                    <ItemDescription class="line-clamp-1 text-xs">
+                      {{ avatar.authorName }}
+                    </ItemDescription>
+                  </ItemContent>
+                </SearchResultItem>
               </ItemGroup>
             </template>
             <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
@@ -241,36 +215,27 @@
           </div>
           <template v-else-if="searchMarketplaceResults.length > 0">
             <ItemGroup class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))]">
-              <Item
-                v-for="avatar in searchMarketplaceResults"
-                :key="avatar.id"
-                variant="outline"
-                size="sm"
-                class="cursor-pointer gap-2 p-2 text-left hover:bg-muted"
-                as-child
-              >
-                <button type="button" class="overflow-hidden" @click="showAvatarDialog(avatar.id)">
-                  <ItemHeader>
-                    <img
-                      :src="avatar.thumbnailImageUrl || avatar.imageUrl"
-                      alt=""
-                      loading="lazy"
-                      class="aspect-[16/10] w-full rounded-sm bg-muted object-cover"
-                    />
-                  </ItemHeader>
-                  <ItemContent class="min-w-0">
-                    <TooltipWrapper side="top" :content="avatar.name">
-                      <ItemTitle class="truncate w-auto">{{ avatar.name }}</ItemTitle>
-                    </TooltipWrapper>
-                    <ItemDescription class="line-clamp-1 text-xs">
-                      {{ avatar.authorName }}
-                    </ItemDescription>
-                    <ItemDescription class="line-clamp-1 text-xs">
-                      {{ formatMarketplacePrice(avatar) }}
-                    </ItemDescription>
-                  </ItemContent>
-                </button>
-              </Item>
+              <SearchResultItem v-for="avatar in searchMarketplaceResults" :key="avatar.id" :target-id="avatar.id" card @open="showAvatarDialog">
+                <ItemHeader>
+                  <img
+                    :src="avatar.thumbnailImageUrl || avatar.imageUrl"
+                    alt=""
+                    loading="lazy"
+                    class="aspect-[16/10] w-full rounded-sm bg-muted object-cover"
+                  />
+                </ItemHeader>
+                <ItemContent class="min-w-0">
+                  <TooltipWrapper side="top" :content="avatar.name">
+                    <ItemTitle class="truncate w-auto">{{ avatar.name }}</ItemTitle>
+                  </TooltipWrapper>
+                  <ItemDescription class="line-clamp-1 text-xs">
+                    {{ avatar.authorName }}
+                  </ItemDescription>
+                  <ItemDescription class="line-clamp-1 text-xs">
+                    {{ formatMarketplacePrice(avatar) }}
+                  </ItemDescription>
+                </ItemContent>
+              </SearchResultItem>
             </ItemGroup>
           </template>
           <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
@@ -289,15 +254,7 @@
             <Spinner class="text-2xl" />
           </div>
           <template v-else-if="searchGroupResults.length > 0">
-            <Item
-              v-for="(group, groupIndex) in searchGroupResults"
-              :key="group.id ?? groupIndex"
-              :as="group.id ? 'button' : 'div'"
-              :class="{ 'cursor-pointer hover:bg-muted': group.id }"
-              size="sm"
-              class="w-full text-left gap-2 p-2 x-hover-list"
-              @click="group.id && showGroupDialog(group.id)"
-            >
+            <SearchResultItem v-for="(group, groupIndex) in searchGroupResults" :key="group.id ?? groupIndex" :target-id="group.id" @open="showGroupDialog">
               <ItemMedia variant="image">
                 <Avatar class="rounded-sm">
                   <AvatarImage :src="getSmallThumbnailUrl(group.iconUrl)" loading="lazy" />
@@ -307,7 +264,7 @@
                 </Avatar>
               </ItemMedia>
               <ItemContent class="min-w-0">
-                <ItemTitle class="truncate max-w-full">
+                <ItemTitle class="truncate max-w-full" :title="group.name">
                   {{ group.name }}
                   <span class="font-normal">({{ group.memberCount }})</span>
                   <span class="text-muted-foreground font-mono text-xs font-normal"> {{ group.shortCode }}.{{ group.discriminator }} </span>
@@ -316,7 +273,7 @@
                   {{ group.description }}
                 </ItemDescription>
               </ItemContent>
-            </Item>
+            </SearchResultItem>
           </template>
           <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
         </div>
@@ -349,7 +306,7 @@ import DataTableEmpty from "@/components/ui/data-table/DataTableEmpty.vue";
 import Spinner from "@/components/ui/spinner/Spinner.vue";
 import AvatarProviderDialog from "../Settings/dialogs/AvatarProviderDialog.vue";
 import SearchPagination from "./components/SearchPagination.vue";
-import Item from "@/components/ui/item/Item.vue";
+import SearchResultItem from "./components/SearchResultItem.vue";
 import ItemContent from "@/components/ui/item/ItemContent.vue";
 import ItemDescription from "@/components/ui/item/ItemDescription.vue";
 import ItemGroup from "@/components/ui/item/ItemGroup.vue";
