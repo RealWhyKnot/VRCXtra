@@ -1,17 +1,19 @@
 <template>
   <div class="x-container flex flex-col overflow-hidden">
     <Tabs v-model="activeSearchTab" :unmount-on-hide="false" aria-label="Search tabs" class="flex flex-col min-h-0 flex-1">
-      <div class="mt-0 mx-0 mb-2 flex items-center gap-5">
-        <TabsList>
+      <div class="flex flex-wrap items-center gap-2">
+        <TabsList class="h-auto max-w-full flex-wrap justify-start" :aria-label="t('view.search.search_placeholder')">
           <TabsTrigger value="user">{{ t("view.search.user.header") }}</TabsTrigger>
           <TabsTrigger value="world">{{ t("view.search.world.header") }}</TabsTrigger>
           <TabsTrigger value="avatar">{{ t("view.search.avatar.header") }}</TabsTrigger>
           <TabsTrigger value="group">{{ t("view.search.group.header") }}</TabsTrigger>
           <TabsTrigger value="marketplace">{{ t("view.search.marketplace.header") }}</TabsTrigger>
         </TabsList>
-        <div class="flex min-w-0 flex-1 items-center">
+        <div class="flex min-w-0 flex-[1_1_14rem] items-center gap-2">
           <InputGroupField
             :model-value="searchText"
+            size="sm"
+            :aria-label="searchPlaceholder"
             :placeholder="searchPlaceholder"
             class="flex-1"
             clearable
@@ -19,7 +21,7 @@
             @keyup.enter="search"
           />
           <TooltipWrapper side="bottom" :content="t('view.search.clear_results_tooltip')">
-            <Button class="rounded-full ml-2" size="icon" variant="ghost" :aria-label="t('view.search.clear_results_tooltip')" @click="handleClearSearch">
+            <Button size="icon-sm" variant="ghost" :aria-label="t('view.search.clear_results_tooltip')" @click="handleClearSearch">
               <Trash2 />
             </Button>
           </TooltipWrapper>
@@ -27,7 +29,7 @@
       </div>
       <TabsContent value="user" class="flex flex-col min-h-0 flex-1">
         <div class="flex flex-col min-h-0 flex-[9]">
-          <div class="shrink-0 mb-3 flex justify-end">
+          <div class="shrink-0 flex justify-end mb-2 text-sm">
             <label class="inline-flex items-center gap-2 ml-2">
               <Checkbox v-model="searchUserSortByLastLoggedIn" />
               <span>{{ t("view.search.user.sort_by_last_logged_in") }}</span>
@@ -41,8 +43,10 @@
               <Item
                 v-for="user in searchUserResults"
                 :key="user.id"
+                as="button"
+                type="button"
                 size="sm"
-                class="cursor-pointer gap-2 px-3 py-2 hover:bg-muted x-hover-list rounded-none"
+                class="w-full cursor-pointer text-left gap-2 p-2 hover:bg-muted x-hover-list"
                 @click="showUserDialog(user.id)"
               >
                 <ItemMedia class="relative size-10">
@@ -55,7 +59,7 @@
                   <IconFrame :icon-frame="user.iconFrame ?? ''" />
                 </ItemMedia>
                 <ItemContent class="min-w-0">
-                  <ItemTitle class="flex items-center gap-1.5 max-w-full">
+                  <ItemTitle class="flex flex-wrap items-center gap-1.5 max-w-full">
                     <span class="truncate">{{ user.displayName }}</span>
                     <span v-if="randomUserColours" class="shrink-0 text-xs font-normal" :class="user.$trustClass">
                       {{ user.$trustLevel }}
@@ -84,13 +88,13 @@
       </TabsContent>
       <TabsContent value="world" class="flex flex-col min-h-0 flex-1">
         <div class="flex flex-col min-h-0 flex-[9]">
-          <div class="inline-flex justify-end mb-4 w-full shrink-0 gap-2">
+          <div class="inline-flex flex-wrap items-center justify-end mb-2 w-full shrink-0 gap-2 text-sm">
             <label class="inline-flex items-center gap-2">
               <Checkbox v-model="searchWorldLabs" />
               <span>{{ t("view.search.world.community_lab") }}</span>
             </label>
             <Select :model-value="searchWorldCategoryIndex" class="mb-4" @update:model-value="handleSearchWorldCategorySelect">
-              <SelectTrigger size="sm">
+              <SelectTrigger size="sm" class="max-w-full" :aria-label="t('view.search.world.category')">
                 <SelectValue :placeholder="t('view.search.world.category')" />
               </SelectTrigger>
               <SelectContent>
@@ -111,11 +115,18 @@
               <Spinner class="text-2xl" />
             </div>
             <template v-else-if="searchWorldResults.length > 0">
-              <ItemGroup class="grid gap-3 grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
-                <Item v-for="world in searchWorldResults" :key="world.id" variant="outline" size="sm" class="cursor-pointer p-3" as-child>
-                  <div class="overflow-hidden" @click="showWorldDialog(world.id)">
+              <ItemGroup class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))]">
+                <Item
+                  v-for="world in searchWorldResults"
+                  :key="world.id"
+                  variant="outline"
+                  size="sm"
+                  class="cursor-pointer gap-2 p-2 text-left hover:bg-muted"
+                  as-child
+                >
+                  <button type="button" class="overflow-hidden" @click="showWorldDialog(world.id)">
                     <ItemHeader>
-                      <img :src="world.thumbnailImageUrl" :alt="world.name" loading="lazy" class="aspect-[16/10] w-full rounded-lg object-cover" />
+                      <img :src="world.thumbnailImageUrl" alt="" loading="lazy" class="aspect-[16/10] w-full rounded-sm bg-muted object-cover" />
                     </ItemHeader>
                     <ItemContent class="min-w-0">
                       <TooltipWrapper side="top" :content="world.name">
@@ -126,7 +137,7 @@
                         {{ world.authorName }}
                       </ItemDescription>
                     </ItemContent>
-                  </div>
+                  </button>
                 </Item>
               </ItemGroup>
             </template>
@@ -172,24 +183,25 @@
               <Spinner class="text-2xl" />
             </div>
             <template v-else-if="searchAvatarPage.length > 0">
-              <ItemGroup class="grid gap-3 grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
-                <Item v-for="avatar in searchAvatarPage" :key="avatar.id" variant="outline" size="sm" class="cursor-pointer p-3" as-child>
-                  <div class="overflow-hidden" @click="showAvatarDialog(avatar.id)">
+              <ItemGroup class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))]">
+                <Item
+                  v-for="avatar in searchAvatarPage"
+                  :key="avatar.id"
+                  variant="outline"
+                  size="sm"
+                  class="cursor-pointer gap-2 p-2 text-left hover:bg-muted"
+                  as-child
+                >
+                  <button type="button" class="overflow-hidden" @click="showAvatarDialog(avatar.id)">
                     <ItemHeader>
                       <img
                         v-if="avatar.thumbnailImageUrl"
                         :src="avatar.thumbnailImageUrl"
-                        :alt="avatar.name"
+                        alt=""
                         loading="lazy"
-                        class="aspect-[16/10] w-full rounded-lg object-cover"
+                        class="aspect-[16/10] w-full rounded-sm bg-muted object-cover"
                       />
-                      <img
-                        v-else-if="avatar.imageUrl"
-                        :src="avatar.imageUrl"
-                        :alt="avatar.name"
-                        loading="lazy"
-                        class="aspect-[16/10] w-full rounded-sm object-cover"
-                      />
+                      <img v-else-if="avatar.imageUrl" :src="avatar.imageUrl" alt="" loading="lazy" class="aspect-[16/10] w-full rounded-sm object-cover" />
                     </ItemHeader>
                     <ItemContent class="min-w-0">
                       <TooltipWrapper side="top" :content="avatar.name">
@@ -199,7 +211,7 @@
                         {{ avatar.authorName }}
                       </ItemDescription>
                     </ItemContent>
-                  </div>
+                  </button>
                 </Item>
               </ItemGroup>
             </template>
@@ -220,15 +232,22 @@
             <Spinner class="text-2xl" />
           </div>
           <template v-else-if="searchMarketplaceResults.length > 0">
-            <ItemGroup class="grid gap-3 grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
-              <Item v-for="avatar in searchMarketplaceResults" :key="avatar.id" variant="outline" size="sm" class="cursor-pointer p-3" as-child>
-                <div class="overflow-hidden" @click="showAvatarDialog(avatar.id)">
+            <ItemGroup class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))]">
+              <Item
+                v-for="avatar in searchMarketplaceResults"
+                :key="avatar.id"
+                variant="outline"
+                size="sm"
+                class="cursor-pointer gap-2 p-2 text-left hover:bg-muted"
+                as-child
+              >
+                <button type="button" class="overflow-hidden" @click="showAvatarDialog(avatar.id)">
                   <ItemHeader>
                     <img
                       :src="avatar.thumbnailImageUrl || avatar.imageUrl"
-                      :alt="avatar.name"
+                      alt=""
                       loading="lazy"
-                      class="aspect-[16/10] w-full rounded-lg object-cover"
+                      class="aspect-[16/10] w-full rounded-sm bg-muted object-cover"
                     />
                   </ItemHeader>
                   <ItemContent class="min-w-0">
@@ -242,7 +261,7 @@
                       {{ formatMarketplacePrice(avatar) }}
                     </ItemDescription>
                   </ItemContent>
-                </div>
+                </button>
               </Item>
             </ItemGroup>
           </template>
@@ -265,8 +284,10 @@
             <Item
               v-for="(group, groupIndex) in searchGroupResults"
               :key="group.id ?? groupIndex"
+              :as="group.id ? 'button' : 'div'"
+              :class="{ 'cursor-pointer hover:bg-muted': group.id }"
               size="sm"
-              class="cursor-pointer gap-2 px-3 py-2 hover:bg-muted x-hover-list rounded-none"
+              class="w-full text-left gap-2 p-2 x-hover-list"
               @click="group.id && showGroupDialog(group.id)"
             >
               <ItemMedia variant="image">

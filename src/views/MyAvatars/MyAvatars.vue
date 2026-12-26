@@ -1,7 +1,7 @@
 <template>
-  <div ref="containerRef" class="x-container grid h-full min-h-0 grid-rows-[auto_1fr] gap-4 overflow-hidden">
-    <div class="flex items-center gap-2 px-0.5 pt-1.5">
-      <ToggleGroup type="single" :model-value="viewMode" variant="outline" @update:model-value="handleViewModeChange">
+  <div ref="containerRef" class="x-container grid min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-2 overflow-hidden">
+    <div class="flex flex-wrap items-center gap-2">
+      <ToggleGroup type="single" size="sm" :model-value="viewMode" variant="outline" @update:model-value="handleViewModeChange">
         <TooltipWrapper :content="t('view.my_avatars.grid_view')" side="bottom" :delay-duration="300">
           <ToggleGroupItem
             value="grid"
@@ -90,16 +90,17 @@
         </PopoverContent>
       </Popover>
 
-      <div class="flex-1" />
-
-      <span v-if="isLoading" class="text-muted-foreground text-sm">
-        {{ t("view.friends_locations.loading_more") }}
-      </span>
-      <Input v-model="searchText" :placeholder="t('view.search.search_placeholder')" class="h-8 w-80" />
+      <InputGroupSearch
+        v-model="searchText"
+        size="sm"
+        class="min-w-32 flex-1"
+        :aria-label="t('view.search.search_placeholder')"
+        :placeholder="t('view.search.search_placeholder')"
+      />
 
       <DropdownMenu v-if="viewMode === 'grid'">
         <DropdownMenuTrigger as-child>
-          <Button class="rounded-full" size="icon-sm" variant="ghost" :aria-label="t('view.settings.appearance.appearance.header')">
+          <Button size="icon-sm" variant="ghost" :aria-label="t('view.settings.appearance.appearance.header')">
             <SettingsIcon class="size-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -119,13 +120,30 @@
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Button size="icon-sm" variant="ghost" :disabled="isLoading" :aria-label="t('view.charts.instance_activity.refresh')" @click="refreshAvatars">
+      <Button v-if="refreshState === 'failed' && avatars.length" size="sm" variant="outline" @click="refreshAvatars">
+        <RefreshCw />
+        {{ t("common.actions.retry") }}
+      </Button>
+      <Button
+        v-else-if="refreshState !== 'failed'"
+        size="icon-sm"
+        variant="ghost"
+        :disabled="isLoading"
+        :aria-label="t('common.actions.refresh')"
+        @click="refreshAvatars"
+      >
         <RefreshCw :class="{ 'animate-spin': isLoading }" />
       </Button>
     </div>
 
+    <div v-if="refreshState === 'failed' && !avatars.length" class="grid place-items-center">
+      <Button variant="outline" @click="refreshAvatars">
+        <RefreshCw />
+        {{ t("common.actions.retry") }}
+      </Button>
+    </div>
     <DataTableLayout
-      v-if="viewMode === 'table'"
+      v-else-if="viewMode === 'table'"
       :table="table"
       auto-height
       :page-sizes="pageSizes"
@@ -184,7 +202,7 @@
       </template>
     </DataTableLayout>
 
-    <div v-else-if="viewMode === 'grid'" ref="gridScrollRef" class="overflow-auto min-h-0 py-2">
+    <div v-else-if="viewMode === 'grid'" ref="gridScrollRef" class="min-h-0 overflow-auto overscroll-contain">
       <div
         v-if="gridRows.length"
         ref="gridContainerRefEl"
@@ -216,7 +234,8 @@
         </div>
       </div>
       <div v-else class="grid place-items-center min-h-60 text-[15px]">
-        <DataTableEmpty type="nomatch" />
+        <Spinner v-if="isLoading" class="size-5" />
+        <DataTableEmpty v-else :type="avatars.length ? 'nomatch' : 'nodata'" />
       </div>
     </div>
 
@@ -270,8 +289,9 @@ import ToggleGroup from "../../components/ui/toggle-group/ToggleGroup.vue";
 import ToggleGroupItem from "../../components/ui/toggle-group/ToggleGroupItem.vue";
 import Badge from "../../components/ui/badge/Badge.vue";
 import Button from "../../components/ui/button/Button.vue";
-import Input from "../../components/ui/input/Input.vue";
+import InputGroupSearch from "../../components/ui/input-group/InputGroupSearch.vue";
 import Slider from "../../components/ui/slider/Slider.vue";
+import Spinner from "../../components/ui/spinner/Spinner.vue";
 import TooltipWrapper from "../../components/ui/tooltip/TooltipWrapper.vue";
 import { avatarRequest } from "../../api/avatar";
 import { database } from "../../services/database";
@@ -295,7 +315,8 @@ const { currentUser } = storeToRefs(useUserStore());
 
 const pageSizes = computed(() => appearanceSettingsStore.tablePageSizes);
 
-const isLoading = ref(false);
+const refreshState = ref<"idle" | "loading" | "failed">("idle");
+const isLoading = computed(() => refreshState.value === "loading");
 const imageUploadInput = ref<HTMLInputElement | null>(null);
 const avatars = ref<MyAvatar[]>([]);
 const avatarTagsMap = ref(new Map<string | null, AvatarTag[]>());
@@ -458,16 +479,15 @@ async function finishAvatarRefresh(map: Map<string, MyAvatar>) {
     avatar.$tags = tagEntriesByAvatar.get(avatar.id) ?? [];
   }
   avatars.value = list;
-  isLoading.value = false;
 }
 
 async function refreshAvatars() {
   if (isLoading.value) {
     return;
   }
-  isLoading.value = true;
+  refreshState.value = "loading";
 
-  const map = new Map<string, MyAvatar>();
+  const batch = { avatars: new Map<string, MyAvatar>(), isComplete: false };
   const params: SearchAvatars["query"] = {
     n: 50,
     offset: 0,
@@ -477,20 +497,29 @@ async function refreshAvatars() {
     user: "me",
   };
 
-  await processBulk({
-    fn: (requestParams) => avatarRequest.getAvatars(requestParams),
-    N: -1,
-    params,
-    handle: (args) => {
-      for (const json of args.json) {
-        const avatar = applyAvatar(json);
-        map.set(avatar.id, avatar);
-      }
-    },
-    done: () => {
-      void finishAvatarRefresh(map).catch(logFailure("Failed to finish avatar refresh"));
-    },
-  });
+  try {
+    await processBulk({
+      fn: (requestParams) => avatarRequest.getAvatars(requestParams),
+      N: -1,
+      params,
+      handle: (args) => {
+        for (const json of args.json) {
+          const avatar = applyAvatar(json);
+          batch.avatars.set(avatar.id, avatar);
+        }
+      },
+      done: (isComplete) => {
+        batch.isComplete = isComplete;
+      },
+    });
+    if (batch.isComplete || (!avatars.value.length && batch.avatars.size)) {
+      await finishAvatarRefresh(batch.avatars);
+    }
+    refreshState.value = batch.isComplete ? "idle" : "failed";
+  } catch (error) {
+    refreshState.value = "failed";
+    logFailure("Failed to load avatars")(error);
+  }
 }
 
 onBeforeMount(async () => {
@@ -504,9 +533,7 @@ onBeforeMount(async () => {
   }
 });
 
-onMounted(() => {
-  void refreshAvatars().catch(logFailure("Failed to load avatars"));
-});
+onMounted(refreshAvatars);
 </script>
 
 <style scoped>

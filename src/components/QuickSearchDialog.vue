@@ -9,7 +9,7 @@ import DialogContent from "@/components/ui/dialog/DialogContent.vue";
 import DialogDescription from "@/components/ui/dialog/DialogDescription.vue";
 import DialogHeader from "@/components/ui/dialog/DialogHeader.vue";
 import DialogTitle from "@/components/ui/dialog/DialogTitle.vue";
-import { Globe, History, Image, Trash2, Users, X } from "lucide-vue-next";
+import { Globe, Image, Trash2, Users, X } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 
@@ -17,6 +17,7 @@ import { useQuickSearchStore } from "../stores/quick-search";
 import { useUserDisplay } from "../composables/use-user-display";
 
 import QuickSearchSync from "./QuickSearchSync.vue";
+import QuickSearchThumbnail from "./QuickSearchThumbnail.vue";
 
 const { userImage } = useUserDisplay();
 const quickSearchStore = useQuickSearchStore();
@@ -36,13 +37,6 @@ const {
 const { selectResult, removeFromHistory, clearHistory } = quickSearchStore;
 const { t } = useI18n();
 
-const typeIcons = new Map<string, typeof Users>([
-  ["friend", Users],
-  ["avatar", Image],
-  ["world", Globe],
-  ["group", Users],
-]);
-
 function handleSelect(item: Parameters<typeof selectResult>[0]) {
   selectResult(item);
 }
@@ -57,8 +51,8 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
       </DialogHeader>
       <Command highlight-on-hover>
         <QuickSearchSync />
-        <CommandInput :placeholder="t('side_panel.search_placeholder')" />
-        <CommandList class="max-h-[min(400px,50vh)] overflow-y-auto overflow-x-hidden">
+        <CommandInput :aria-label="t('side_panel.search_placeholder')" :placeholder="t('side_panel.search_placeholder')" />
+        <CommandList class="max-h-[min(400px,55vh)] overflow-y-auto overflow-x-hidden overscroll-contain">
           <template v-if="!query || query.length < 2">
             <CommandGroup v-if="historyResults.length > 0" :heading="t('side_panel.search_recent')">
               <CommandItem
@@ -68,23 +62,17 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
                 class="gap-3"
                 @select="handleSelect(item)"
               >
-                <img
-                  v-if="('ref' in item && item.ref) || item.imageUrl"
-                  :src="'ref' in item && item.ref ? userImage(item.ref) : item.imageUrl"
-                  :class="item.type === 'friend' ? 'rounded-full' : 'rounded'"
-                  class="size-6 object-cover"
-                  loading="lazy"
-                />
-                <component :is="typeIcons.get(item.type) || History" v-else class="size-4" />
-                <span
-                  class="flex-1 truncate [color:var(--user-colour,inherit)]"
-                  :style="{ '--user-colour': 'ref' in item ? item.ref?.$userColour : undefined }"
-                >
+                <QuickSearchThumbnail :type="item.type" :src="'ref' in item && item.ref ? userImage(item.ref) : item.imageUrl" />
+                <span class="flex-1 truncate x-user-colour" :style="{ '--user-colour': 'ref' in item ? item.ref?.$userColour : undefined }">
                   {{ item.name }}
                 </span>
                 <button
                   type="button"
-                  class="cursor-pointer rounded-sm p-0.5 text-muted-foreground opacity-60 hover:opacity-100"
+                  class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  :aria-label="`${t('common.actions.remove')} ${item.name}`"
+                  :title="t('common.actions.remove')"
+                  @keydown.enter.stop
+                  @keydown.space.stop
                   @pointerdown.stop
                   @click.stop="removeFromHistory(item.id)"
                 >
@@ -97,25 +85,25 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
               </CommandItem>
             </CommandGroup>
             <CommandGroup :heading="t('side_panel.search_categories')">
-              <CommandItem :value="'hint-friends'" disabled class="gap-3 opacity-70">
+              <CommandItem :value="'hint-friends'" disabled class="gap-3 data-[disabled]:opacity-100">
                 <Users class="size-4" />
                 <span class="flex-1">{{ t("side_panel.search_friends") }}</span>
-                <span class="text-xs text-muted-foreground">{{ t("side_panel.search_scope_all") }}</span>
+                <span class="text-xs text-right text-muted-foreground">{{ t("side_panel.search_scope_all") }}</span>
               </CommandItem>
-              <CommandItem :value="'hint-avatars'" disabled class="gap-3 opacity-70">
+              <CommandItem :value="'hint-avatars'" disabled class="gap-3 data-[disabled]:opacity-100">
                 <Image class="size-4" />
                 <span class="flex-1">{{ t("side_panel.search_avatars") }}</span>
-                <span class="text-xs text-muted-foreground">{{ t("side_panel.search_scope_avatars") }}</span>
+                <span class="text-xs text-right text-muted-foreground">{{ t("side_panel.search_scope_avatars") }}</span>
               </CommandItem>
-              <CommandItem :value="'hint-worlds'" disabled class="gap-3 opacity-70">
+              <CommandItem :value="'hint-worlds'" disabled class="gap-3 data-[disabled]:opacity-100">
                 <Globe class="size-4" />
                 <span class="flex-1">{{ t("side_panel.search_worlds") }}</span>
-                <span class="text-xs text-muted-foreground">{{ t("side_panel.search_scope_worlds") }}</span>
+                <span class="text-xs text-right text-muted-foreground">{{ t("side_panel.search_scope_worlds") }}</span>
               </CommandItem>
-              <CommandItem :value="'hint-groups'" disabled class="gap-3 opacity-70">
+              <CommandItem :value="'hint-groups'" disabled class="gap-3 data-[disabled]:opacity-100">
                 <Users class="size-4" />
                 <span class="flex-1">{{ t("side_panel.search_groups") }}</span>
-                <span class="text-xs text-muted-foreground">{{ t("side_panel.search_scope_joined") }}</span>
+                <span class="text-xs text-right text-muted-foreground">{{ t("side_panel.search_scope_joined") }}</span>
               </CommandItem>
             </CommandGroup>
           </template>
@@ -133,22 +121,24 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
                 class="gap-3"
                 @select="handleSelect(item)"
               >
-                <img v-if="item.ref" :src="userImage(item.ref)" class="size-6 rounded-full object-cover" loading="lazy" />
-                <Users v-else class="size-4" />
+                <QuickSearchThumbnail :type="item.type" :src="item.ref ? userImage(item.ref) : item.imageUrl" />
                 <div class="flex flex-col min-w-0">
-                  <span class="truncate [color:var(--user-colour,inherit)]" :style="{ '--user-colour': item.ref?.$userColour }">
+                  <span class="truncate x-user-colour" :style="{ '--user-colour': item.ref?.$userColour }">
                     {{ item.name }}
                   </span>
-                  <span v-if="item.matchedField !== 'name' && item.memo" class="truncate text-xs text-muted-foreground"> Memo: {{ item.memo }} </span>
-                  <span v-if="item.matchedField !== 'name' && item.note" class="truncate text-xs text-muted-foreground"> Note: {{ item.note }} </span>
+                  <span v-if="item.matchedField !== 'name' && item.memo" class="truncate text-xs text-muted-foreground">
+                    {{ t("dialog.user.info.memo") }}: {{ item.memo }}
+                  </span>
+                  <span v-if="item.matchedField !== 'name' && item.note" class="truncate text-xs text-muted-foreground">
+                    {{ t("dialog.user.info.note") }}: {{ item.note }}
+                  </span>
                 </div>
               </CommandItem>
             </CommandGroup>
 
             <CommandGroup v-if="ownAvatarResults.length > 0" :heading="t('side_panel.search_own_avatars')">
               <CommandItem v-for="item in ownAvatarResults" :key="item.id" :value="item.name + ' own ' + item.id" class="gap-3" @select="handleSelect(item)">
-                <img v-if="item.imageUrl" :src="item.imageUrl" class="size-6 rounded object-cover" loading="lazy" />
-                <Image v-else class="size-4" />
+                <QuickSearchThumbnail :type="item.type" :src="item.imageUrl" />
                 <span class="truncate">{{ item.name }}</span>
               </CommandItem>
             </CommandGroup>
@@ -161,16 +151,14 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
                 class="gap-3"
                 @select="handleSelect(item)"
               >
-                <img v-if="item.imageUrl" :src="item.imageUrl" class="size-6 rounded object-cover" loading="lazy" />
-                <Image v-else class="size-4" />
+                <QuickSearchThumbnail :type="item.type" :src="item.imageUrl" />
                 <span class="truncate">{{ item.name }}</span>
               </CommandItem>
             </CommandGroup>
 
             <CommandGroup v-if="ownWorldResults.length > 0" :heading="t('side_panel.search_own_worlds')">
               <CommandItem v-for="item in ownWorldResults" :key="item.id" :value="item.name + ' own ' + item.id" class="gap-3" @select="handleSelect(item)">
-                <img v-if="item.imageUrl" :src="item.imageUrl" class="size-6 rounded object-cover" loading="lazy" />
-                <Globe v-else class="size-4" />
+                <QuickSearchThumbnail :type="item.type" :src="item.imageUrl" />
                 <span class="truncate">{{ item.name }}</span>
               </CommandItem>
             </CommandGroup>
@@ -183,16 +171,14 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
                 class="gap-3"
                 @select="handleSelect(item)"
               >
-                <img v-if="item.imageUrl" :src="item.imageUrl" class="size-6 rounded object-cover" loading="lazy" />
-                <Globe v-else class="size-4" />
+                <QuickSearchThumbnail :type="item.type" :src="item.imageUrl" />
                 <span class="truncate">{{ item.name }}</span>
               </CommandItem>
             </CommandGroup>
 
             <CommandGroup v-if="ownGroupResults.length > 0" :heading="t('side_panel.search_own_groups')">
               <CommandItem v-for="item in ownGroupResults" :key="item.id" :value="item.name + ' own ' + item.id" class="gap-3" @select="handleSelect(item)">
-                <img v-if="item.imageUrl" :src="item.imageUrl" class="size-6 rounded object-cover" loading="lazy" />
-                <Users v-else class="size-4" />
+                <QuickSearchThumbnail :type="item.type" :src="item.imageUrl" />
                 <span class="truncate">{{ item.name }}</span>
               </CommandItem>
             </CommandGroup>
@@ -205,8 +191,7 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
                 class="gap-3"
                 @select="handleSelect(item)"
               >
-                <img v-if="item.imageUrl" :src="item.imageUrl" class="size-6 rounded object-cover" loading="lazy" />
-                <Users v-else class="size-4" />
+                <QuickSearchThumbnail :type="item.type" :src="item.imageUrl" />
                 <span class="truncate">{{ item.name }}</span>
               </CommandItem>
             </CommandGroup>

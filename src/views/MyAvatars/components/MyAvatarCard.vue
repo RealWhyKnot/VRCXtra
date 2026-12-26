@@ -3,7 +3,13 @@
     <HoverCardTrigger as="div">
       <ContextMenu @update:open="handleContextMenuOpen">
         <ContextMenuTrigger as="div">
-          <div class="avatar-card-wrapper rounded-lg" @click="$emit('click')">
+          <button
+            type="button"
+            class="avatar-card-wrapper w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
+            :aria-label="avatar.name"
+            :aria-pressed="isActive"
+            @click="$emit('click')"
+          >
             <Card
               class="avatar-card x-hover-card flex flex-col gap-0 p-0 cursor-pointer overflow-hidden rounded-lg relative hover:bg-accent hover:shadow-sm"
               :class="isActive ? 'x-highlight-ring' : 'border border-border/50'"
@@ -34,8 +40,8 @@
                 :style="{ '--card-padding': `${Math.round(6 * cardScale)}px ${Math.round(8 * cardScale)}px` }"
               >
                 <span
-                  class="block leading-snug overflow-hidden line-clamp-2 min-h-[2.75em] [font-size:var(--card-name-size)]"
-                  :style="{ '--card-name-size': `${Math.max(9, Math.round(18 * cardScale))}px` }"
+                  class="font-medium leading-snug wrap-anywhere overflow-hidden line-clamp-2 min-h-[2.75em] [font-size:var(--card-name-size)]"
+                  :style="{ '--card-name-size': `${Math.max(12, Math.round(18 * cardScale))}px` }"
                 >
                   {{ avatar.name }}
                 </span>
@@ -50,7 +56,7 @@
                     variant="outline"
                     class="shrink-0 px-1 py-0 rounded-sm leading-tight text-(length:--tag-size) border-(--tag-border) text-(--tag-text)"
                     :style="{
-                      '--tag-size': `${Math.max(8, Math.round(14 * cardScale))}px`,
+                      '--tag-size': `${Math.max(10, Math.round(14 * cardScale))}px`,
                       '--tag-border': getAvatarTagColor(tagEntry.tag).bg,
                       '--tag-text': getAvatarTagColor(tagEntry.tag).text,
                     }"
@@ -60,7 +66,7 @@
                 </div>
               </div>
             </Card>
-          </div>
+          </button>
         </ContextMenuTrigger>
         <ContextMenuContent>
           <ContextMenuItem @click="emit('context-action', 'details', avatar)">
