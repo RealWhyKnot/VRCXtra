@@ -1,5 +1,6 @@
 import { computed, ref, shallowRef, type Ref } from "vue";
 
+import { useCalendarBounds } from "../../shared/filters/dates";
 import { buildGameLogSessions } from "../../views/GameLog/sessions/build-game-log-sessions";
 import { gameLogDatabase } from "./game-log-database";
 import { createLatestRequestGuard } from "../../shared/utils/async-sequence";
@@ -58,14 +59,15 @@ export function createSessionsState({
   const sessionsSegments = shallowRef<SessionSegment[]>([]);
   const sessionsCursor = ref<number | null>(null);
   const sessionsLoading = ref(false);
+  const sessionsFailure = ref<"lookup" | "more" | null>(null);
   const sessionsHasMore = ref(true);
   const sessionsVipFilter = ref(false);
   const sessionsEventFilters = ref<string[]>([]);
   const sessionsSearch = ref("");
   const sessionsCreator = sharedCreator ?? ref("");
   const sessionsParticipant = sharedParticipant ?? ref("");
-  const sessionsDateFrom = ref("");
-  const sessionsDateTo = ref("");
+  const dates = useCalendarBounds();
+  const { from: sessionsDateFrom, to: sessionsDateTo, preset: sessionsDatePreset } = dates;
   const sessionsRawLocations = shallowRef<SessionLocation[]>([]);
   const sessionsRawEvents = shallowRef<GameLogEntry[]>([]);
   let isSessionsReloadPending = false;
@@ -175,14 +177,17 @@ export function createSessionsState({
 
   async function setSessionsDateRange(from: string | null | undefined, to: string | null | undefined) {
     const [normalizedFrom, normalizedTo] = clampSessionsDateRange(from, to);
-    sessionsDateFrom.value = normalizedFrom;
-    sessionsDateTo.value = normalizedTo;
+    dates.setRange(normalizedFrom, normalizedTo);
+    await loadSessionsSegments();
+  }
+
+  async function setSessionsDatePreset(value: string) {
+    dates.setPreset(value);
     await loadSessionsSegments();
   }
 
   async function clearSessionsDateRange() {
-    sessionsDateFrom.value = "";
-    sessionsDateTo.value = "";
+    dates.setRange("", "");
     await loadSessionsSegments();
   }
 
@@ -241,6 +246,7 @@ export function createSessionsState({
   function beginSessionsLoad() {
     const request = sessionsGuard.next();
     sessionsLoading.value = true;
+    sessionsFailure.value = null;
     return { request, isCurrent: () => sessionsGuard.isCurrent(request) };
   }
 
@@ -357,6 +363,10 @@ export function createSessionsState({
 
       sessionsCursor.value = lastItem(locations).id;
       sessionsHasMore.value = hasExtraTail;
+    } catch (error) {
+      if (!isCurrent() || isSessionsReloadPending) return;
+      sessionsFailure.value = "lookup";
+      throw error;
     } finally {
       await finishSessionsLoad(request);
     }
@@ -418,6 +428,10 @@ export function createSessionsState({
       sessionsCursor.value = lastLocation.id;
       sessionsHasMore.value =
         hasExtraTail && (!sessionsDateRangeActive.value || toSessionsEpoch(lastLocation.created_at) >= toSessionsEpoch(sessionsDateFrom.value));
+    } catch (error) {
+      if (!isCurrent() || isSessionsReloadPending) return;
+      sessionsFailure.value = "more";
+      throw error;
     } finally {
       await finishSessionsLoad(request);
     }
@@ -512,6 +526,7 @@ export function createSessionsState({
 
   function resetSessionsData() {
     sessionsGuard.invalidate();
+    sessionsFailure.value = null;
     isSessionsReloadPending = false;
     sessionsLoading.value = false;
     if (rebuildSessionsTimer) {
@@ -529,6 +544,7 @@ export function createSessionsState({
     sessionsViewMode,
     sessionsSegments,
     sessionsLoading,
+    sessionsFailure,
     sessionsHasMore,
     sessionsVipFilter,
     sessionsEventFilters,
@@ -537,6 +553,7 @@ export function createSessionsState({
     sessionsParticipant,
     sessionsDateFrom,
     sessionsDateTo,
+    sessionsDatePreset,
     sessionsDateRangeActive,
     sessionsEntityFiltersActive,
     sessionsEventFilterSelection,
@@ -551,6 +568,7 @@ export function createSessionsState({
     setSessionsParticipant,
     clearSessionsEntityFilters,
     setSessionsDateRange,
+    setSessionsDatePreset,
     clearSessionsDateRange,
     appendSessionsEntry,
     rebuildSessionsDebounced,

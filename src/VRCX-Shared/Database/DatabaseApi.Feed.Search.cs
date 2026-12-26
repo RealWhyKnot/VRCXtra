@@ -23,6 +23,11 @@ sealed partial class DatabaseApi
 
     public string SearchFeed(string search, string[] filters, string[] vipList, long limit, string dateFrom, string dateTo)
     {
+        if (search.StartsWith("wrld_", StringComparison.Ordinal) || search.StartsWith("grp_", StringComparison.Ordinal))
+        {
+            return GetFeedByInstanceIdCore(search, filters, vipList, limit, dateFrom, dateTo);
+        }
+
         var parameters = new List<(string Name, object? Value)>
         {
             ("@searchLike", $"%{search}%"),
@@ -104,7 +109,10 @@ sealed partial class DatabaseApi
         return QueryFeed(selects, parameters);
     }
 
-    public string GetFeedByInstanceId(string instanceId, string[] filters, string[] vipList, long limit)
+    public string GetFeedByInstanceId(string instanceId, string[] filters, string[] vipList, long limit) =>
+        GetFeedByInstanceIdCore(instanceId, filters, vipList, limit, string.Empty, string.Empty);
+
+    private string GetFeedByInstanceIdCore(string instanceId, string[] filters, string[] vipList, long limit, string dateFrom, string dateTo)
     {
         var parameters = new List<(string Name, object? Value)>
         {
@@ -113,17 +121,18 @@ sealed partial class DatabaseApi
             ("@perTable", limit),
         };
         string vipQuery = VipQuery(vipList, parameters);
+        string dateQuery = DateQuery(dateFrom, dateTo, parameters);
         bool isOnline = IsFeedFilterEnabled(filters, "Online");
         bool isOffline = IsFeedFilterEnabled(filters, "Offline");
         var selects = new List<string>();
         if (IsFeedFilterEnabled(filters, "GPS"))
         {
-            selects.Add(FeedSelect(FeedGpsColumns, UserTable("feed_gps"), $"location LIKE @instanceLike {vipQuery}", "created_at DESC, id DESC"));
+            selects.Add(FeedSelect(FeedGpsColumns, UserTable("feed_gps"), $"location LIKE @instanceLike {dateQuery} {vipQuery}", "created_at DESC, id DESC"));
         }
 
         if (isOnline || isOffline)
         {
-            selects.Add(FeedSelect(FeedOnlineOfflineColumns, UserTable("feed_online_offline"), $"location LIKE @instanceLike {OnlineOfflineClause(isOnline, isOffline)} {vipQuery}", "created_at DESC, id DESC"));
+            selects.Add(FeedSelect(FeedOnlineOfflineColumns, UserTable("feed_online_offline"), $"location LIKE @instanceLike {OnlineOfflineClause(isOnline, isOffline)} {dateQuery} {vipQuery}", "created_at DESC, id DESC"));
         }
 
         return QueryFeed(selects, parameters);

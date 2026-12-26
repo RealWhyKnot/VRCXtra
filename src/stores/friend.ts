@@ -512,6 +512,8 @@ export const useFriendStore = defineStore("Friend", () => {
     friendLogFiltersReady: friendLogTypeFilter.ready,
     setFriendLogTypeFilter: friendLogTypeFilter.set,
     friendLogHistoryTotal: friendHistory.total,
+    friendLogFilters: friendHistory.filters,
+    friendLogRange: friendHistory.range,
     setIsRefreshFriendsLoading,
   };
 });

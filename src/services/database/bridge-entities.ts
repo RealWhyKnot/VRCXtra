@@ -96,6 +96,19 @@ type EntitiesBridge = {
     hideUnfriends: boolean,
     ascending: boolean
   ): Promise<string>;
+  GetFilteredFriendLogHistoryPageInRange(
+    limit: number,
+    beforeId: number | null,
+    beforeDate: string | null,
+    offset: number,
+    types: string[],
+    search: string,
+    hideUnfriends: boolean,
+    ascending: boolean,
+    dateFrom: string,
+    dateTo: string
+  ): Promise<string>;
+  GetFilteredFriendLogHistoryCountInRange(types: string[], search: string, hideUnfriends: boolean, dateFrom: string, dateTo: string): Promise<string>;
   GetFilteredFriendLogHistoryCount(types: string[], search: string, hideUnfriends: boolean): Promise<string>;
   AddFriendLogHistory(
     createdAt: string,

@@ -300,7 +300,7 @@ async function searchFeedDatabase(
   dateFrom = "",
   dateTo = ""
 ): Promise<FeedRow[]> {
-  if (search.startsWith("wrld_") || search.startsWith("grp_")) {
+  if (!dateFrom && !dateTo && (search.startsWith("wrld_") || search.startsWith("grp_"))) {
     return getFeedByInstanceId(search, filters, vipList);
   }
   const rows = await sqliteService.rows(DatabaseApi.SearchFeed(search, filters, vipList, maxEntries, dateFrom, dateTo));

@@ -13,6 +13,8 @@
         class="w-full max-w-full min-w-0 overflow-hidden"
         :table="table"
         :loading="gameLogTable.loading"
+        :filtered="!!gameLogTable.search.trim() || !!gameLogTable.creator || !!gameLogTable.participant || hasSelection(filters)"
+        :retry="gameLogTable.failed ? lookupGameLog : undefined"
         auto-height
         :page-sizes="pageSizes"
         :total-items="totalItems"
@@ -25,54 +27,26 @@
               <FavoritesOnlyToggle :is-active="gameLogTable.vip" @update="setFavoritesOnly" />
             </template>
             <template #filters>
-              <Select multiple :model-value="Array.isArray(gameLogTable.filter) ? gameLogTable.filter : []" @update:model-value="handleGameLogFilterChange">
-                <SelectTrigger size="sm" class="min-w-24 max-w-full flex-1" :aria-label="t('view.game_log.filter_placeholder')">
-                  <SelectValue :placeholder="t('view.game_log.filter_placeholder')" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem v-for="type in gameLogFilterTypes" :key="type" :value="type">
-                      {{ t("view.game_log.filters." + type) }}
-                    </SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              <InputGroupField
-                :model-value="entityCreatorDisplay"
-                :maxlength="100"
-                :placeholder="t('view.game_log.creator_placeholder')"
-                size="sm"
-                class="min-w-28 flex-1"
-                clearable
-                data-testid="gamelog-filter-creator"
-                @update:model-value="handleCreatorInput"
-                @keyup.enter="entityDebounce.commitNow"
+              <GameLogFilters
+                v-model="filters"
+                :groups="filterGroups"
+                :count="gameLogTable.failed ? undefined : totalItems"
+                :busy="gameLogTable.loading"
+                @input="input.schedule"
+                @commit="input.commitNow"
               />
-              <InputGroupField
-                :model-value="entityParticipantDisplay"
-                :maxlength="100"
-                :placeholder="t('view.game_log.participant_placeholder')"
-                size="sm"
-                class="min-w-28 flex-1"
-                clearable
-                data-testid="gamelog-filter-participant"
-                @update:model-value="handleParticipantInput"
-                @keyup.enter="entityDebounce.commitNow"
-              />
-              <Button v-if="hasEntityFilters" variant="ghost" size="sm" data-testid="gamelog-filter-clear" @click="clearEntityFilters">
-                <X class="size-4" />
-                {{ t("view.game_log.clear_filters") }}
-              </Button>
             </template>
             <template #search>
               <InputGroupField
-                v-model="gameLogTable.search"
+                :model-value="gameLogTable.search"
+                :aria-label="t('view.game_log.search_placeholder')"
                 size="sm"
                 class="min-w-32 flex-[1.25]"
                 :placeholder="t('view.game_log.search_placeholder')"
                 clearable
+                @update:model-value="searchGameLog"
                 @keyup.enter="lookupGameLog"
-                @change="lookupGameLog"
+                @change="input.flush"
               />
             </template>
           </LogTableToolbar>
@@ -84,15 +58,11 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import Button from "@/components/ui/button/Button.vue";
+import GameLogFilters from "./components/GameLogFilters.vue";
 import InputGroupField from "@/components/ui/input-group/InputGroupField.vue";
-import Select from "@/components/ui/select/Select.vue";
-import SelectContent from "@/components/ui/select/SelectContent.vue";
-import SelectGroup from "@/components/ui/select/SelectGroup.vue";
-import SelectItem from "@/components/ui/select/SelectItem.vue";
-import SelectTrigger from "@/components/ui/select/SelectTrigger.vue";
-import SelectValue from "@/components/ui/select/SelectValue.vue";
-import { X } from "lucide-vue-next";
+import { dateGroup } from "@/shared/filters/dates";
+import { typeGroup, favoritesGroup } from "@/shared/filters/activity";
+import { hasSelection, type FilterValues } from "@/shared/filters/selection";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 
@@ -107,14 +77,14 @@ import { createColumns } from "./columns.tsx";
 import { database } from "../../services/database";
 import { usePagedDataTable } from "../../composables/use-paged-data-table";
 import { createTableRowIds } from "../../shared/utils/row-keys";
-import { useEntityFilterInputs } from "./composables/use-entity-filter-inputs";
+import { useFilterInput } from "@/composables/use-filter-input";
 import GameLogSessions from "./components/GameLogSessions.vue";
 import GameLogViewToggle from "./components/GameLogViewToggle.vue";
 import type { SessionsViewMode } from "../../stores/gameLog/types";
 
 const gameLogStore = useGameLogStore();
 const { gameLogTableLookup, setSessionsViewMode } = gameLogStore;
-const { gameLogTable, gameLogTableData, sessionsViewMode, entityCreatorDisplay, entityParticipantDisplay } = storeToRefs(gameLogStore);
+const { gameLogTable, gameLogTableData, sessionsViewMode } = storeToRefs(gameLogStore);
 const modalStore = useModalStore();
 
 function readNonEmptyText(value: unknown): string | undefined {
@@ -168,30 +138,34 @@ const columns = createColumns({
   onDeletePrompt: deleteGameLogEntryPrompt,
 });
 
-const gameLogFilterTypes = ["Location", "OnPlayerJoined", "OnPlayerLeft", "VideoPlay", "Event", "External", "StringLoad", "ImageLoad"] as const;
+const gameLogFilterTypes = ["Location", "OnPlayerJoined", "OnPlayerLeft", "PortalSpawn", "VideoPlay", "Event", "External", "StringLoad", "ImageLoad"] as const;
+
+const filterGroups = computed(() => [dateGroup(t), typeGroup(t, gameLogFilterTypes, "view.game_log.filters"), favoritesGroup(t)]);
+const filters = computed<FilterValues>({
+  get: () => ({
+    ...gameLogTable.value.extra,
+    type: gameLogTable.value.filter,
+    ...(gameLogTable.value.vip ? { favorites: ["only"] } : {}),
+  }),
+  set: ({ type, favorites, ...extra }) => {
+    gameLogTable.value.filter = type ?? [];
+    gameLogTable.value.vip = !!favorites?.length;
+    gameLogTable.value.extra = extra;
+    lookupGameLog();
+  },
+});
+
+const input = useFilterInput(lookupGameLog);
+
+function searchGameLog(value: unknown) {
+  gameLogTable.value.search = typeof value === "string" ? value : "";
+  input.schedule(gameLogTable.value.search);
+}
 
 function lookupGameLog() {
+  input.cancel();
+  pagination.value.pageIndex = 0;
   void gameLogTableLookup().catch(logFailure("Failed to look up game log table:"));
-}
-
-const hasEntityFilters = computed(() => Boolean(gameLogTable.value.creator.trim() || gameLogTable.value.participant.trim()));
-const entityDebounce = useEntityFilterInputs(lookupGameLog);
-
-function handleCreatorInput(value: unknown) {
-  const text = typeof value === "string" ? value : "";
-  gameLogStore.setEntityFilterInput("creator", text);
-  entityDebounce.schedule(text);
-}
-
-function handleParticipantInput(value: unknown) {
-  const text = typeof value === "string" ? value : "";
-  gameLogStore.setEntityFilterInput("participant", text);
-  entityDebounce.schedule(text);
-}
-
-function clearEntityFilters() {
-  entityDebounce.cancel();
-  void gameLogStore.clearGameLogTableEntityFilters().catch(logFailure("Failed to clear game log entity filters:"));
 }
 
 function setFavoritesOnly(isActive: boolean) {
@@ -199,14 +173,9 @@ function setFavoritesOnly(isActive: boolean) {
   lookupGameLog();
 }
 
-function handleGameLogFilterChange(value: unknown) {
-  gameLogTable.value.filter = Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-  lookupGameLog();
-}
-
 const getGameLogRowId = createTableRowIds();
 
-const { table, pageSizes, totalItems, handlePageSizeChange } = usePagedDataTable(
+const { table, pagination, pageSizes, totalItems, handlePageSizeChange } = usePagedDataTable(
   {
     persistKey: "gameLog",
     get data() {

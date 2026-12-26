@@ -3,13 +3,20 @@
     <DataTableLayout
       :table="table"
       :loading="feedTable.loading"
+      :filtered="!!feedTable.search.trim() || hasSelection(filters)"
+      :retry="feedTable.failed ? lookupFeed : undefined"
       auto-height
       :page-sizes="pageSizes"
       :total-items="totalItems"
       :on-page-size-change="handlePageSizeChange"
     >
       <template #toolbar>
-        <LogTableToolbar v-model:search="feedTable.search" :search-placeholder="t('view.feed.search_placeholder')" @commit-search="lookupFeed">
+        <LogTableToolbar
+          :search="feedTable.search"
+          :search-placeholder="t('view.feed.search_placeholder')"
+          @update:search="searchFeed"
+          @commit-search="input.flush"
+        >
           <template #leading>
             <Popover :open="popoverOpen" @update:open="setCalendarOpen">
               <PopoverTrigger as-child>
@@ -18,7 +25,13 @@
                 </Button>
               </PopoverTrigger>
               <PopoverContent class="w-auto" side="bottom" align="start">
-                <RangeCalendar v-model="dateRange" :locale="locale" :max-value="todayDate" :number-of-months="2" :week-starts-on="weekStartsOn" />
+                <RangeCalendar
+                  v-model="dateRange"
+                  :locale="locale"
+                  :max-value="todayDate"
+                  :number-of-months="isNarrow ? 1 : 2"
+                  :week-starts-on="weekStartsOn"
+                />
                 <div class="flex justify-end gap-2 mt-3">
                   <Button variant="outline" size="sm" @click="clearDateFilter">
                     {{ t("common.actions.clear") }}
@@ -32,6 +45,7 @@
             <FavoritesOnlyToggle :is-active="feedTable.vip" @update="setFavoritesOnly" />
           </template>
           <template #filters>
+            <ListFilters v-model="filters" :groups="filterGroups" :count="feedTable.failed ? undefined : totalItems" :busy="feedTable.loading" />
             <ToggleGroup
               type="multiple"
               size="sm"
@@ -57,6 +71,12 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef } from "vue";
+import { useMediaQuery } from "@vueuse/core";
+import ListFilters from "@/components/filters/ListFilters.vue";
+import { useFilterInput } from "@/composables/use-filter-input";
+import { dateGroup, rangeLabel } from "@/shared/filters/dates";
+import { favoritesGroup, typeGroup } from "@/shared/filters/activity";
+import { hasSelection, type FilterGroup, type FilterValues } from "@/shared/filters/selection";
 import { CalendarRange } from "lucide-vue-next";
 import { fromDate, getLocalTimeZone, today } from "@internationalized/date";
 import type { DateRange } from "reka-ui";
@@ -84,8 +104,9 @@ import { createTableRowIds } from "../../shared/utils/row-keys";
 
 defineOptions({ name: "FeedView" });
 
-const { feedTable, feedTableData } = storeToRefs(useFeedStore());
-const { feedTableLookup } = useFeedStore();
+const feedStore = useFeedStore();
+const { feedTable, feedTableData } = storeToRefs(feedStore);
+const isNarrow = useMediaQuery("(max-width: 720px)");
 const appearanceSettingsStore = useAppearanceSettingsStore();
 const { weekStartsOn } = storeToRefs(appearanceSettingsStore);
 
@@ -100,14 +121,38 @@ const hasDateFilter = computed(() => !!(feedTable.value.dateFrom || feedTable.va
 const dateLabel = computed(() => {
   const { dateFrom, dateTo } = feedTable.value;
   if (!dateFrom && !dateTo) return t("view.game_log.sessions.date_range");
-  const formatter = new Intl.DateTimeFormat(locale.value);
-  if (dateFrom && dateTo) return formatter.formatRange(new Date(dateFrom), new Date(dateTo));
-  return formatter.format(new Date(dateFrom || dateTo));
+  return rangeLabel(locale.value, dateFrom, dateTo);
+});
+
+const filterGroups = computed<FilterGroup[]>(() => [
+  dateGroup(t),
+  { key: "person", label: t("side_panel.friends"), options: feedStore.people },
+  { key: "custom", label: t("table.feed.date"), summaryOnly: true, options: [{ value: "range", label: dateLabel.value }] },
+  favoritesGroup(t),
+  { ...typeGroup(t, feedFilterTypes, "view.feed.filters"), summaryOnly: true },
+]);
+const filters = computed<FilterValues>({
+  get: () => ({
+    ...feedTable.value.extra,
+    ...(hasDateFilter.value ? { custom: ["range"] } : {}),
+    ...(feedTable.value.vip ? { favorites: ["only"] } : {}),
+    ...(feedTable.value.filter.length ? { type: feedTable.value.filter } : {}),
+  }),
+  set: ({ custom, favorites, type, ...extra }) => {
+    if (!custom?.length || extra["date"]?.length) {
+      feedTable.value.dateFrom = "";
+      feedTable.value.dateTo = "";
+    }
+    feedTable.value.vip = !!favorites?.length;
+    feedTable.value.filter = type ?? [];
+    feedTable.value.extra = extra;
+    lookupFeed();
+  },
 });
 
 function setCalendarOpen(isOpen: boolean) {
   if (isOpen) {
-    const { dateFrom, dateTo } = feedTable.value;
+    const { dateFrom, dateTo } = feedStore.activeDates;
     todayDate.value = today(timeZone);
     dateRange.value =
       dateFrom || dateTo
@@ -121,6 +166,7 @@ function setCalendarOpen(isOpen: boolean) {
 }
 
 function applyDateFilter() {
+  delete feedTable.value.extra["date"];
   if (dateRange.value?.start) {
     const s = dateRange.value.start;
     feedTable.value.dateFrom = dayjs(`${s.year}-${s.month}-${s.day}`).startOf("day").toISOString();
@@ -138,6 +184,7 @@ function applyDateFilter() {
 }
 
 function clearDateFilter() {
+  delete feedTable.value.extra["date"];
   dateRange.value = null;
   feedTable.value.dateFrom = "";
   feedTable.value.dateTo = "";
@@ -145,8 +192,17 @@ function clearDateFilter() {
   lookupFeed();
 }
 
+const input = useFilterInput(lookupFeed);
+
+function searchFeed(query: string) {
+  feedTable.value.search = query;
+  input.schedule(query);
+}
+
 function lookupFeed() {
-  void feedTableLookup().catch(logFailure("Failed to look up feed table:"));
+  input.cancel();
+  pagination.value.pageIndex = 0;
+  void feedStore.feedTableLookup().catch(logFailure("Failed to look up feed table:"));
 }
 
 function setFavoritesOnly(isActive: boolean) {
@@ -156,7 +212,7 @@ function setFavoritesOnly(isActive: boolean) {
 
 const getFeedRowId = createTableRowIds();
 
-const { table, pageSizes, totalItems, handlePageSizeChange } = usePagedDataTable(
+const { table, pagination, pageSizes, totalItems, handlePageSizeChange } = usePagedDataTable(
   {
     get data() {
       return feedTableData.value;

@@ -1,7 +1,8 @@
-import { reactive, ref, shallowRef, watch } from "vue";
+import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { defineStore } from "pinia";
 import { useRouter } from "vue-router";
 
+import { useDateWindow, withinWindow } from "../../shared/filters/dates";
 import { compareGameLogRows, gameLogSearchFilter } from "../../shared/utils/game-log";
 import { findUserByDisplayName } from "../../shared/utils/user";
 import { formatSeconds } from "../../shared/utils/base/format";
@@ -60,6 +61,8 @@ function logGameLogError(error: unknown) {
   console.error("Game log update failed:", error);
 }
 
+const favoriteEventTypes = ["OnPlayerJoined", "OnPlayerLeft", "VideoPlay", "PortalSpawn", "External"];
+
 function parseSavedFilters(raw: string): string[] {
   const parsed: unknown = JSON.parse(raw);
   return toSessionFilterList(parsed);
@@ -92,7 +95,9 @@ export const useGameLogStore = defineStore("GameLog", () => {
 
   const gameLogTableData = shallowRef<GameLogEntry[]>([]);
   const gameLogTableState: GameLogTableState = reactive({
+    extra: {},
     loading: false,
+    failed: false,
     search: "",
     creator: sharedCreator,
     participant: sharedParticipant,
@@ -102,6 +107,8 @@ export const useGameLogStore = defineStore("GameLog", () => {
     vip: false,
   });
   const gameLogTable = ref<GameLogTableState>(gameLogTableState);
+  const range = useDateWindow(computed(() => gameLogTable.value.extra));
+  let incoming: GameLogEntry[] | undefined;
 
   const { sessionsRawEvents, appendSessionsEntry, rebuildSessionsDebounced, resetSessionsData, ...sessionsPublic } = createSessionsState({
     vrcxStore,
@@ -129,7 +136,9 @@ export const useGameLogStore = defineStore("GameLog", () => {
 
   function clearTableData() {
     tableLookupGuard.invalidate();
+    incoming = undefined;
     gameLogTable.value.loading = false;
+    gameLogTable.value.failed = false;
     gameLogTableData.value = [];
   }
 
@@ -137,6 +146,7 @@ export const useGameLogStore = defineStore("GameLog", () => {
     () => watchState.isLoggedIn,
     () => {
       clearTableData();
+      gameLogTable.value.extra = {};
       resetSessionsData();
     },
     { flush: "sync" }
@@ -391,6 +401,12 @@ export const useGameLogStore = defineStore("GameLog", () => {
     return friendStore.localFavoriteFriends.has(row.userId);
   }
 
+  watch([range, () => gameLogTable.value.extra["date"]?.[0]], ([next, period], [prev, previous]) => {
+    if (next && prev && period === previous && sessionsViewMode.value === "table" && router.currentRoute.value.name === "game-log") {
+      gameLogTableLookup().catch(logGameLogError);
+    }
+  });
+
   function persistTableFilters() {
     configRepository.setString("VRCX_gameLogTableFilters", JSON.stringify(gameLogTable.value.filter)).catch(logGameLogError);
     configRepository.setBool("VRCX_gameLogTableVIPFilter", gameLogTable.value.vip).catch(logGameLogError);
@@ -398,31 +414,49 @@ export const useGameLogStore = defineStore("GameLog", () => {
 
   async function gameLogTableLookup() {
     persistTableFilters();
-    const filters = [...gameLogTable.value.filter];
+    const { vip, filter } = gameLogTable.value;
+    const filters = vip ? favoriteEventTypes.filter((type) => !filter.length || filter.includes(type)) : [...filter];
     const vipList = gameLogTable.value.vip ? Array.from(friendStore.localFavoriteFriends.values()) : [];
     const search = gameLogTable.value.search.trim();
     const entityFilters = {
       creator: gameLogTable.value.creator.trim(),
       participant: gameLogTable.value.participant.trim(),
+      ...(range.value ? { range: range.value } : {}),
     };
     await tableLookupGuard.runLatest(setTableLoading, async (isCurrent) => {
-      const rows = search
-        ? await gameLogDatabase.searchGameLogDatabase(search, filters, vipList, vrcxStore.searchLimit, entityFilters)
-        : await gameLogDatabase.lookupGameLogDatabase(filters, vipList, undefined, entityFilters);
-      if (!isCurrent()) {
-        return;
+      const live: GameLogEntry[] = [];
+      incoming = live;
+      try {
+        const rows =
+          vip && (!vipList.length || !filters.length)
+            ? []
+            : search
+              ? await gameLogDatabase.searchGameLogDatabase(search, filters, vipList, vrcxStore.searchLimit, entityFilters)
+              : await gameLogDatabase.lookupGameLogDatabase(filters, vipList, undefined, entityFilters);
+        if (!isCurrent()) {
+          return;
+        }
+        for (const row of rows) {
+          row.isFriend = gameLogIsFriend(row);
+          row.isFavorite = gameLogIsFavorite(row);
+        }
+        if (live.length) {
+          const keys = new Set(live.filter((entry) => entry.rowId != null).map((entry) => `${entry.type}:${entry.rowId}`));
+          gameLogTableData.value = [...live, ...rows.filter((entry) => !keys.has(`${entry.type}:${entry.rowId}`))]
+            .sort(compareGameLogRows)
+            .slice(0, search ? vrcxStore.searchLimit : vrcxStore.maxTableSize);
+        } else {
+          gameLogTableData.value = rows;
+        }
+        gameLogTable.value.failed = false;
+      } catch (error) {
+        if (!isCurrent()) return;
+        gameLogTable.value.failed = true;
+        throw error;
+      } finally {
+        if (incoming === live) incoming = undefined;
       }
-      for (const row of rows) {
-        row.isFriend = gameLogIsFriend(row);
-        row.isFavorite = gameLogIsFavorite(row);
-      }
-      gameLogTableData.value = rows;
     });
-  }
-
-  async function clearGameLogTableEntityFilters() {
-    entityPublic.clearEntityFilters();
-    await gameLogTableLookup();
   }
 
   function addGameLog(entry: GameLogEntry) {
@@ -443,23 +477,15 @@ export const useGameLogStore = defineStore("GameLog", () => {
       if (gameLogTable.value.creator.trim() || gameLogTable.value.participant.trim()) {
         return;
       }
-      if (
-        gameLogTable.value.vip &&
-        (!entry.userId || !friendStore.localFavoriteFriends.has(entry.userId)) &&
-        (entry.type === "OnPlayerJoined" ||
-          entry.type === "OnPlayerLeft" ||
-          entry.type === "VideoPlay" ||
-          entry.type === "PortalSpawn" ||
-          entry.type === "External")
-      ) {
-        return;
-      }
+      if (!withinWindow(entry.created_at, range.value)) return;
+      if (gameLogTable.value.vip && (!entry.userId || !friendStore.localFavoriteFriends.has(entry.userId) || !favoriteEventTypes.includes(entry.type))) return;
       if (gameLogTable.value.filter.length > 0 && !gameLogTable.value.filter.includes(entry.type)) {
         return;
       }
       if (!gameLogSearch(entry)) {
         return;
       }
+      incoming?.push(entry);
       insertGameLogSorted(entry);
       sweepGameLog();
     }
@@ -528,7 +554,6 @@ export const useGameLogStore = defineStore("GameLog", () => {
     gameLogIsFriend,
     gameLogIsFavorite,
     gameLogTableLookup,
-    clearGameLogTableEntityFilters,
     addGameLog,
     addGamelogLocationToDatabase,
     setSessionsViewMode,

@@ -1,3 +1,4 @@
+import type { DateWindow } from "../../shared/filters/dates";
 import { cellNumber, cellText } from "./cells.ts";
 
 import { sqliteService, type DatabaseRow } from "../sqlite.ts";
@@ -19,6 +20,7 @@ type FriendLogHistoryEntry = {
 };
 
 type FriendLogHistoryOptions = {
+  range?: DateWindow;
   beforeDate?: string | null;
   offset?: number;
   types: string[];
@@ -92,6 +94,24 @@ const friendLogHistory = {
   },
 
   async getFriendLogHistoryPage(limit: number, beforeId: number | null = null, options?: FriendLogHistoryOptions): Promise<FriendLogHistoryEntry[]> {
+    if (options?.range) {
+      const { beforeDate, offset, types, search, hideUnfriends, ascending, range } = options;
+      const rows = await sqliteService.rows(
+        DatabaseApi.GetFilteredFriendLogHistoryPageInRange(
+          limit,
+          beforeId,
+          beforeDate ?? null,
+          offset ?? 0,
+          types,
+          search,
+          hideUnfriends,
+          ascending,
+          range.from,
+          range.to
+        )
+      );
+      return rows.map(toFriendLogHistoryEntry);
+    }
     if (options?.offset !== undefined && options.offset > 0) {
       const rows = await sqliteService.rows(
         DatabaseApi.GetFilteredFriendLogHistoryPageAtOffset(limit, options.offset, options.types, options.search, options.hideUnfriends, options.ascending)
@@ -113,7 +133,12 @@ const friendLogHistory = {
   },
 
   async getFriendLogHistoryCount(options: FriendLogHistoryOptions): Promise<number> {
-    const rows = await sqliteService.rows(DatabaseApi.GetFilteredFriendLogHistoryCount(options.types, options.search, options.hideUnfriends));
+    const { types, search, hideUnfriends, range } = options;
+    const rows = await sqliteService.rows(
+      range
+        ? DatabaseApi.GetFilteredFriendLogHistoryCountInRange(types, search, hideUnfriends, range.from, range.to)
+        : DatabaseApi.GetFilteredFriendLogHistoryCount(types, search, hideUnfriends)
+    );
     return cellNumber(rows[0]?.[0]) ?? 0;
   },
 

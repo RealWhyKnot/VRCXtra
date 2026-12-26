@@ -4,20 +4,7 @@
       <div class="flex min-w-0 max-w-full shrink-0 flex-wrap items-center gap-2">
         <slot name="leading" />
 
-        <TooltipWrapper side="bottom" :content="t('view.feed.favorites_only_tooltip')">
-          <div class="shrink-0">
-            <Toggle
-              variant="outline"
-              size="sm"
-              :model-value="sessionsVipFilter"
-              :aria-label="t('view.feed.favorites_only_tooltip')"
-              @update:model-value="gameLogStore.toggleSessionsVipFilter()"
-            >
-              <Star v-if="sessionsVipFilter" fill="currentColor" />
-              <Star v-else />
-            </Toggle>
-          </div>
-        </TooltipWrapper>
+        <FavoritesOnlyToggle :is-active="sessionsVipFilter" @update="gameLogStore.toggleSessionsVipFilter()" />
 
         <Popover v-model:open="datePopoverOpen">
           <PopoverTrigger as-child>
@@ -38,7 +25,7 @@
               :locale="locale"
               :max-value="todayDate"
               :maximum-days="sessionsDateRangeMaxDays"
-              :number-of-months="2"
+              :number-of-months="isNarrow ? 1 : 2"
               :week-starts-on="weekStartsOn"
               :is-date-unavailable="isDateUnavailable"
             />
@@ -53,6 +40,15 @@
           </PopoverContent>
         </Popover>
       </div>
+
+      <GameLogFilters
+        v-model="filters"
+        :groups="filterGroups"
+        :count="sessionsHasMore || gameLogStore.sessionsFailure ? undefined : segments.length"
+        :busy="sessionsLoading"
+        @input="entityDebounce.schedule"
+        @commit="entityDebounce.commitNow"
+      />
 
       <ToggleGroup
         type="multiple"
@@ -70,35 +66,6 @@
         </ToggleGroupItem>
       </ToggleGroup>
 
-      <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-        <InputGroupField
-          :model-value="entityCreatorDisplay"
-          :maxlength="100"
-          size="sm"
-          class="w-32 max-w-full min-w-0"
-          :placeholder="t('view.game_log.creator_placeholder')"
-          clearable
-          data-testid="sessions-filter-creator"
-          @update:model-value="handleSessionsCreatorInput"
-          @keyup.enter="entityDebounce.commitNow"
-        />
-        <InputGroupField
-          :model-value="entityParticipantDisplay"
-          :maxlength="100"
-          size="sm"
-          class="w-32 max-w-full min-w-0"
-          :placeholder="t('view.game_log.participant_placeholder')"
-          clearable
-          data-testid="sessions-filter-participant"
-          @update:model-value="handleSessionsParticipantInput"
-          @keyup.enter="entityDebounce.commitNow"
-        />
-        <Button v-if="hasEntityFilters" variant="ghost" size="sm" data-testid="sessions-filter-clear" @click="handleClearEntityFilters">
-          <X class="size-4" />
-          {{ t("view.game_log.clear_filters") }}
-        </Button>
-      </div>
-
       <InputGroupField
         :model-value="sessionsSearch"
         size="sm"
@@ -112,7 +79,8 @@
     </div>
 
     <div ref="scrollContainerRef" class="sessions-scroll min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-      <div v-if="showInitialSkeleton" class="flex flex-col gap-4 p-4">
+      <DataTableEmpty v-if="gameLogStore.sessionsFailure === 'lookup'" :retry="retrySessions" />
+      <div v-else-if="showInitialSkeleton" class="flex flex-col gap-4 p-4">
         <div v-for="i in 3" :key="i" class="space-y-2">
           <Skeleton class="h-5 w-48" />
           <Skeleton class="h-3 w-24" />
@@ -125,7 +93,12 @@
       </div>
 
       <div v-else-if="segments.length === 0" class="m-4">
-        <DataTableEmpty v-if="!sessionsLoading" type="nodata" />
+        <DataTableEmpty
+          v-if="!sessionsLoading"
+          :type="
+            hasSelection(filters) || sessionsSearch.trim() || gameLogStore.entityCreatorDisplay || gameLogStore.entityParticipantDisplay ? 'nomatch' : 'nodata'
+          "
+        />
       </div>
 
       <template v-else>
@@ -142,6 +115,9 @@
             <Spinner class="mr-2" />
             {{ t("common.load_more") }}...
           </template>
+          <Button v-else-if="gameLogStore.sessionsFailure === 'more'" size="sm" variant="outline" @click="loadMoreSegments">{{
+            t("common.actions.retry")
+          }}</Button>
           <template v-else-if="!sessionsHasMore">
             <span>{{ t("common.no_more") }}</span>
           </template>
@@ -159,7 +135,14 @@ import { useI18n } from "vue-i18n";
 import { fromDate, getLocalTimeZone, today } from "@internationalized/date";
 import type { DateRange } from "reka-ui";
 import dayjs from "dayjs";
-import { CalendarRange, Star, X } from "lucide-vue-next";
+import { CalendarRange } from "lucide-vue-next";
+import { useMediaQuery } from "@vueuse/core";
+import { unref } from "vue";
+import { dateGroup, rangeLabel } from "@/shared/filters/dates";
+import { favoritesGroup, typeGroup } from "@/shared/filters/activity";
+import { hasSelection, type FilterGroup, type FilterValues } from "@/shared/filters/selection";
+import FavoritesOnlyToggle from "@/components/ui/data-table/FavoritesOnlyToggle.vue";
+import GameLogFilters from "./GameLogFilters.vue";
 
 import Badge from "../../../components/ui/badge/Badge.vue";
 import Button from "../../../components/ui/button/Button.vue";
@@ -171,14 +154,12 @@ import PopoverTrigger from "../../../components/ui/popover/PopoverTrigger.vue";
 import RangeCalendar from "../../../components/ui/range-calendar/RangeCalendar.vue";
 import Skeleton from "../../../components/ui/skeleton/Skeleton.vue";
 import Spinner from "../../../components/ui/spinner/Spinner.vue";
-import Toggle from "../../../components/ui/toggle/Toggle.vue";
 import ToggleGroup from "../../../components/ui/toggle-group/ToggleGroup.vue";
 import ToggleGroupItem from "../../../components/ui/toggle-group/ToggleGroupItem.vue";
-import TooltipWrapper from "../../../components/ui/tooltip/TooltipWrapper.vue";
 import { useAppearanceSettingsStore } from "../../../stores/settings/appearance";
 import { useGameLogStore } from "../../../stores/gameLog";
 import { logFailure } from "../../../stores/log-failure";
-import { useEntityFilterInputs } from "../composables/use-entity-filter-inputs";
+import { useFilterInput } from "@/composables/use-filter-input";
 import GameLogSessionsSegment from "./GameLogSessionsSegment.vue";
 
 const { t, locale } = useI18n();
@@ -191,13 +172,9 @@ const {
   sessionsHasMore,
   sessionsVipFilter,
   sessionsSearch,
-  sessionsCreator,
-  sessionsParticipant,
   sessionsDateFrom,
   sessionsDateTo,
   sessionsEventFilterSelection,
-  entityCreatorDisplay,
-  entityParticipantDisplay,
 } = storeToRefs(gameLogStore);
 const { weekStartsOn } = storeToRefs(appearanceSettingsStore);
 const sessionsEventFilterTypes = gameLogStore.sessionsEventFilterTypes;
@@ -205,7 +182,43 @@ const sessionsDateRangeMaxDays = gameLogStore.sessionsDateRangeMaxDays;
 
 const segments = computed(() => sessionsSegments.value);
 const hasDateFilter = computed(() => !!sessionsDateFrom.value || !!sessionsDateTo.value);
-const hasEntityFilters = computed(() => Boolean(sessionsCreator.value.trim() || sessionsParticipant.value.trim()));
+const isNarrow = useMediaQuery("(max-width: 720px)");
+const dates = computed(() => {
+  const group = dateGroup(t);
+  return { ...group, options: group.options.filter((item) => item.value !== "month") };
+});
+const filterGroups = computed<FilterGroup[]>(() => {
+  const options = [dates.value, favoritesGroup(t), { ...typeGroup(t, unref(sessionsEventFilterTypes), "view.game_log.filters"), summaryOnly: true }];
+  if (hasDateFilter.value) {
+    const label = rangeLabel(locale.value, sessionsDateFrom.value, sessionsDateTo.value);
+    options.push({ key: "custom", label: t("table.feed.date"), summaryOnly: true, options: [{ value: "range", label }] });
+  }
+  return options;
+});
+const filters = computed<FilterValues>({
+  get: () => {
+    const result: FilterValues = { type: sessionsEventFilterSelection.value.filter((type) => type !== "All") };
+    if (sessionsVipFilter.value) result["favorites"] = ["only"];
+    if (hasDateFilter.value) {
+      const selected = gameLogStore.sessionsDatePreset;
+      if (selected) result["date"] = [selected];
+      else result["custom"] = ["range"];
+    }
+    return result;
+  },
+  set: (value) => {
+    entityDebounce.cancel();
+    sessionsVipFilter.value = !!value["favorites"]?.length;
+    gameLogStore.sessionsEventFilters = value["type"] ?? [];
+    const period = value["date"]?.[0];
+    const update = period
+      ? gameLogStore.setSessionsDatePreset(period)
+      : hasDateFilter.value && !value["custom"]?.length
+        ? gameLogStore.clearSessionsDateRange()
+        : gameLogStore.loadSessionsSegments();
+    update.catch(logFailure("Failed to filter game log sessions"));
+  },
+});
 const shouldAutoFillSearchResults = computed(() => sessionsSearch.value.trim() !== "" && !hasDateFilter.value);
 
 const scrollContainerRef = ref<HTMLDivElement | null>(null);
@@ -213,7 +226,7 @@ const sentinelRef = ref<HTMLDivElement | null>(null);
 const datePopoverOpen = ref(false);
 const dateRange = shallowRef<DateRange | null>(null);
 const calendarTimeZone = getLocalTimeZone();
-const todayDate = today(calendarTimeZone);
+const todayDate = shallowRef(today(calendarTimeZone));
 const searchAutoFillAttempts = ref(0);
 const hasResolvedInitialLoad = ref(false);
 const showInitialSkeleton = computed(() => sessionsLoading.value && segments.value.length === 0 && !hasResolvedInitialLoad.value);
@@ -274,33 +287,27 @@ function handleSessionsSearchInput(value: unknown) {
   }
 }
 
-const entityDebounce = useEntityFilterInputs(() => {
+const entityDebounce = useFilterInput(() => {
   void gameLogStore.loadSessionsSegments().catch(logFailure("Failed to filter game log sessions:"));
 });
 
-function handleSessionsCreatorInput(value: unknown) {
-  const text = typeof value === "string" ? value : "";
-  gameLogStore.setEntityFilterInput("creator", text);
-  entityDebounce.schedule(text);
-}
-
-function handleSessionsParticipantInput(value: unknown) {
-  const text = typeof value === "string" ? value : "";
-  gameLogStore.setEntityFilterInput("participant", text);
-  entityDebounce.schedule(text);
-}
-
-function handleClearEntityFilters() {
-  entityDebounce.cancel();
-  void gameLogStore.clearSessionsEntityFilters().catch(logFailure("Failed to clear game log sessions filters:"));
+function retrySessions() {
+  void gameLogStore.loadSessionsSegments().catch(logFailure("Failed to reload game log sessions:"));
 }
 
 function loadMoreSegments() {
   void gameLogStore.loadMoreSessionsSegments().catch(logFailure("Failed to load more game log sessions:"));
 }
 
+watch([sessionsDateFrom, () => gameLogStore.sessionsDatePreset], ([, current], [, previous]) => {
+  if (current && current === previous) gameLogStore.loadSessionsSegments().catch(logFailure("Failed to refresh session dates"));
+});
+
 watch([datePopoverOpen, sessionsDateFrom, sessionsDateTo], ([isOpen]) => {
-  if (isOpen) syncDateRangeFromStore();
+  if (isOpen) {
+    todayDate.value = today(calendarTimeZone);
+    syncDateRangeFromStore();
+  }
 });
 
 watch([sessionsSearch, sessionsDateFrom, sessionsDateTo], () => {
@@ -321,7 +328,7 @@ useIntersectionObserver(
   sentinelRef,
   (entries) => {
     for (const entry of entries) {
-      if (entry.isIntersecting && !sessionsLoading.value && sessionsHasMore.value) {
+      if (entry.isIntersecting && !gameLogStore.sessionsFailure && !sessionsLoading.value && sessionsHasMore.value) {
         loadMoreSegments();
       }
     }
@@ -332,7 +339,7 @@ useIntersectionObserver(
 useInfiniteScroll(
   scrollContainerRef,
   () => {
-    if (!sessionsLoading.value && sessionsHasMore.value) {
+    if (!gameLogStore.sessionsFailure && !sessionsLoading.value && sessionsHasMore.value) {
       loadMoreSegments();
     }
   },
@@ -343,7 +350,7 @@ useInfiniteScroll(
       if (!container) {
         return false;
       }
-      return !sessionsLoading.value && sessionsHasMore.value && container.scrollHeight > container.clientHeight + 16;
+      return !gameLogStore.sessionsFailure && !sessionsLoading.value && sessionsHasMore.value && container.scrollHeight > container.clientHeight + 16;
     },
   }
 );
@@ -351,7 +358,13 @@ useInfiniteScroll(
 watch(
   [segments, sessionsLoading, sessionsHasMore, shouldAutoFillSearchResults],
   async () => {
-    if (!shouldAutoFillSearchResults.value || sessionsLoading.value || !sessionsHasMore.value || searchAutoFillAttempts.value >= 3) {
+    if (
+      gameLogStore.sessionsFailure ||
+      !shouldAutoFillSearchResults.value ||
+      sessionsLoading.value ||
+      !sessionsHasMore.value ||
+      searchAutoFillAttempts.value >= 3
+    ) {
       return;
     }
 

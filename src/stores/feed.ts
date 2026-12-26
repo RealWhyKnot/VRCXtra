@@ -11,14 +11,18 @@ import { useVrcxStore } from "./vrcx";
 import { watchState } from "../services/watch-state";
 import { prefetchAfterFriendsLoaded } from "../services/friends-idle";
 
+import { useDateWindow } from "../shared/filters/dates";
+import type { FilterValues } from "../shared/filters/selection";
 import { configRepository } from "../services/config";
 
 type FeedTableState = {
   search: string;
   dateFrom: string;
   dateTo: string;
+  extra: FilterValues;
   vip: boolean;
   loading: boolean;
+  failed: boolean;
   filter: string[];
   pageSize: number;
   pageSizeLinked: boolean;
@@ -33,7 +37,7 @@ function toFilterList(value: unknown): string[] {
 }
 
 function containsFeedSearchValue(text: string | null | undefined, value: string): boolean {
-  return String(text).toUpperCase().includes(value);
+  return text?.toUpperCase().includes(value) ?? false;
 }
 
 function feedSearch(row: FeedRow, search: string): boolean {
@@ -41,27 +45,30 @@ function feedSearch(row: FeedRow, search: string): boolean {
   if (!value) {
     return true;
   }
-  if (value.startsWith("wrld_") || value.startsWith("grp_")) {
-    if ("location" in row && containsFeedSearchValue(row.location, value)) {
-      return true;
-    }
+  if (search.trim().startsWith("wrld_") || search.trim().startsWith("grp_")) {
+    return "location" in row && containsFeedSearchValue(row.location, value);
   }
   switch (row.type) {
     case "GPS":
     case "Online":
     case "Offline":
-      return containsFeedSearchValue(row.displayName, value) || containsFeedSearchValue(row.worldName, value);
+      return containsFeedSearchValue(row.displayName, value) || containsFeedSearchValue(row.worldName, value) || containsFeedSearchValue(row.groupName, value);
     case "Status":
       return (
         containsFeedSearchValue(row.displayName, value) || containsFeedSearchValue(row.status, value) || containsFeedSearchValue(row.statusDescription, value)
       );
     case "Avatar":
-      return containsFeedSearchValue(row.displayName, value) || containsFeedSearchValue(row.avatarName, value);
+      return (
+        containsFeedSearchValue(row.displayName, value) ||
+        containsFeedSearchValue(row.avatarName, value) ||
+        (row.userId !== null &&
+          row.ownerId !== null &&
+          (search.includes("private") ? row.userId === row.ownerId : search.includes("public") && row.userId !== row.ownerId))
+      );
     case "Bio":
       return (
         containsFeedSearchValue(row.displayName, value) ||
         containsFeedSearchValue(row.bio, value) ||
-        containsFeedSearchValue(row.previousBio, value) ||
         row.bioLinks.some((link) => String(link).toUpperCase().includes(value))
       );
   }
@@ -73,9 +80,8 @@ export const useFeedStore = defineStore("Feed", () => {
   const dashboardStore = useDashboardStore();
   const router = useRouter();
   let lookupVersion = 0;
-  let liveVersion = 0;
   let loadedQuery: string | null = null;
-  let pendingLookup: { key: string; promise: Promise<void> } | null = null;
+  let pendingLookup: { key: string; promise: Promise<void>; live: FeedRow[] } | null = null;
   const isFeedVisible = computed(() => {
     const route = router.currentRoute.value;
     const id = route.params["id"];
@@ -90,11 +96,27 @@ export const useFeedStore = defineStore("Feed", () => {
     search: "",
     dateFrom: "",
     dateTo: "",
+    extra: {},
     vip: false,
     loading: false,
+    failed: false,
     filter: [],
     pageSize: 20,
     pageSizeLinked: true,
+  });
+
+  const range = useDateWindow(computed(() => feedTable.value.extra));
+  const activeDates = computed(() => ({
+    dateFrom: range.value?.from ?? feedTable.value.dateFrom,
+    dateTo: range.value?.to ?? feedTable.value.dateTo,
+  }));
+  const people = computed(() =>
+    Array.from(friendStore.friends.values(), (user) => ({ value: user.id, label: user.ref?.displayName ?? user.name })).sort((a, b) =>
+      a.label.localeCompare(b.label)
+    )
+  );
+  watch([range, () => feedTable.value.extra["date"]?.[0]], ([next, period], [previous, last]) => {
+    if (next && previous && period === last && isFeedVisible.value) initFeedTable().catch(logFailure("Failed to refresh feed dates"));
   });
 
   watch(
@@ -122,6 +144,8 @@ export const useFeedStore = defineStore("Feed", () => {
       pendingLookup = null;
       feedTableData.value = [];
       feedTable.value.loading = false;
+      feedTable.value.extra = {};
+      feedTable.value.failed = false;
     },
     { flush: "sync", immediate: true }
   );
@@ -156,34 +180,44 @@ export const useFeedStore = defineStore("Feed", () => {
     await filtersReady;
     if (!watchState.isLoggedIn) return;
     const filters = [...feedTable.value.filter];
-    const vipList = feedTable.value.vip ? Array.from(friendStore.localFavoriteFriends.values()) : [];
+    const people = feedTable.value.extra["person"] ?? [];
+    const favorites = friendStore.localFavoriteFriends;
+    const vipList = people.length ? people.filter((id) => !feedTable.value.vip || favorites.has(id)) : feedTable.value.vip ? Array.from(favorites) : [];
+    const isEmpty = (feedTable.value.vip || people.length > 0) && !vipList.length;
     const search = feedTable.value.search.trim();
-    const { dateFrom, dateTo } = feedTable.value;
+    const { dateFrom, dateTo } = activeDates.value;
     const key = JSON.stringify([filters, feedTable.value.vip, vipList, search, dateFrom, dateTo, vrcxStore.searchLimit]);
     if (pendingLookup?.key === key) return pendingLookup.promise;
     if (!shouldRefresh && loadedQuery === key) return;
     const version = ++lookupVersion;
-    const beforeLive = liveVersion;
+    const live: FeedRow[] = [];
     feedTable.value.loading = true;
     const promise = Promise.resolve()
       .then(async () => {
         if (version !== lookupVersion) return;
-        const rows =
-          search || dateFrom || dateTo
+        const rows = isEmpty
+          ? []
+          : search || dateFrom || dateTo
             ? await database.searchFeedDatabase(search, filters, vipList, vrcxStore.searchLimit, dateFrom, dateTo)
             : await database.lookupFeedDatabase(filters, vipList);
         if (version === lookupVersion) {
-          if (liveVersion !== beforeLive) {
-            const live = feedTableData.value;
+          if (live.length) {
             const keys = new Set(live.map((row) => `${row.type}:${row.rowId}`));
             feedTableData.value = [...live, ...rows.filter((row) => !keys.has(`${row.type}:${row.rowId}`))]
               .sort((left, right) => String(right.created_at).localeCompare(String(left.created_at)) || (right.rowId ?? 0) - (left.rowId ?? 0))
-              .slice(0, vrcxStore.maxTableSize);
+              .slice(0, search || dateFrom || dateTo ? vrcxStore.searchLimit : vrcxStore.maxTableSize);
           } else {
             feedTableData.value = rows;
           }
+          feedTable.value.failed = false;
           loadedQuery = key;
         }
+      })
+      .catch((error: unknown) => {
+        if (version !== lookupVersion) return;
+        feedTable.value.failed = true;
+        loadedQuery = null;
+        throw error;
       })
       .finally(() => {
         if (version === lookupVersion) {
@@ -191,7 +225,7 @@ export const useFeedStore = defineStore("Feed", () => {
           feedTable.value.loading = false;
         }
       });
-    pendingLookup = { key, promise };
+    pendingLookup = { key, promise, live };
     await promise;
   }
 
@@ -199,7 +233,8 @@ export const useFeedStore = defineStore("Feed", () => {
     if (!watchState.isLoggedIn || (!isFeedVisible.value && loadedQuery === null && pendingLookup === null)) {
       return;
     }
-    liveVersion += 1;
+    const people = feedTable.value.extra["person"];
+    if (people?.length && (!feed.userId || !people.includes(feed.userId))) return;
     if (feedTable.value.filter.length > 0 && !feedTable.value.filter.includes(feed.type)) {
       return;
     }
@@ -209,12 +244,11 @@ export const useFeedStore = defineStore("Feed", () => {
     if (!feedSearch(feed, feedTable.value.search)) {
       return;
     }
-    if (feedTable.value.dateFrom && feed.created_at !== null && feed.created_at < feedTable.value.dateFrom) {
+    const { dateFrom, dateTo } = activeDates.value;
+    if ((dateFrom || dateTo) && !feed.created_at) return;
+    if (feed.created_at && ((dateFrom && Date.parse(feed.created_at) < Date.parse(dateFrom)) || (dateTo && Date.parse(feed.created_at) > Date.parse(dateTo))))
       return;
-    }
-    if (feedTable.value.dateTo && feed.created_at !== null && feed.created_at > feedTable.value.dateTo) {
-      return;
-    }
+    pendingLookup?.live.push(feed);
     feedTableData.value = [feed, ...feedTableData.value];
     sweepFeed();
   }
@@ -232,6 +266,8 @@ export const useFeedStore = defineStore("Feed", () => {
 
   return {
     feedTable,
+    people,
+    activeDates,
     feedTableData,
     initFeedTable,
     feedTableLookup,

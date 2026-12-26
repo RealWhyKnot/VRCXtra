@@ -3,6 +3,8 @@
     <DataTableLayout
       :table="table"
       :loading="friendLogTable.loading"
+      :filtered="!!friendLogSearch.trim() || hasSelection(filters)"
+      :retry="failed ? retryPage : undefined"
       auto-height
       :page-sizes="pageSizes"
       :total-items="totalItems"
@@ -11,18 +13,7 @@
       <template #toolbar>
         <LogTableToolbar v-model:search="searchInput" :search-placeholder="t('view.friend_log.search_placeholder')">
           <template #filters>
-            <Select multiple :model-value="friendLogTypeFilter" @update:model-value="handleFriendLogFilterChange">
-              <SelectTrigger size="sm" class="min-w-32 flex-1" :aria-label="t('view.friend_log.filter_placeholder')">
-                <SelectValue :placeholder="t('view.friend_log.filter_placeholder')" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem v-for="type in friendLogTypes" :key="type" :value="type">
-                    {{ t("view.friend_log.filters." + type) }}
-                  </SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <ListFilters v-model="filters" :groups="filterGroups" :count="failed ? undefined : totalItems" :busy="friendLogTable.loading" />
           </template>
         </LogTableToolbar>
       </template>
@@ -35,12 +26,10 @@ import { computed, onActivated, onBeforeUnmount, onDeactivated, ref, watch } fro
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 
-import Select from "../../components/ui/select/Select.vue";
-import SelectContent from "../../components/ui/select/SelectContent.vue";
-import SelectGroup from "../../components/ui/select/SelectGroup.vue";
-import SelectItem from "../../components/ui/select/SelectItem.vue";
-import SelectTrigger from "../../components/ui/select/SelectTrigger.vue";
-import SelectValue from "../../components/ui/select/SelectValue.vue";
+import ListFilters from "@/components/filters/ListFilters.vue";
+import { dateGroup } from "@/shared/filters/dates";
+import { typeGroup } from "@/shared/filters/activity";
+import { hasSelection, type FilterValues } from "@/shared/filters/selection";
 import { useAppearanceSettingsStore } from "../../stores/settings/appearance";
 import { useFriendStore } from "../../stores/friend";
 import { useModalStore } from "../../stores/modal";
@@ -65,6 +54,7 @@ const { hideUnfriends } = storeToRefs(appearanceSettingsStore);
 const friendStore = useFriendStore();
 const { friendLogTable, friendLogHistoryTotal } = storeToRefs(friendStore);
 const loadGuard = createLatestRequestGuard();
+const failed = ref(false);
 let isViewActive = true;
 let hasPendingRefresh = false;
 let waitingRequest: number | null = null;
@@ -116,9 +106,21 @@ watch(
   { immediate: true }
 );
 
-function handleFriendLogFilterChange(value: unknown) {
-  friendStore.setFriendLogTypeFilter(value);
-}
+const filterGroups = computed(() => [
+  dateGroup(t),
+  typeGroup(
+    t,
+    friendLogTypes.filter((type) => !hideUnfriends.value || type !== "Unfriend"),
+    "view.friend_log.filters"
+  ),
+]);
+const filters = computed<FilterValues>({
+  get: () => ({ ...friendStore.friendLogFilters, type: friendLogTypeFilter.value }),
+  set: ({ type, ...rest }) => {
+    if (type !== friendLogTypeFilter.value) friendStore.setFriendLogTypeFilter(type ?? []);
+    friendStore.friendLogFilters = rest;
+  },
+});
 
 function logFriendLogError(error: unknown) {
   console.error(error);
@@ -189,31 +191,33 @@ async function loadPage(shouldRefresh: boolean) {
   friendLogTable.value.loading = true;
   try {
     await Promise.all([friendStore.friendLogFiltersReady, database.waitForFriendLogHistoryWrites()]);
-  } catch (error) {
-    if (loadGuard.isCurrent(request)) {
+    if (!loadGuard.isCurrent(request)) return;
+    waitingRequest = null;
+    if (!canLoadPage()) {
       friendLogTable.value.loading = false;
+      return;
     }
+    const shouldRefreshPage = hasPendingRefresh;
+    hasPendingRefresh = false;
+    await friendStore.loadFriendLogHistoryPage(
+      pagination.value.pageIndex,
+      pagination.value.pageSize,
+      sorting.value.some((entry) => entry.id === "created_at" && !entry.desc),
+      shouldRefreshPage
+    );
+    if (loadGuard.isCurrent(request)) failed.value = false;
+  } catch (error) {
+    if (!loadGuard.isCurrent(request)) return;
+    failed.value = true;
+    friendLogTable.value.loading = false;
     throw error;
   } finally {
-    if (waitingRequest === request) {
-      waitingRequest = null;
-    }
+    if (waitingRequest === request) waitingRequest = null;
   }
-  if (!loadGuard.isCurrent(request)) {
-    return;
-  }
-  if (!canLoadPage()) {
-    friendLogTable.value.loading = false;
-    return;
-  }
-  const shouldRefreshPage = hasPendingRefresh;
-  hasPendingRefresh = false;
-  await friendStore.loadFriendLogHistoryPage(
-    pagination.value.pageIndex,
-    pagination.value.pageSize,
-    sorting.value.some((entry) => entry.id === "created_at" && !entry.desc),
-    shouldRefreshPage
-  );
+}
+
+function retryPage() {
+  requestLoad(true);
 }
 
 function requestLoad(shouldRefresh: boolean) {
@@ -243,6 +247,7 @@ watch(
   [
     () => watchState.isLoggedIn,
     friendLogTypeFilter,
+    () => friendStore.friendLogRange,
     friendLogSearch,
     () => hideUnfriends.value,
     sorting,

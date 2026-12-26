@@ -30,8 +30,18 @@ sealed partial class DatabaseApi
         AND (@search = '' OR vrcx_contains(coalesce(display_name, ''), @search))
         """;
 
-    public string GetFilteredFriendLogHistoryPage(long limit, long? beforeId, string? beforeDate, string[] types, string search, bool hideUnfriends, bool ascending)
+    private const string FriendHistoryRange = $"AND {FriendHistoryDateKey} BETWEEN julianday(@dateFrom) AND julianday(@dateTo)";
+
+    public string GetFilteredFriendLogHistoryPage(long limit, long? beforeId, string? beforeDate, string[] types, string search, bool hideUnfriends, bool ascending) =>
+        GetFilteredFriendLogHistoryPageInRange(limit, beforeId, beforeDate, 0, types, search, hideUnfriends, ascending, string.Empty, string.Empty);
+
+    public string GetFilteredFriendLogHistoryPageAtOffset(long limit, long offset, string[] types, string search, bool hideUnfriends, bool ascending) =>
+        GetFilteredFriendLogHistoryPageInRange(limit, beforeId: null, beforeDate: null, offset, types, search, hideUnfriends, ascending, string.Empty, string.Empty);
+
+    public string GetFilteredFriendLogHistoryPageInRange(long limit, long? beforeId, string? beforeDate, long offset,
+        string[] types, string search, bool hideUnfriends, bool ascending, string dateFrom, string dateTo)
     {
+        string dates = dateFrom.Length == 0 && dateTo.Length == 0 ? string.Empty : FriendHistoryRange;
         string comparison = ascending ? ">" : "<";
         string direction = ascending ? "ASC" : "DESC";
         string bound = ascending ? ">=" : "<=";
@@ -41,21 +51,17 @@ sealed partial class DatabaseApi
             """;
         return Rows($"""
             SELECT * FROM {UserTable("friend_log_history")}
-            WHERE {FriendHistoryFilter} {cursor}
-            ORDER BY {FriendHistoryDateKey} {direction}, id DESC LIMIT @limit
-            """, ("@types", System.Text.Json.JsonSerializer.Serialize(types)), ("@search", search), ("@hideUnfriends", hideUnfriends),
-            ("@beforeId", beforeId), ("@beforeDate", beforeDate), ("@limit", Math.Clamp(limit, 0, 1000)));
-    }
-
-    public string GetFilteredFriendLogHistoryPageAtOffset(long limit, long offset, string[] types, string search, bool hideUnfriends, bool ascending)
-    {
-        string direction = ascending ? "ASC" : "DESC";
-        return Rows($"""
-            SELECT * FROM {UserTable("friend_log_history")} WHERE {FriendHistoryFilter}
+            WHERE {FriendHistoryFilter} {dates} {cursor}
             ORDER BY {FriendHistoryDateKey} {direction}, id DESC LIMIT @limit OFFSET @offset
             """, ("@types", System.Text.Json.JsonSerializer.Serialize(types)), ("@search", search), ("@hideUnfriends", hideUnfriends),
-            ("@limit", Math.Clamp(limit, 0, 1000)), ("@offset", Math.Max(offset, 0)));
+            ("@beforeId", beforeId), ("@beforeDate", beforeDate), ("@limit", Math.Clamp(limit, 0, 1000)), ("@offset", beforeId is null ? Math.Max(offset, 0) : 0),
+            ("@dateFrom", dateFrom), ("@dateTo", dateTo));
     }
+
+    public string GetFilteredFriendLogHistoryCountInRange(string[] types, string search, bool hideUnfriends, string dateFrom, string dateTo) =>
+        Rows($"SELECT COUNT(*) FROM {UserTable("friend_log_history")} WHERE {FriendHistoryFilter} {FriendHistoryRange}",
+            ("@types", System.Text.Json.JsonSerializer.Serialize(types)), ("@search", search), ("@hideUnfriends", hideUnfriends),
+            ("@dateFrom", dateFrom), ("@dateTo", dateTo));
 
     public string GetFilteredFriendLogHistoryCount(string[] types, string search, bool hideUnfriends) =>
         Rows($"SELECT COUNT(*) FROM {UserTable("friend_log_history")} WHERE {FriendHistoryFilter}",

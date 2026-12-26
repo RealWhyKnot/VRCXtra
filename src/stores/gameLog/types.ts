@@ -1,3 +1,6 @@
+import type { DateWindow } from "../../shared/filters/dates";
+import type { FilterValues } from "../../shared/filters/selection";
+
 export const SESSIONS_VIEW_MODES = ["sessions", "table"] as const;
 
 export type SessionsViewMode = (typeof SESSIONS_VIEW_MODES)[number];
@@ -86,12 +89,15 @@ export type NowPlaying = {
 };
 
 export type GameLogEntityFilters = {
+  range?: DateWindow;
   creator: string;
   participant: string;
 };
 
 export type GameLogTableState = {
+  extra: FilterValues;
   loading: boolean;
+  failed: boolean;
   search: string;
   creator: string;
   participant: string;

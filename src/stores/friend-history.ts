@@ -1,4 +1,6 @@
 import { ref } from "vue";
+import { useDateWindow } from "../shared/filters/dates";
+import type { FilterValues } from "../shared/filters/selection";
 import type { Ref } from "vue";
 
 import { database } from "../services/database";
@@ -9,6 +11,8 @@ type Cursor = { id: number | null; date: string | null };
 
 export function createFriendHistory(table: Ref<FriendLogTable>) {
   const total = ref(0);
+  const filters = ref<FilterValues>({});
+  const range = useDateWindow(filters);
   let version = 0;
   let query = "";
   let pageSize = 0;
@@ -17,6 +21,7 @@ export function createFriendHistory(table: Ref<FriendLogTable>) {
 
   function reset(): void {
     version += 1;
+    filters.value = {};
     query = "";
     countPromise = undefined;
     total.value = 0;
@@ -33,6 +38,7 @@ export function createFriendHistory(table: Ref<FriendLogTable>) {
       search: typeof rawSearch === "string" ? rawSearch.trim().toLowerCase() : "",
       hideUnfriends: table.value.filters[2]?.value === true,
       ascending: isAscending,
+      ...(range.value ? { range: range.value } : {}),
     };
   }
 
@@ -95,5 +101,5 @@ export function createFriendHistory(table: Ref<FriendLogTable>) {
     }
   }
 
-  return { total, load, reset };
+  return { total, load, reset, filters, range };
 }

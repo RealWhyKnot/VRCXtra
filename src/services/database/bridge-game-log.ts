@@ -82,6 +82,17 @@ type GameLogBridge = {
   GetLatestGameLogCreatedAts(): Promise<string>;
   LookupGameLog(filters: string[], vipIds: string[], maxEntries: number): Promise<string>;
   LookupGameLogFiltered(filters: string[], vipIds: string[], creator: string, participant: string, userId: string, maxEntries: number): Promise<string>;
+  SearchGameLogInRange(
+    search: string,
+    filters: string[],
+    vipIds: string[],
+    creator: string,
+    participant: string,
+    userId: string,
+    maxEntries: number,
+    dateFrom: string,
+    dateTo: string
+  ): Promise<string>;
   SearchGameLog(search: string, filters: string[], vipIds: string[], userId: string, maxEntries: number): Promise<string>;
   SearchGameLogFiltered(
     search: string,
