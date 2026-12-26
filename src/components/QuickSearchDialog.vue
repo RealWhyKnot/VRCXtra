@@ -9,7 +9,9 @@ import DialogContent from "@/components/ui/dialog/DialogContent.vue";
 import DialogDescription from "@/components/ui/dialog/DialogDescription.vue";
 import DialogHeader from "@/components/ui/dialog/DialogHeader.vue";
 import DialogTitle from "@/components/ui/dialog/DialogTitle.vue";
-import { Globe, Image, Trash2, Users, X } from "lucide-vue-next";
+import { Trash2, X } from "lucide-vue-next";
+import { computed, ref, watch } from "vue";
+import Button from "@/components/ui/button/Button.vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 
@@ -32,10 +34,39 @@ const {
   ownGroupResults,
   joinedGroupResults,
   hasResults,
-  historyResults,
+  historyResults: recent,
 } = storeToRefs(quickSearchStore);
 const { selectResult, removeFromHistory, clearHistory } = quickSearchStore;
 const { t } = useI18n();
+
+const categories = [
+  { key: "all", label: "view.search.avatar.all", hint: "side_panel.search_categories" },
+  { key: "friend", label: "side_panel.search_friends", hint: "side_panel.search_scope_all" },
+  { key: "avatar", label: "side_panel.search_avatars", hint: "side_panel.search_scope_avatars" },
+  { key: "world", label: "side_panel.search_worlds", hint: "side_panel.search_scope_worlds" },
+  { key: "group", label: "side_panel.search_groups", hint: "side_panel.search_scope_joined" },
+] as const;
+type Category = (typeof categories)[number]["key"];
+const scope = ref<Category>("all");
+const includes = (type: string) => scope.value === "all" || scope.value === type;
+const historyResults = computed(() => recent.value.filter((item) => includes(item.type)));
+const hasMatches = computed(() => {
+  switch (scope.value) {
+    case "all":
+      return hasResults.value;
+    case "friend":
+      return friendResults.value.length > 0;
+    case "avatar":
+      return ownAvatarResults.value.length + favoriteAvatarResults.value.length > 0;
+    case "world":
+      return ownWorldResults.value.length + favoriteWorldResults.value.length > 0;
+    case "group":
+      return ownGroupResults.value.length + joinedGroupResults.value.length > 0;
+  }
+});
+watch(isOpen, (isVisible) => {
+  if (!isVisible) scope.value = "all";
+});
 
 function handleSelect(item: Parameters<typeof selectResult>[0]) {
   selectResult(item);
@@ -52,6 +83,24 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
       <Command highlight-on-hover>
         <QuickSearchSync />
         <CommandInput :aria-label="t('side_panel.search_placeholder')" :placeholder="t('side_panel.search_placeholder')" />
+        <div role="group" :aria-label="t('side_panel.search_categories')" class="flex flex-wrap gap-1 border-b px-3 py-2">
+          <Button
+            v-for="category in categories"
+            :key="category.key"
+            size="sm"
+            type="button"
+            :variant="scope === category.key ? 'secondary' : 'ghost'"
+            :class="['h-7 rounded-full px-3 text-[13px]', { 'text-muted-foreground': scope !== category.key }]"
+            :title="t(category.hint)"
+            :aria-pressed="scope === category.key"
+            @keydown.enter.stop
+            @keydown.space.stop
+            @pointerdown.prevent
+            @click="scope = category.key"
+          >
+            {{ t(category.label) }}
+          </Button>
+        </div>
         <CommandList class="max-h-[min(400px,55vh)] overflow-y-auto overflow-x-hidden overscroll-contain">
           <template v-if="!query || query.length < 2">
             <CommandGroup v-if="historyResults.length > 0" :heading="t('side_panel.search_recent')">
@@ -79,41 +128,20 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
                   <X class="size-3.5" />
                 </button>
               </CommandItem>
-              <CommandItem :value="'history-clear'" class="gap-3 text-muted-foreground" @select="clearHistory">
+              <CommandItem v-if="scope === 'all'" :value="'history-clear'" class="gap-3 text-muted-foreground" @select="clearHistory">
                 <Trash2 class="size-4" />
                 <span>{{ t("side_panel.search_clear_history") }}</span>
               </CommandItem>
             </CommandGroup>
-            <CommandGroup :heading="t('side_panel.search_categories')">
-              <CommandItem :value="'hint-friends'" disabled class="gap-3 data-[disabled]:opacity-100">
-                <Users class="size-4" />
-                <span class="flex-1">{{ t("side_panel.search_friends") }}</span>
-                <span class="text-xs text-right text-muted-foreground">{{ t("side_panel.search_scope_all") }}</span>
-              </CommandItem>
-              <CommandItem :value="'hint-avatars'" disabled class="gap-3 data-[disabled]:opacity-100">
-                <Image class="size-4" />
-                <span class="flex-1">{{ t("side_panel.search_avatars") }}</span>
-                <span class="text-xs text-right text-muted-foreground">{{ t("side_panel.search_scope_avatars") }}</span>
-              </CommandItem>
-              <CommandItem :value="'hint-worlds'" disabled class="gap-3 data-[disabled]:opacity-100">
-                <Globe class="size-4" />
-                <span class="flex-1">{{ t("side_panel.search_worlds") }}</span>
-                <span class="text-xs text-right text-muted-foreground">{{ t("side_panel.search_scope_worlds") }}</span>
-              </CommandItem>
-              <CommandItem :value="'hint-groups'" disabled class="gap-3 data-[disabled]:opacity-100">
-                <Users class="size-4" />
-                <span class="flex-1">{{ t("side_panel.search_groups") }}</span>
-                <span class="text-xs text-right text-muted-foreground">{{ t("side_panel.search_scope_joined") }}</span>
-              </CommandItem>
-            </CommandGroup>
+            <div v-else class="px-3 py-5 text-center text-sm text-muted-foreground">{{ t("side_panel.search_min_chars") }}</div>
           </template>
 
           <template v-else>
-            <div v-if="!hasResults" class="py-6 text-center text-sm text-muted-foreground">
+            <div v-if="!hasMatches" class="py-6 text-center text-sm text-muted-foreground">
               {{ t("side_panel.search_no_results") }}
             </div>
 
-            <CommandGroup v-if="friendResults.length > 0" :heading="t('side_panel.friends')">
+            <CommandGroup v-if="includes('friend') && friendResults.length > 0" :heading="t('side_panel.friends')">
               <CommandItem
                 v-for="item in friendResults"
                 :key="item.id"
@@ -136,14 +164,14 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
               </CommandItem>
             </CommandGroup>
 
-            <CommandGroup v-if="ownAvatarResults.length > 0" :heading="t('side_panel.search_own_avatars')">
+            <CommandGroup v-if="includes('avatar') && ownAvatarResults.length > 0" :heading="t('side_panel.search_own_avatars')">
               <CommandItem v-for="item in ownAvatarResults" :key="item.id" :value="item.name + ' own ' + item.id" class="gap-3" @select="handleSelect(item)">
                 <QuickSearchThumbnail :type="item.type" :src="item.imageUrl" />
                 <span class="truncate">{{ item.name }}</span>
               </CommandItem>
             </CommandGroup>
 
-            <CommandGroup v-if="favoriteAvatarResults.length > 0" :heading="t('side_panel.search_fav_avatars')">
+            <CommandGroup v-if="includes('avatar') && favoriteAvatarResults.length > 0" :heading="t('side_panel.search_fav_avatars')">
               <CommandItem
                 v-for="item in favoriteAvatarResults"
                 :key="item.id"
@@ -156,14 +184,14 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
               </CommandItem>
             </CommandGroup>
 
-            <CommandGroup v-if="ownWorldResults.length > 0" :heading="t('side_panel.search_own_worlds')">
+            <CommandGroup v-if="includes('world') && ownWorldResults.length > 0" :heading="t('side_panel.search_own_worlds')">
               <CommandItem v-for="item in ownWorldResults" :key="item.id" :value="item.name + ' own ' + item.id" class="gap-3" @select="handleSelect(item)">
                 <QuickSearchThumbnail :type="item.type" :src="item.imageUrl" />
                 <span class="truncate">{{ item.name }}</span>
               </CommandItem>
             </CommandGroup>
 
-            <CommandGroup v-if="favoriteWorldResults.length > 0" :heading="t('side_panel.search_fav_worlds')">
+            <CommandGroup v-if="includes('world') && favoriteWorldResults.length > 0" :heading="t('side_panel.search_fav_worlds')">
               <CommandItem
                 v-for="item in favoriteWorldResults"
                 :key="item.id"
@@ -176,14 +204,14 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
               </CommandItem>
             </CommandGroup>
 
-            <CommandGroup v-if="ownGroupResults.length > 0" :heading="t('side_panel.search_own_groups')">
+            <CommandGroup v-if="includes('group') && ownGroupResults.length > 0" :heading="t('side_panel.search_own_groups')">
               <CommandItem v-for="item in ownGroupResults" :key="item.id" :value="item.name + ' own ' + item.id" class="gap-3" @select="handleSelect(item)">
                 <QuickSearchThumbnail :type="item.type" :src="item.imageUrl" />
                 <span class="truncate">{{ item.name }}</span>
               </CommandItem>
             </CommandGroup>
 
-            <CommandGroup v-if="joinedGroupResults.length > 0" :heading="t('side_panel.search_joined_groups')">
+            <CommandGroup v-if="includes('group') && joinedGroupResults.length > 0" :heading="t('side_panel.search_joined_groups')">
               <CommandItem
                 v-for="item in joinedGroupResults"
                 :key="item.id"

@@ -3,7 +3,7 @@ import { storeToRefs } from "pinia";
 import type { SearchUsers } from "vrchat";
 
 import { useSearchStore } from "../../../stores/search";
-import { createLatestRequestGuard } from "../../../shared/utils/async-sequence";
+import { useSearchRequest } from "./use-search-request";
 
 type SearchUserParams = NonNullable<SearchUsers["query"]> & { n: number; offset: number };
 
@@ -23,12 +23,7 @@ export function useSearchUser() {
 
   const searchUserParams = ref<SearchUserParams>(createDefaultSearchUserParams());
   const searchUserSortByLastLoggedIn = ref(false);
-  const isSearchUserLoading = ref(false);
-  const searchGuard = createLatestRequestGuard();
-
-  function setSearchUserLoading(isLoading: boolean) {
-    isSearchUserLoading.value = isLoading;
-  }
+  const { loading: isSearchUserLoading, runPage, hasNext, clear } = useSearchRequest();
 
   async function searchUser() {
     searchUserParams.value = {
@@ -40,10 +35,16 @@ export function useSearchUser() {
   }
 
   async function handleMoreSearchUser(go: number | null = null) {
-    await searchGuard.runLatest(setSearchUserLoading, (isCurrent) => moreSearchUser(go, searchUserParams.value, isCurrent));
+    const params = { ...searchUserParams.value };
+    await runPage(params.n, async (isCurrent) => {
+      const received = await moreSearchUser(go, params, isCurrent);
+      if (isCurrent()) searchUserParams.value = params;
+      return received;
+    });
   }
 
   function clearUserSearch() {
+    clear();
     searchUserParams.value = createDefaultSearchUserParams();
   }
 
@@ -51,6 +52,7 @@ export function useSearchUser() {
     searchUserParams,
     searchUserSortByLastLoggedIn,
     isSearchUserLoading,
+    hasNext,
     searchUser,
     handleMoreSearchUser,
     clearUserSearch,

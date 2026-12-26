@@ -1,4 +1,5 @@
 import { ref } from "vue";
+import { useSearchRequest } from "./use-search-request";
 import { storeToRefs } from "pinia";
 import type { LimitedGroup, SearchGroups } from "vrchat";
 
@@ -22,7 +23,7 @@ export function useSearchGroup() {
 
   const searchGroupParams = ref<SearchGroupParams>(createDefaultSearchGroupParams());
   const searchGroupResults = ref<Json<LimitedGroup>[]>([]);
-  const isSearchGroupLoading = ref(false);
+  const { loading: isSearchGroupLoading, runPage, hasNext, clear } = useSearchRequest();
 
   async function searchGroup() {
     searchGroupParams.value = {
@@ -33,30 +34,23 @@ export function useSearchGroup() {
   }
 
   async function moreSearchGroup(go?: number) {
-    const params = searchGroupParams.value;
-    if (go) {
-      const offset = (params.offset ?? 0) + (params.n ?? 0) * go;
-      params.offset = offset < 0 ? 0 : offset;
-    }
-    isSearchGroupLoading.value = true;
-    await groupRequest
-      .groupSearch(params)
-      .finally(() => {
-        isSearchGroupLoading.value = false;
-      })
-      .then((args) => {
-        const map = new Map<string, Json<LimitedGroup>>();
-        for (const json of args.json) {
-          if (json.id !== undefined) {
-            map.set(json.id, json);
-          }
-        }
-        searchGroupResults.value = Array.from(map.values());
-        return args;
-      });
+    const params = { ...searchGroupParams.value };
+    if (go) params.offset = Math.max(0, (params.offset ?? 0) + (params.n ?? 0) * go);
+    await runPage(params.n ?? 60, async (isCurrent) => {
+      const args = await groupRequest.groupSearch(params);
+      if (!isCurrent()) return 0;
+      searchGroupParams.value = params;
+      const map = new Map<string, Json<LimitedGroup>>();
+      for (const json of args.json) {
+        if (json.id !== undefined) map.set(json.id, json);
+      }
+      searchGroupResults.value = Array.from(map.values());
+      return args.json.length;
+    });
   }
 
   function clearGroupSearch() {
+    clear();
     searchGroupParams.value = createDefaultSearchGroupParams();
     searchGroupResults.value = [];
   }
@@ -65,6 +59,7 @@ export function useSearchGroup() {
     searchGroupParams,
     searchGroupResults,
     isSearchGroupLoading,
+    hasNext,
     searchGroup,
     moreSearchGroup,
     clearGroupSearch,

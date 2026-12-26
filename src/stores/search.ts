@@ -77,29 +77,23 @@ export const useSearchStore = defineStore("Search", () => {
         params.offset = 0;
       }
     }
-    await userRequest.getUsers(params).then((args) => {
-      if (!isCurrent()) {
-        return args;
-      }
-      for (const json of args.json) {
-        if (!json.displayName) {
-          console.error("getUsers gave us garbage", json);
-          continue;
-        }
+    const { json: users } = await userRequest.getUsers(params);
+    if (!isCurrent()) return 0;
 
-        applyUser(json);
+    const unique = new Map<string, VrcxUser>();
+    let missingNames = 0;
+    for (const user of users) {
+      if (!user.displayName) {
+        missingNames++;
+        continue;
       }
-
-      const map = new Map<string, VrcxUser>();
-      for (const json of args.json) {
-        const cached: unknown = userStore.cachedUsers.get(json.id);
-        if (isVrcxUser(cached)) {
-          map.set(cached.id, cached);
-        }
-      }
-      searchUserResults.value = Array.from(map.values());
-      return args;
-    });
+      applyUser(user);
+      const cached: unknown = userStore.cachedUsers.get(user.id);
+      if (isVrcxUser(cached)) unique.set(cached.id, cached);
+    }
+    if (missingNames) console.warn("User search results without a display name:", missingNames);
+    searchUserResults.value = Array.from(unique.values());
+    return users.length;
   }
 
   async function directAccessPaste() {

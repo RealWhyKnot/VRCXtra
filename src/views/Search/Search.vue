@@ -9,6 +9,14 @@
           <TabsTrigger value="group">{{ t("view.search.group.header") }}</TabsTrigger>
           <TabsTrigger value="marketplace">{{ t("view.search.marketplace.header") }}</TabsTrigger>
         </TabsList>
+        <ListFilters
+          :key="activeSearchTab"
+          v-model="filters"
+          :groups="filterGroups"
+          :count="resultCount"
+          :busy="busy"
+          :scope="activeSearchTab === 'avatar' ? undefined : t('filters.page')"
+        />
         <div class="flex min-w-0 flex-[1_1_14rem] items-center gap-2">
           <InputGroupField
             :model-value="searchText"
@@ -75,7 +83,7 @@
                 </ItemContent>
               </Item>
             </template>
-            <DataTableEmpty v-else type="nodata" />
+            <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
           </div>
         </div>
         <SearchPagination
@@ -141,7 +149,7 @@
                 </Item>
               </ItemGroup>
             </template>
-            <DataTableEmpty v-else type="nodata" />
+            <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
           </div>
         </div>
         <SearchPagination
@@ -215,7 +223,7 @@
                 </Item>
               </ItemGroup>
             </template>
-            <DataTableEmpty v-else type="nodata" />
+            <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
           </div>
         </div>
         <SearchPagination
@@ -265,7 +273,7 @@
               </Item>
             </ItemGroup>
           </template>
-          <DataTableEmpty v-else type="nodata" />
+          <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
         </div>
         <SearchPagination
           :show="paginationConfig.show"
@@ -310,7 +318,7 @@
               </ItemContent>
             </Item>
           </template>
-          <DataTableEmpty v-else type="nodata" />
+          <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
         </div>
         <SearchPagination
           :show="paginationConfig.show"
@@ -368,22 +376,16 @@ import { useAppearanceSettingsStore } from "../../stores/settings/appearance";
 import { useAuthStore } from "../../stores/auth";
 import { useAvatarProviderStore } from "../../stores/avatar-provider";
 import { useSearchStore } from "../../stores/search";
-import { commaNumber, replaceBioSymbols } from "../../shared/utils/base/string";
+import { replaceBioSymbols } from "../../shared/utils/base/string";
 import { convertFileUrlToImageUrl } from "../../shared/utils/common";
 import { languageClass } from "../../shared/utils/user";
-import { logFailure } from "../../stores/log-failure";
-import type { Json } from "../../types/vrcx";
-import type { Avatar as AvatarModel } from "vrchat";
 import { useUserDisplay } from "../../composables/use-user-display";
 import { showAvatarDialog } from "../../coordinators/avatar-coordinator";
 import { showGroupDialog } from "../../coordinators/group-dialog-coordinator";
 import { showUserDialog } from "../../coordinators/user-coordinator";
 import { showWorldDialog } from "../../coordinators/world-coordinator";
-import { useSearchAvatar } from "./composables/use-search-avatar";
-import { useSearchWorld } from "./composables/use-search-world";
-import { useSearchUser } from "./composables/use-search-user";
-import { useSearchGroup } from "./composables/use-search-group";
-import { useSearchMarketplace } from "./composables/use-search-marketplace";
+import ListFilters from "@/components/filters/ListFilters.vue";
+import { formatMarketplacePrice, useSearchResults } from "./composables/use-search-results";
 
 defineOptions({ name: "SearchView" });
 
@@ -397,7 +399,7 @@ function handleAvatarProviderSelect(value: AcceptableValue | AcceptableValue[]) 
   }
 }
 
-const { searchText, searchUserResults } = storeToRefs(useSearchStore());
+const { searchText } = storeToRefs(useSearchStore());
 const { clearSearch } = useSearchStore();
 const { cachedConfig } = storeToRefs(useAuthStore());
 
@@ -435,116 +437,48 @@ const searchPlaceholder = computed(() => {
   return t("view.search.search_placeholder");
 });
 
-const { searchUserParams, searchUserSortByLastLoggedIn, isSearchUserLoading, searchUser, handleMoreSearchUser, clearUserSearch } = useSearchUser();
-
-const { searchAvatarPageNum, searchAvatarResults, searchAvatarPage, isSearchAvatarLoading, searchAvatar, moreSearchAvatar, clearAvatarSearch } =
-  useSearchAvatar();
-
 const {
-  searchWorldLabs,
-  searchWorldParams,
-  searchWorldCategoryIndex,
+  filters,
+  filterGroups,
+  resultCount,
+  paginationConfig,
+  busy,
+  clearResults,
+  runSearchTask,
+  searchUserResults,
+  searchUserSortByLastLoggedIn,
+  isSearchUserLoading,
+  searchUser,
   searchWorldResults,
+  searchWorldLabs,
+  searchWorldCategoryIndex,
   isSearchWorldLoading,
   searchWorld,
-  moreSearchWorld,
   handleSearchWorldCategorySelect,
-  clearWorldSearch,
-} = useSearchWorld();
-
-const { searchGroupParams, searchGroupResults, isSearchGroupLoading, searchGroup, moreSearchGroup, clearGroupSearch } = useSearchGroup();
-
-const {
-  searchMarketplaceParams,
+  searchAvatarPage,
+  isSearchAvatarLoading,
+  searchAvatar,
+  searchGroupResults,
+  isSearchGroupLoading,
+  searchGroup,
   searchMarketplaceResults,
-  searchMarketplaceHasNext,
   isSearchMarketplaceLoading,
   searchMarketplace,
-  moreSearchMarketplace,
-  clearMarketplaceSearch,
-} = useSearchMarketplace();
+  hasMarketplaceResults,
+} = useSearchResults(activeSearchTab);
 
 watch(activeSearchTab, (tab) => {
-  if (tab === "marketplace" && !searchText.value && !searchMarketplaceResults.value.length && !isSearchMarketplaceLoading.value) {
+  if (tab === "marketplace" && !searchText.value && !hasMarketplaceResults.value && !isSearchMarketplaceLoading.value) {
     runSearchTask(searchMarketplace());
   }
 });
-
-const pageSize = 60;
-const paginationConfig = computed(() => {
-  switch (activeSearchTab.value) {
-    case "user":
-      return {
-        show: searchUserResults.value.length > 0 && !isSearchUserLoading.value,
-        prevDisabled: !searchUserParams.value.offset,
-        nextDisabled: searchUserResults.value.length < pageSize,
-        onPrev: () => runSearchTask(handleMoreSearchUser(-1)),
-        onNext: () => runSearchTask(handleMoreSearchUser(1)),
-      };
-    case "world":
-      return {
-        show: searchWorldResults.value.length > 0 && !isSearchWorldLoading.value,
-        prevDisabled: !searchWorldParams.value.offset,
-        nextDisabled: searchWorldResults.value.length < pageSize,
-        onPrev: () => moreSearchWorld(-1),
-        onNext: () => moreSearchWorld(1),
-      };
-    case "avatar":
-      return {
-        show: searchAvatarPage.value.length > 0 && !isSearchAvatarLoading.value,
-        prevDisabled: !searchAvatarPageNum.value,
-        nextDisabled: searchAvatarResults.value.length < 10 || (searchAvatarPageNum.value + 1) * 10 >= searchAvatarResults.value.length,
-        onPrev: () => moreSearchAvatar(-1),
-        onNext: () => moreSearchAvatar(1),
-      };
-    case "marketplace":
-      return {
-        show: searchMarketplaceResults.value.length > 0 && !isSearchMarketplaceLoading.value,
-        prevDisabled: !searchMarketplaceParams.value.offset,
-        nextDisabled: !searchMarketplaceHasNext.value,
-        onPrev: () => runSearchTask(moreSearchMarketplace(-1)),
-        onNext: () => runSearchTask(moreSearchMarketplace(1)),
-      };
-    case "group":
-      return {
-        show: searchGroupResults.value.length > 0 && !isSearchGroupLoading.value,
-        prevDisabled: !searchGroupParams.value.offset,
-        nextDisabled: searchGroupResults.value.length < pageSize,
-        onPrev: () => runSearchTask(moreSearchGroup(-1)),
-        onNext: () => runSearchTask(moreSearchGroup(1)),
-      };
-    default:
-      return { show: false, prevDisabled: true, nextDisabled: true, onPrev: () => undefined, onNext: () => undefined };
-  }
-});
-
-function runSearchTask(task: Promise<unknown>) {
-  void task.catch(logFailure("Search request failed:"));
-}
 
 function getSmallThumbnailUrl(url: string | null | undefined) {
   return convertFileUrlToImageUrl(url);
 }
 
-function formatMarketplacePrice(avatar: Json<AvatarModel>) {
-  const prices = (avatar.publishedListings ?? []).map((listing) => listing.priceTokens).filter((price): price is number => typeof price === "number");
-  const lowestPrice = prices.length ? Math.min(...prices) : avatar.lowestPrice;
-  const highestPrice = prices.length ? Math.max(...prices) : avatar.highestPrice;
-  if (lowestPrice == null) {
-    return "";
-  }
-  if (highestPrice == null || highestPrice === lowestPrice) {
-    return `${commaNumber(lowestPrice)}V`;
-  }
-  return `${commaNumber(lowestPrice)}V \u2013 ${commaNumber(highestPrice)}V`;
-}
-
 function handleClearSearch() {
-  clearUserSearch();
-  clearWorldSearch();
-  clearAvatarSearch();
-  clearGroupSearch();
-  clearMarketplaceSearch();
+  clearResults();
   clearSearch();
 }
 

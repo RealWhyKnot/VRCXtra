@@ -1,4 +1,5 @@
 import { ref } from "vue";
+import { useSearchRequest } from "./use-search-request";
 import { storeToRefs } from "pinia";
 import type { AcceptableValue } from "reka-ui";
 import type { DynamicContentRow, SearchWorlds } from "vrchat";
@@ -54,7 +55,7 @@ export function useSearchWorld() {
   const searchWorldParams = ref<SearchWorldParams>(createDefaultSearchWorldParams());
   const searchWorldCategoryIndex = ref<number | null>(null);
   const searchWorldResults = ref<WorldRef[]>([]);
-  const isSearchWorldLoading = ref(false);
+  const { loading: isSearchWorldLoading, runPage, hasNext, clear } = useSearchRequest();
 
   function searchWorld(row: SearchWorldRow) {
     searchWorldOption.value = "";
@@ -119,7 +120,7 @@ export function useSearchWorld() {
     }
 
     searchWorldParams.value = params;
-    moreSearchWorld();
+    moreSearchWorld().catch(logFailure("Searching worlds failed:"));
   }
 
   function handleSearchWorldCategorySelect(value: AcceptableValue | AcceptableValue[]) {
@@ -130,32 +131,24 @@ export function useSearchWorld() {
   }
 
   function moreSearchWorld(go?: number) {
-    const params = searchWorldParams.value;
-    if (go) {
-      const offset = (params.offset ?? 0) + (params.n ?? 0) * go;
-      params.offset = offset < 0 ? 0 : offset;
-    }
-    isSearchWorldLoading.value = true;
-    void worldRequest
-      .getWorlds(params, searchWorldOption.value)
-      .finally(() => {
-        isSearchWorldLoading.value = false;
-      })
-      .then((args) => {
-        const map = new Map<string, WorldRef>();
-        for (const json of args.json) {
-          const ref = cachedWorlds.get(json.id);
-          if (ref !== undefined) {
-            map.set(ref.id, ref);
-          }
-        }
-        searchWorldResults.value = Array.from(map.values());
-        return args;
-      })
-      .catch(logFailure("Searching worlds failed:"));
+    const params = { ...searchWorldParams.value };
+    if (go) params.offset = Math.max(0, (params.offset ?? 0) + (params.n ?? 0) * go);
+    return runPage(params.n ?? 60, async (isCurrent) => {
+      const args = await worldRequest.getWorlds(params, searchWorldOption.value);
+      if (!isCurrent()) return 0;
+      searchWorldParams.value = params;
+      const map = new Map<string, WorldRef>();
+      for (const json of args.json) {
+        const world = cachedWorlds.get(json.id);
+        if (world) map.set(world.id, world);
+      }
+      searchWorldResults.value = Array.from(map.values());
+      return args.json.length;
+    });
   }
 
   function clearWorldSearch() {
+    clear();
     searchWorldParams.value = createDefaultSearchWorldParams();
     searchWorldResults.value = [];
   }
@@ -167,6 +160,7 @@ export function useSearchWorld() {
     searchWorldCategoryIndex,
     searchWorldResults,
     isSearchWorldLoading,
+    hasNext,
     searchWorld,
     moreSearchWorld,
     handleSearchWorldCategorySelect,
