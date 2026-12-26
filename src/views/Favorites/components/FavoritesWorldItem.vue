@@ -12,7 +12,13 @@
         </ItemMedia>
         <ItemContent class="min-w-0">
           <ItemTitle class="w-full items-start">
-            <span class="min-w-0 line-clamp-2 whitespace-normal break-words leading-snug" :title="displayName">{{ displayName }}</span>
+            <button
+              type="button"
+              class="min-h-6 min-w-0 cursor-pointer line-clamp-2 text-left whitespace-normal wrap-anywhere leading-snug"
+              :title="displayName"
+            >
+              {{ displayName }}
+            </button>
             <AlertTriangle v-if="showUnavailable" :title="t('view.favorite.unavailable_tooltip')" class="mt-px size-4 shrink-0" />
             <Lock v-if="isPrivateWorld" :title="t('view.favorite.private')" class="mt-px size-4 shrink-0" />
           </ItemTitle>
@@ -21,12 +27,12 @@
           </ItemDescription>
         </ItemContent>
         <ItemActions v-if="editMode && !isLocalFavorite" @click.stop>
-          <Checkbox v-model="isSelected" />
+          <Checkbox v-model="isSelected" :aria-label="displayName" />
         </ItemActions>
         <ItemActions v-else-if="!editMode">
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <Button size="icon-sm" variant="ghost" class="rounded-full" :aria-label="t('nav_tooltip.manage')" @click.stop>
+              <Button size="icon-sm" variant="ghost" class="rounded-full" :aria-label="`${t('nav_tooltip.manage')} ${displayName}`" @click.stop>
                 <MoreHorizontal class="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>

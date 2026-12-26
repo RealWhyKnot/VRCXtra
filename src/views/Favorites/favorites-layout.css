@@ -11,13 +11,11 @@
 .group-item {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  padding: 8px;
-  cursor: pointer;
+  transition: background-color 100ms ease;
 }
 
 .group-item:hover {
   background-color: var(--accent);
-  box-shadow: var(--shadow-sm);
 }
 
 .group-item-public {
@@ -75,8 +73,4 @@
   transform: translateY(var(--favorites-virtual-start, 0));
   box-sizing: border-box;
   padding-bottom: var(--favorites-card-gap, 12px);
-}
-
-.favorites-card-list::after {
-  content: "";
 }

@@ -21,7 +21,9 @@
           <IconFrame :icon-frame="favorite.ref.iconFrame ?? ''" />
         </ItemMedia>
         <ItemContent class="min-w-0">
-          <ItemTitle class="truncate max-w-full" :style="displayNameStyle">{{ displayName }}</ItemTitle>
+          <ItemTitle class="x-user-colour truncate max-w-full" :style="{ '--user-colour': favorite.ref.$userColour }"
+            ><button type="button" class="x-text-link" :title="displayName">{{ displayName }}</button></ItemTitle
+          >
           <ItemDescription class="truncate line-clamp-1 text-xs!">
             <template v-if="favorite.ref.location !== 'offline'">
               <Location :location="favorite.ref.location" :traveling="favorite.ref.travelingToLocation" :link="false" />
@@ -32,11 +34,11 @@
           </ItemDescription>
         </ItemContent>
         <ItemActions v-if="editMode" @click.stop>
-          <Checkbox v-model="isSelected" />
+          <Checkbox v-model="isSelected" :aria-label="displayName" />
         </ItemActions>
         <DropdownMenu v-else>
           <DropdownMenuTrigger as-child>
-            <Button size="icon-sm" variant="ghost" class="rounded-full" :aria-label="t('nav_tooltip.manage')" @click.stop>
+            <Button size="icon-sm" variant="ghost" class="rounded-full" :aria-label="`${t('nav_tooltip.manage')} ${displayName}`" @click.stop>
               <MoreHorizontal class="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -86,7 +88,7 @@
         <ItemDescription class="truncate line-clamp-1">{{ favorite.id }}</ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Button class="rounded-full h-6 w-6" size="icon-sm" variant="outline" @click.stop="handleDeleteFavorite">
+        <Button class="rounded-full h-6 w-6" size="icon-sm" variant="outline" :aria-label="deleteMenuLabel" @click.stop="handleDeleteFavorite">
           <Trash2 class="h-4 w-4" />
         </Button>
       </ItemActions>
@@ -195,15 +197,6 @@ const displayName = computed(() => {
     return props.favorite.name;
   }
   return props.favorite.id;
-});
-
-const displayNameStyle = computed(() => {
-  if (props.favorite.ref?.$userColour) {
-    return {
-      color: props.favorite.ref.$userColour,
-    };
-  }
-  return {};
 });
 
 const itemStyle = computed(() => ({

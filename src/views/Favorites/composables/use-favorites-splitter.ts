@@ -45,6 +45,7 @@ export function useFavoritesSplitter(options: FavoritesSplitterOptions) {
   const splitterGroupRef = ref<unknown>(null);
   const splitterPanelRef = ref<unknown>(null);
   const splitterWidth = ref(splitterFallbackWidth);
+  const compact = computed(() => splitterWidth.value < 560);
   const splitterDraggingCount = ref(0);
   let splitterObserver: ResizeObserver | null = null;
 
@@ -85,7 +86,7 @@ export function useFavoritesSplitter(options: FavoritesSplitterOptions) {
       return;
     }
 
-    if (splitterDraggingCount.value === 0) {
+    if (compact.value || splitterDraggingCount.value === 0) {
       return;
     }
 
@@ -110,7 +111,7 @@ export function useFavoritesSplitter(options: FavoritesSplitterOptions) {
     splitterWidth.value = width;
     const targetSize = pxToPercent(splitterSize.value, width, 0);
     const panel = splitterPanelRef.value;
-    if (isPanelHandle(panel)) {
+    if (!compact.value && isPanelHandle(panel)) {
       panel.resize(targetSize);
     }
   };
@@ -153,6 +154,7 @@ export function useFavoritesSplitter(options: FavoritesSplitterOptions) {
   return {
     splitterGroupRef,
     splitterPanelRef,
+    compact,
     defaultSize: defaultSizePercent,
     minSize: minSizePercent,
     maxSize: maxSizePercent,

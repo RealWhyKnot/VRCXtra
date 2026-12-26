@@ -1,166 +1,153 @@
 <template>
   <div class="x-container">
-    <div class="flex flex-col h-full min-h-0 pb-0">
-      <FavoritesToolbar
-        v-model:search-query="worldFavoriteSearch"
-        v-model:search-mode="worldSearchMode"
-        v-model:toolbar-menu-open="worldToolbarMenuOpen"
-        v-model:card-scale-value="worldCardScaleValue"
-        v-model:card-spacing-value="worldCardSpacingValue"
-        :sort-value="worldSortValue"
-        :extra-sort-options="worldExtraSortOptions"
-        :search-placeholder="worldSearchPlaceholder"
-        :search-mode-visible="true"
-        :card-scale-percent="worldCardScalePercent"
-        :card-scale-slider="worldCardScaleSlider"
-        :card-spacing-percent="worldCardSpacingPercent"
-        :card-spacing-slider="worldCardSpacingSlider"
-        @update:sort-value="handleSortValueChange"
-        @search="searchWorldFavorites"
-        @import="handleWorldImportClick"
-        @export="handleWorldExportClick"
-      />
-      <ResizablePanelGroup :ref="splitter.splitterGroupRef" direction="horizontal" class="flex-1 min-h-0 favorites-splitter" @layout="handleLayout">
-        <ResizablePanel
-          :ref="splitter.splitterPanelRef"
-          :default-size="splitterDefaultSize"
-          :min-size="splitterMinSize"
-          :max-size="splitterMaxSize"
-          :collapsed-size="0"
-          collapsible
-          :order="1"
-        >
-          <FavoritesWorldGroupSidebar
-            v-model:new-local-group-name="newLocalGroupName"
-            :has-search-input="hasSearchInput"
-            :is-group-active="isGroupActive"
-            :handle-group-click="handleGroupClick"
-            :world-group-placeholders="worldGroupPlaceholders"
-            :active-group-menu="activeGroupMenu"
-            :remote-group-menu-key="remoteGroupMenuKey"
-            :handle-group-menu-visible="handleGroupMenuVisible"
-            :handle-visibility-selection="handleVisibilitySelection"
-            :handle-remote-rename="handleRemoteRename"
-            :handle-remote-clear="handleRemoteClear"
-            :handle-refresh-favorites="handleRefreshFavorites"
-            :is-refreshing-local-favorites="refreshingLocalFavorites"
-            :refresh-local-world-favorites="refreshLocalWorldFavorites"
-            :cancel-local-world-refresh="cancelLocalRefresh"
-            :local-group-menu-key="localGroupMenuKey"
-            :handle-local-rename="handleLocalRename"
-            :handle-local-delete="handleLocalDelete"
-            :is-creating-local-group="isCreatingLocalGroup"
-            :start-local-group-creation="startLocalGroupCreation"
-            :new-local-group-input="localGroups.newLocalGroupInput"
-            :handle-local-group-creation-confirm="handleLocalGroupCreationConfirm"
-            :cancel-local-group-creation="cancelLocalGroupCreation"
-          />
-        </ResizablePanel>
-        <ResizableHandle @dragging="splitterSetDragging" />
-        <ResizablePanel :order="2">
-          <div class="flex flex-col h-full min-h-0 pl-[26px]">
-            <FavoritesContentHeader
-              v-model:edit-mode="worldEditMode"
-              :edit-mode-disabled="isSearchActive"
-              :edit-mode-visible="worldEditMode && !isSearchActive"
-              :is-all-selected="isAllWorldsSelected"
-              :has-selection="hasWorldSelection"
-              @toggle-select-all="toggleSelectAllWorlds"
-              @clear-selection="clearSelectedWorlds"
-              @copy-selection="copySelectedWorlds"
-              @bulk-unfavorite="showWorldBulkUnfavoriteSelectionConfirm"
+    <FavoritesPanels v-model:groups-open="groupsOpen" config-key="VRCX_FavoritesWorldSplitter">
+      <template #toolbar>
+        <FavoritesToolbar
+          v-model:search-query="worldFavoriteSearch"
+          v-model:search-mode="worldSearchMode"
+          v-model:toolbar-menu-open="worldToolbarMenuOpen"
+          v-model:card-scale-value="worldCardScaleValue"
+          v-model:card-spacing-value="worldCardSpacingValue"
+          :sort-value="worldSortValue"
+          :extra-sort-options="worldExtraSortOptions"
+          :search-placeholder="worldSearchPlaceholder"
+          :search-mode-visible="true"
+          :card-scale-percent="worldCardScalePercent"
+          :card-scale-slider="worldCardScaleSlider"
+          :card-spacing-percent="worldCardSpacingPercent"
+          :card-spacing-slider="worldCardSpacingSlider"
+          @update:sort-value="handleSortValueChange"
+          @search="searchWorldFavorites"
+          @import="handleWorldImportClick"
+          @export="handleWorldExportClick"
+        />
+      </template>
+      <template #groups>
+        <FavoritesWorldGroupSidebar
+          v-model:new-local-group-name="newLocalGroupName"
+          :has-search-input="hasSearchInput"
+          :is-group-active="isGroupActive"
+          :handle-group-click="handleGroupClick"
+          :world-group-placeholders="worldGroupPlaceholders"
+          :active-group-menu="activeGroupMenu"
+          :remote-group-menu-key="remoteGroupMenuKey"
+          :handle-group-menu-visible="handleGroupMenuVisible"
+          :handle-visibility-selection="handleVisibilitySelection"
+          :handle-remote-rename="handleRemoteRename"
+          :handle-remote-clear="handleRemoteClear"
+          :handle-refresh-favorites="handleRefreshFavorites"
+          :is-refreshing-local-favorites="refreshingLocalFavorites"
+          :refresh-local-world-favorites="refreshLocalWorldFavorites"
+          :cancel-local-world-refresh="cancelLocalRefresh"
+          :local-group-menu-key="localGroupMenuKey"
+          :handle-local-rename="handleLocalRename"
+          :handle-local-delete="handleLocalDelete"
+          :is-creating-local-group="isCreatingLocalGroup"
+          :start-local-group-creation="startLocalGroupCreation"
+          :new-local-group-input="localGroups.newLocalGroupInput"
+          :handle-local-group-creation-confirm="handleLocalGroupCreationConfirm"
+          :cancel-local-group-creation="cancelLocalGroupCreation"
+        />
+      </template>
+      <FavoritesContentHeader
+        v-model:edit-mode="worldEditMode"
+        :edit-mode-disabled="isSearchActive"
+        :edit-mode-visible="worldEditMode && !isSearchActive"
+        :is-all-selected="isAllWorldsSelected"
+        :has-selection="hasWorldSelection"
+        @toggle-select-all="toggleSelectAllWorlds"
+        @clear-selection="clearSelectedWorlds"
+        @copy-selection="copySelectedWorlds"
+        @bulk-unfavorite="showWorldBulkUnfavoriteSelectionConfirm"
+      >
+        <template #title>
+          <span v-if="isSearchActive">{{ t("view.favorite.worlds.search") }}</span>
+          <template v-else-if="activeRemoteGroup">
+            <span
+              >{{ activeRemoteGroup.displayName }} &nbsp;<small>{{ activeRemoteGroup.count }}/{{ activeRemoteGroup.capacity }}</small></span
             >
-              <template #title>
-                <span v-if="isSearchActive">{{ t("view.favorite.worlds.search") }}</span>
-                <template v-else-if="activeRemoteGroup">
-                  <span
-                    >{{ activeRemoteGroup.displayName }} &nbsp;<small>{{ activeRemoteGroup.count }}/{{ activeRemoteGroup.capacity }}</small></span
-                  >
-                </template>
-                <span v-else-if="activeLocalGroupName">
-                  {{ activeLocalGroupName }}
-                  <small>{{ activeLocalGroupCount }}</small>
-                </span>
-                <span v-else>No Group Selected</span>
-              </template>
-            </FavoritesContentHeader>
-            <div :ref="worldCardScaling.containerRef" class="flex-1 min-h-0">
-              <template v-if="isSearchActive">
-                <div class="h-full pr-2 overflow-auto">
-                  <template v-if="worldFavoriteSearchResults.length">
-                    <div class="favorites-card-list" :style="worldFavoritesGridStyle(worldFavoriteSearchResults.length)">
-                      <FavoritesWorldItem v-for="favorite in worldFavoriteSearchResults" :key="favorite.id" :favorite="favorite" is-local-favorite />
-                    </div>
-                  </template>
-                  <div v-else class="flex items-center justify-center text-[13px] h-full">
-                    <DataTableEmpty type="nomatch" />
-                  </div>
-                </div>
-              </template>
-              <template v-else>
-                <div v-if="activeRemoteGroup && isRemoteGroupSelected" class="h-full pr-2 overflow-auto">
-                  <template v-if="currentRemoteFavorites.length">
-                    <div class="favorites-card-list" :style="worldFavoritesGridStyle(currentRemoteFavorites.length)">
-                      <FavoritesWorldItem
-                        v-for="favorite in currentRemoteFavorites"
-                        :key="favorite.id"
-                        :group="activeRemoteGroup"
-                        :favorite="favorite"
-                        :edit-mode="worldEditMode"
-                        :selected="selectedFavoriteWorlds.includes(favorite.id)"
-                        @toggle-select="toggleWorldSelection(favorite.id, $event)"
-                      />
-                    </div>
-                  </template>
-                  <div v-else class="flex items-center justify-center text-[13px] h-full">
-                    <DataTableEmpty type="nodata" />
-                  </div>
-                </div>
-                <div
-                  v-else-if="activeLocalGroupName && isLocalGroupSelected"
-                  ref="localFavoritesViewportRef"
-                  class="h-full pr-2 overflow-x-hidden overflow-y-scroll focus-visible:ring-ring size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1"
-                  data-reka-scroll-area-viewport=""
-                  data-slot="scroll-area-viewport"
-                  tabindex="0"
-                >
-                  <template v-if="currentLocalFavorites.length">
-                    <div class="favorites-card-virtual" :style="localVirtualContainerStyle">
-                      <template v-for="item in localVirtualItems" :key="String(item.virtualItem.key)">
-                        <div
-                          v-if="item.row"
-                          :ref="measureLocalRow"
-                          class="favorites-card-virtual-row"
-                          :data-index="item.virtualItem.index"
-                          :style="{ '--favorites-virtual-start': `${item.virtualItem.start}px` }"
-                        >
-                          <div class="favorites-card-virtual-row-grid">
-                            <FavoritesWorldItem
-                              v-for="favorite in getLocalRowItems(item.row)"
-                              :key="favorite.key"
-                              :group="activeLocalGroupName"
-                              :favorite="favorite.favorite"
-                              :edit-mode="worldEditMode"
-                              is-local-favorite
-                            />
-                          </div>
-                        </div>
-                      </template>
-                    </div>
-                  </template>
-                  <div v-else class="flex items-center justify-center text-[13px] h-full">
-                    <DataTableEmpty type="nodata" />
-                  </div>
-                </div>
-                <div v-else class="flex items-center justify-center text-[13px] h-full">
-                  <DataTableEmpty type="nodata" />
-                </div>
-              </template>
+          </template>
+          <span v-else-if="activeLocalGroupName">
+            {{ activeLocalGroupName }}
+            <small>{{ activeLocalGroupCount }}</small>
+          </span>
+          <span v-else>No Group Selected</span>
+        </template>
+      </FavoritesContentHeader>
+      <div :ref="worldCardScaling.containerRef" class="flex-1 min-h-0">
+        <template v-if="isSearchActive">
+          <div class="h-full pr-2 overflow-auto">
+            <template v-if="worldFavoriteSearchResults.length">
+              <div class="favorites-card-list" :style="worldFavoritesGridStyle(worldFavoriteSearchResults.length)">
+                <FavoritesWorldItem v-for="favorite in worldFavoriteSearchResults" :key="favorite.id" :favorite="favorite" is-local-favorite />
+              </div>
+            </template>
+            <div v-else class="flex items-center justify-center text-[13px] h-full">
+              <DataTableEmpty type="nomatch" />
             </div>
           </div>
-        </ResizablePanel>
-      </ResizablePanelGroup>
-    </div>
+        </template>
+        <template v-else>
+          <div v-if="activeRemoteGroup && isRemoteGroupSelected" class="h-full pr-2 overflow-auto">
+            <template v-if="currentRemoteFavorites.length">
+              <div class="favorites-card-list" :style="worldFavoritesGridStyle(currentRemoteFavorites.length)">
+                <FavoritesWorldItem
+                  v-for="favorite in currentRemoteFavorites"
+                  :key="favorite.id"
+                  :group="activeRemoteGroup"
+                  :favorite="favorite"
+                  :edit-mode="worldEditMode"
+                  :selected="selectedFavoriteWorlds.includes(favorite.id)"
+                  @toggle-select="toggleWorldSelection(favorite.id, $event)"
+                />
+              </div>
+            </template>
+            <div v-else class="flex items-center justify-center text-[13px] h-full">
+              <DataTableEmpty type="nodata" />
+            </div>
+          </div>
+          <div
+            v-else-if="activeLocalGroupName && isLocalGroupSelected"
+            ref="localFavoritesViewportRef"
+            class="h-full pr-2 overflow-x-hidden overflow-y-scroll focus-visible:ring-ring size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1"
+            data-reka-scroll-area-viewport=""
+            data-slot="scroll-area-viewport"
+            tabindex="0"
+          >
+            <template v-if="currentLocalFavorites.length">
+              <div class="favorites-card-virtual" :style="localVirtualContainerStyle">
+                <template v-for="item in localVirtualItems" :key="String(item.virtualItem.key)">
+                  <div
+                    v-if="item.row"
+                    :ref="measureLocalRow"
+                    class="favorites-card-virtual-row"
+                    :data-index="item.virtualItem.index"
+                    :style="{ '--favorites-virtual-start': `${item.virtualItem.start}px` }"
+                  >
+                    <div class="favorites-card-virtual-row-grid">
+                      <FavoritesWorldItem
+                        v-for="favorite in getLocalRowItems(item.row)"
+                        :key="favorite.key"
+                        :group="activeLocalGroupName"
+                        :favorite="favorite.favorite"
+                        :edit-mode="worldEditMode"
+                        is-local-favorite
+                      />
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <div v-else class="flex items-center justify-center text-[13px] h-full">
+              <DataTableEmpty type="nodata" />
+            </div>
+          </div>
+          <div v-else class="flex items-center justify-center text-[13px] h-full">
+            <DataTableEmpty type="nodata" />
+          </div>
+        </template>
+      </div>
+    </FavoritesPanels>
     <WorldExportDialog v-model:world-export-dialog-visible="worldExportDialogVisible" />
   </div>
 </template>
@@ -174,9 +161,6 @@ import { useAppearanceSettingsStore } from "../../stores/settings/appearance";
 import { useFavoriteStore } from "../../stores/favorite";
 import { useModalStore } from "../../stores/modal";
 import { logFailure } from "../../stores/log-failure";
-import ResizableHandle from "../../components/ui/resizable/ResizableHandle.vue";
-import ResizablePanel from "../../components/ui/resizable/ResizablePanel.vue";
-import ResizablePanelGroup from "../../components/ui/resizable/ResizablePanelGroup.vue";
 import { favoriteRequest } from "../../api/favorite";
 import { worldRequest } from "../../api/world";
 import { debounce } from "../../shared/utils/common";
@@ -185,12 +169,12 @@ import { useFavoritesGroupPanel } from "./composables/use-favorites-group-panel.
 import { useFavoritesLocalGroups } from "./composables/use-favorites-local-groups.ts";
 import { useFavoritesLocalRefresh } from "./composables/use-favorites-local-refresh.ts";
 import { useFavoritesLocalVirtualRows } from "./composables/use-favorites-local-virtual-rows.ts";
-import { useFavoritesSplitter } from "./composables/use-favorites-splitter.ts";
 import { useWorldGroupActions } from "./composables/use-world-group-actions.ts";
 import { newLocalWorldFavoriteGroup, refreshFavorites, getLocalWorldFavorites } from "../../coordinators/favorite-coordinator";
 import { isWorldSearchEntry, toLocalWorldEntry, toWorldFavoriteEntry } from "./world-favorite-entries";
 import type { WorldFavoriteEntry, WorldSearchEntry } from "./world-favorite-entries";
 
+import FavoritesPanels from "./components/FavoritesPanels.vue";
 import FavoritesContentHeader from "./components/FavoritesContentHeader.vue";
 import FavoritesToolbar from "./components/FavoritesToolbar.vue";
 import FavoritesWorldGroupSidebar from "./components/FavoritesWorldGroupSidebar.vue";
@@ -245,8 +229,7 @@ const {
   cardSpacingValue: worldCardSpacingValue,
 } = worldCardScaling;
 
-const splitter = useFavoritesSplitter({ configKey: "VRCX_FavoritesWorldSplitter" });
-const { defaultSize: splitterDefaultSize, minSize: splitterMinSize, maxSize: splitterMaxSize, handleLayout, setDragging: splitterSetDragging } = splitter;
+const groupsOpen = ref(false);
 const worldExportDialogVisible = ref(false);
 const worldFavoriteSearch = ref("");
 const worldFavoriteSearchResults = ref<WorldSearchEntry[]>([]);
@@ -447,6 +430,7 @@ watch(
 );
 
 function handleGroupClick(type: string, key: string) {
+  groupsOpen.value = false;
   if (hasSearchInput.value) {
     worldFavoriteSearch.value = "";
     doSearchWorldFavorites("");

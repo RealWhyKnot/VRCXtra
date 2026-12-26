@@ -1,7 +1,7 @@
 <template>
   <div class="h-full pr-2 overflow-auto flex flex-col gap-3">
     <div class="flex flex-col gap-2">
-      <div class="flex items-center justify-between font-semibold text-sm mb-[9px]">
+      <div class="flex items-center justify-between font-semibold text-sm">
         <span>{{ t("view.favorite.worlds.vrchat_favorites") }}</span>
         <TooltipWrapper side="bottom" :content="t('view.favorite.refresh_favorites_tooltip')">
           <Button
@@ -19,72 +19,59 @@
       </div>
       <div class="flex flex-col gap-2">
         <template v-if="favoriteWorldGroups.length">
-          <div
+          <FavoritesGroupItem
             v-for="group in favoriteWorldGroups"
             :key="group.key"
-            :class="[
-              'group-item x-hover-card hover:shadow-sm',
-              `group-item-${group.visibility}`,
-              { 'is-active': !hasSearchInput && isGroupActive('remote', group.key) },
-            ]"
-            @click="handleGroupClick('remote', group.key)"
+            :name="group.displayName"
+            :active="!hasSearchInput && isGroupActive('remote', group.key)"
+            :count="group.count"
+            :capacity="group.capacity"
+            :visibility="group.visibility"
+            @select="handleGroupClick('remote', group.key)"
           >
-            <div class="flex items-start justify-between mb-1 text-[13px]">
-              <span class="font-semibold">{{ group.displayName }}</span>
-              <span class="text-xs">{{ group.count }}/{{ group.capacity }}</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="flex items-center gap-1.5">
-                <span class="text-[11px] text-muted-foreground">{{ t(`view.favorite.visibility.${group.visibility}`) }}</span>
-              </span>
-              <DropdownMenu
-                :open="activeGroupMenu === remoteGroupMenuKey(group.key)"
-                @update:open="handleGroupMenuVisible(remoteGroupMenuKey(group.key), $event)"
-              >
-                <DropdownMenuTrigger as-child>
-                  <Button class="rounded-full" variant="ghost" size="icon-sm" :aria-label="t('nav_tooltip.manage')" @click.stop>
-                    <MoreHorizontal />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="right" class="w-50">
-                  <DropdownMenuItem @click="handleRemoteRename(group)">
-                    <span>{{ t("view.favorite.rename_tooltip") }}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                      <span>{{ t("view.favorite.visibility_tooltip") }}</span>
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuPortal>
-                      <DropdownMenuSubContent side="right" align="start" class="w-[200px]">
-                        <DropdownMenuCheckboxItem
-                          v-for="visibility in worldGroupVisibilityOptions"
-                          :key="visibility"
-                          :model-value="group.visibility === visibility"
-                          indicator-position="right"
-                          @select="handleVisibilitySelection(group, visibility)"
-                        >
-                          <span>{{ t(`view.favorite.visibility.${visibility}`) }}</span>
-                        </DropdownMenuCheckboxItem>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuPortal>
-                  </DropdownMenuSub>
-                  <DropdownMenuItem variant="destructive" @click="handleRemoteClear(group)">
-                    <span>{{ t("view.favorite.clear") }}</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
+            <DropdownMenu
+              :open="activeGroupMenu === remoteGroupMenuKey(group.key)"
+              @update:open="handleGroupMenuVisible(remoteGroupMenuKey(group.key), $event)"
+            >
+              <DropdownMenuTrigger as-child>
+                <Button class="rounded-full" variant="ghost" size="icon-sm" :aria-label="`${t('nav_tooltip.manage')} ${group.displayName}`" @click.stop>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="right" class="w-50">
+                <DropdownMenuItem @click="handleRemoteRename(group)">
+                  <span>{{ t("view.favorite.rename_tooltip") }}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <span>{{ t("view.favorite.visibility_tooltip") }}</span>
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuPortal>
+                    <DropdownMenuSubContent side="right" align="start" class="w-[200px]">
+                      <DropdownMenuCheckboxItem
+                        v-for="visibility in worldGroupVisibilityOptions"
+                        :key="visibility"
+                        :model-value="group.visibility === visibility"
+                        indicator-position="right"
+                        @select="handleVisibilitySelection(group, visibility)"
+                      >
+                        <span>{{ t(`view.favorite.visibility.${visibility}`) }}</span>
+                      </DropdownMenuCheckboxItem>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuPortal>
+                </DropdownMenuSub>
+                <DropdownMenuItem variant="destructive" @click="handleRemoteClear(group)">
+                  <span>{{ t("view.favorite.clear") }}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </FavoritesGroupItem>
         </template>
         <template v-else>
           <div
             v-for="group in worldGroupPlaceholders"
             :key="group.key"
-            :class="[
-              'group-item x-hover-card hover:shadow-sm',
-              'pointer-events-none opacity-70',
-              { 'is-active': !hasSearchInput && isGroupActive('remote', group.key) },
-            ]"
+            :class="['group-item pointer-events-none p-2 opacity-70', { 'is-active': !hasSearchInput && isGroupActive('remote', group.key) }]"
           >
             <div class="flex items-start justify-between mb-1 text-[13px]">
               <span class="font-semibold">{{ group.displayName }}</span>
@@ -98,7 +85,7 @@
       </div>
     </div>
     <div class="flex flex-col gap-2">
-      <div class="flex items-center justify-between font-semibold text-sm mb-[9px]">
+      <div class="flex items-center justify-between font-semibold text-sm">
         <span>{{ t("view.favorite.worlds.local_favorites") }}</span>
         <Button
           v-if="!isRefreshingLocalFavorites"
@@ -116,46 +103,37 @@
       </div>
       <div class="flex flex-col gap-2">
         <template v-if="localWorldFavoriteGroups.length">
-          <div
+          <FavoritesGroupItem
             v-for="group in localWorldFavoriteGroups"
             :key="group"
-            :class="['group-item x-hover-card hover:shadow-sm', { 'is-active': !hasSearchInput && isGroupActive('local', group) }]"
-            @click="handleGroupClick('local', group)"
+            :name="group"
+            :active="!hasSearchInput && isGroupActive('local', group)"
+            :count="localWorldFavGroupLength(group)"
+            @select="handleGroupClick('local', group)"
           >
-            <div class="flex items-start justify-between mb-1 text-[13px]">
-              <span class="font-semibold">{{ group }}</span>
-              <div class="flex items-center flex-col">
-                <span class="text-xs">{{ localWorldFavGroupLength(group) }}</span>
-                <div class="flex items-center justify-between gap-2">
-                  <DropdownMenu :open="activeGroupMenu === localGroupMenuKey(group)" @update:open="handleGroupMenuVisible(localGroupMenuKey(group), $event)">
-                    <DropdownMenuTrigger as-child>
-                      <Button class="rounded-full" size="icon-sm" variant="ghost" @click.stop><Ellipsis /></Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent side="right" class="w-50">
-                      <DropdownMenuItem @click="handleLocalRename(group)">
-                        <span>{{ t("view.favorite.rename_tooltip") }}</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem variant="destructive" @click="handleLocalDelete(group)">
-                        <span>{{ t("view.favorite.delete_tooltip") }}</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </div>
-            </div>
-          </div>
+            <DropdownMenu :open="activeGroupMenu === localGroupMenuKey(group)" @update:open="handleGroupMenuVisible(localGroupMenuKey(group), $event)">
+              <DropdownMenuTrigger as-child>
+                <Button class="rounded-full" size="icon-sm" variant="ghost" :aria-label="`${t('nav_tooltip.manage')} ${group}`" @click.stop
+                  ><Ellipsis
+                /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="right" class="w-50">
+                <DropdownMenuItem @click="handleLocalRename(group)">
+                  <span>{{ t("view.favorite.rename_tooltip") }}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" @click="handleLocalDelete(group)">
+                  <span>{{ t("view.favorite.delete_tooltip") }}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </FavoritesGroupItem>
         </template>
         <div v-else class="text-center text-xs py-3">
           <DataTableEmpty type="nodata" />
         </div>
-        <div
-          v-if="!isCreatingLocalGroup"
-          class="group-item x-hover-card hover:shadow-sm border-dashed flex items-center justify-center gap-2 text-sm"
-          @click="startLocalGroupCreation"
-        >
-          <Plus />
-          <span>{{ t("view.favorite.worlds.new_group") }}</span>
-        </div>
+        <Button v-if="!isCreatingLocalGroup" size="sm" variant="outline" @click="startLocalGroupCreation">
+          <Plus />{{ t("view.favorite.worlds.new_group") }}
+        </Button>
         <InputGroupField
           v-else
           :ref="newLocalGroupInput"
@@ -173,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+import FavoritesGroupItem from "./FavoritesGroupItem.vue";
 import { Ellipsis, MoreHorizontal, Plus, RefreshCcw, RefreshCw } from "lucide-vue-next";
 import Button from "@/components/ui/button/Button.vue";
 import DataTableEmpty from "@/components/ui/data-table/DataTableEmpty.vue";

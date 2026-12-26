@@ -1,199 +1,182 @@
 <template>
   <div class="x-container">
-    <div class="flex flex-col h-full min-h-0 pb-0">
-      <FavoritesToolbar
-        v-model:search-query="avatarFavoriteSearch"
-        v-model:toolbar-menu-open="avatarToolbarMenuOpen"
-        v-model:card-scale-value="avatarCardScaleValue"
-        v-model:card-spacing-value="avatarCardSpacingValue"
-        :sort-value="sortFavorites ? 'date' : 'name'"
-        :search-placeholder="t('view.favorite.avatars.search')"
-        :card-scale-percent="avatarCardScalePercent"
-        :card-scale-slider="avatarCardScaleSlider"
-        :card-spacing-percent="avatarCardSpacingPercent"
-        :card-spacing-slider="avatarCardSpacingSlider"
-        @update:sort-value="handleSortFavoritesChange"
-        @search="searchAvatarFavorites"
-        @import="handleAvatarImportClick"
-        @export="handleAvatarExportClick"
-      />
-      <ResizablePanelGroup :ref="splitter.splitterGroupRef" direction="horizontal" class="flex-1 min-h-0 favorites-splitter" @layout="handleLayout">
-        <ResizablePanel
-          :ref="splitter.splitterPanelRef"
-          :default-size="splitterDefaultSize"
-          :min-size="splitterMinSize"
-          :max-size="splitterMaxSize"
-          :collapsed-size="0"
-          collapsible
-          :order="1"
-        >
-          <FavoritesAvatarGroupSidebar
-            v-model:new-local-group-name="newLocalGroupName"
-            :has-search-input="hasSearchInput"
-            :is-group-active="isGroupActive"
-            :handle-group-click="handleGroupClick"
-            :avatar-group-placeholders="avatarGroupPlaceholders"
-            :active-group-menu="activeGroupMenu"
-            :remote-group-menu-key="remoteGroupMenuKey"
-            :handle-group-menu-visible="handleGroupMenuVisible"
-            :handle-visibility-selection="handleVisibilitySelection"
-            :handle-remote-rename="handleRemoteRename"
-            :handle-remote-clear="handleRemoteClear"
-            :handle-refresh-favorites="handleRefreshFavorites"
-            :is-refreshing-local-favorites="refreshingLocalFavorites"
-            :refresh-local-avatar-favorites="refreshLocalAvatarFavorites"
-            :cancel-local-refresh="cancelLocalRefresh"
-            :local-group-menu-key="localGroupMenuKey"
-            :handle-local-rename="handleLocalRename"
-            :handle-check-invalid-avatars="handleCheckInvalidAvatars"
-            :handle-local-delete="handleLocalDelete"
-            :is-creating-local-group="isCreatingLocalGroup"
-            :start-local-group-creation="startLocalGroupCreation"
-            :new-local-group-input="localGroups.newLocalGroupInput"
-            :handle-local-group-creation-confirm="handleLocalGroupCreationConfirm"
-            :cancel-local-group-creation="cancelLocalGroupCreation"
-            :history-group-menu-key="historyGroupMenuKey"
-            :history-group-key="historyGroupKey"
-            :handle-history-clear="handleHistoryClear"
-          />
-        </ResizablePanel>
-        <ResizableHandle @dragging="splitterSetDragging" />
-        <ResizablePanel :order="2">
-          <div class="flex flex-col h-full min-h-0 pl-[26px]">
-            <FavoritesContentHeader
-              v-model:edit-mode="avatarEditMode"
-              :edit-mode-disabled="isSearchActive || !activeRemoteGroup"
-              :edit-mode-visible="avatarEditMode && !isSearchActive && activeRemoteGroup !== null"
-              :is-all-selected="isAllAvatarsSelected"
-              :has-selection="hasAvatarSelection"
-              @toggle-select-all="toggleSelectAllAvatars"
-              @clear-selection="clearSelectedAvatars"
-              @copy-selection="copySelectedAvatars"
-              @bulk-unfavorite="showAvatarBulkUnfavoriteSelectionConfirm"
-            >
-              <template #title>
-                <span v-if="isSearchActive">{{ t("view.favorite.avatars.search") }}</span>
-                <template v-else-if="activeRemoteGroup">
-                  <span>
-                    {{ activeRemoteGroup.displayName }}
-                    <small>{{ activeRemoteGroup.count }}/{{ activeRemoteGroup.capacity }}</small>
-                  </span>
-                </template>
-                <template v-else-if="activeLocalGroupName">
-                  <span>
-                    {{ activeLocalGroupName }}
-                    <small>{{ activeLocalGroupCount }}</small>
-                  </span>
-                </template>
-                <template v-else-if="isHistorySelected">
-                  <span>
-                    Local History
-                    <small>{{ avatarHistory.length }}/100</small>
-                  </span>
-                </template>
-                <span v-else>{{ t("view.favorite.avatars.no_group_selected") }}</span>
-              </template>
-            </FavoritesContentHeader>
-            <div :ref="avatarCardScaling.containerRef" class="flex-1 min-h-0">
-              <template v-if="isSearchActive">
-                <div class="favorites-content__scroll favorites-content__scroll--native h-full overflow-auto">
-                  <div
-                    v-if="avatarFavoriteSearchResults.length"
-                    class="favorites-search-grid"
-                    :style="avatarFavoritesGridStyle(avatarFavoriteSearchResults.length)"
-                  >
-                    <div
-                      v-for="favorite in avatarFavoriteSearchResults"
-                      :key="favorite.id"
-                      class="favorites-search-card x-hover-card hover:shadow-sm"
-                      @click="showAvatarDialog(favorite.id)"
-                    >
-                      <div class="favorites-search-card-content">
-                        <div class="favorites-search-card-thumbnail" :data-empty="favorite.thumbnailImageUrl ? undefined : ''">
-                          <img v-if="favorite.thumbnailImageUrl" :src="favorite.thumbnailImageUrl" loading="lazy" />
-                        </div>
-                        <div class="favorites-search-card-detail">
-                          <div class="flex items-center gap-2">
-                            <span class="name truncate">{{ favorite.name }}</span>
-                          </div>
-                          <span class="text-xs">{{ favorite.authorName }}</span>
-                        </div>
-                      </div>
+    <FavoritesPanels v-model:groups-open="groupsOpen" config-key="VRCX_FavoritesAvatarSplitter">
+      <template #toolbar>
+        <FavoritesToolbar
+          v-model:search-query="avatarFavoriteSearch"
+          v-model:toolbar-menu-open="avatarToolbarMenuOpen"
+          v-model:card-scale-value="avatarCardScaleValue"
+          v-model:card-spacing-value="avatarCardSpacingValue"
+          :sort-value="sortFavorites ? 'date' : 'name'"
+          :search-placeholder="t('view.favorite.avatars.search')"
+          :card-scale-percent="avatarCardScalePercent"
+          :card-scale-slider="avatarCardScaleSlider"
+          :card-spacing-percent="avatarCardSpacingPercent"
+          :card-spacing-slider="avatarCardSpacingSlider"
+          @update:sort-value="handleSortFavoritesChange"
+          @search="searchAvatarFavorites"
+          @import="handleAvatarImportClick"
+          @export="handleAvatarExportClick"
+        />
+      </template>
+      <template #groups>
+        <FavoritesAvatarGroupSidebar
+          v-model:new-local-group-name="newLocalGroupName"
+          :has-search-input="hasSearchInput"
+          :is-group-active="isGroupActive"
+          :handle-group-click="handleGroupClick"
+          :avatar-group-placeholders="avatarGroupPlaceholders"
+          :active-group-menu="activeGroupMenu"
+          :remote-group-menu-key="remoteGroupMenuKey"
+          :handle-group-menu-visible="handleGroupMenuVisible"
+          :handle-visibility-selection="handleVisibilitySelection"
+          :handle-remote-rename="handleRemoteRename"
+          :handle-remote-clear="handleRemoteClear"
+          :handle-refresh-favorites="handleRefreshFavorites"
+          :is-refreshing-local-favorites="refreshingLocalFavorites"
+          :refresh-local-avatar-favorites="refreshLocalAvatarFavorites"
+          :cancel-local-refresh="cancelLocalRefresh"
+          :local-group-menu-key="localGroupMenuKey"
+          :handle-local-rename="handleLocalRename"
+          :handle-check-invalid-avatars="handleCheckInvalidAvatars"
+          :handle-local-delete="handleLocalDelete"
+          :is-creating-local-group="isCreatingLocalGroup"
+          :start-local-group-creation="startLocalGroupCreation"
+          :new-local-group-input="localGroups.newLocalGroupInput"
+          :handle-local-group-creation-confirm="handleLocalGroupCreationConfirm"
+          :cancel-local-group-creation="cancelLocalGroupCreation"
+          :history-group-menu-key="historyGroupMenuKey"
+          :history-group-key="historyGroupKey"
+          :handle-history-clear="handleHistoryClear"
+        />
+      </template>
+      <FavoritesContentHeader
+        v-model:edit-mode="avatarEditMode"
+        :edit-mode-disabled="isSearchActive || !activeRemoteGroup"
+        :edit-mode-visible="avatarEditMode && !isSearchActive && activeRemoteGroup !== null"
+        :is-all-selected="isAllAvatarsSelected"
+        :has-selection="hasAvatarSelection"
+        @toggle-select-all="toggleSelectAllAvatars"
+        @clear-selection="clearSelectedAvatars"
+        @copy-selection="copySelectedAvatars"
+        @bulk-unfavorite="showAvatarBulkUnfavoriteSelectionConfirm"
+      >
+        <template #title>
+          <span v-if="isSearchActive">{{ t("view.favorite.avatars.search") }}</span>
+          <template v-else-if="activeRemoteGroup">
+            <span>
+              {{ activeRemoteGroup.displayName }}
+              <small>{{ activeRemoteGroup.count }}/{{ activeRemoteGroup.capacity }}</small>
+            </span>
+          </template>
+          <template v-else-if="activeLocalGroupName">
+            <span>
+              {{ activeLocalGroupName }}
+              <small>{{ activeLocalGroupCount }}</small>
+            </span>
+          </template>
+          <template v-else-if="isHistorySelected">
+            <span>
+              Local History
+              <small>{{ avatarHistory.length }}/100</small>
+            </span>
+          </template>
+          <span v-else>{{ t("view.favorite.avatars.no_group_selected") }}</span>
+        </template>
+      </FavoritesContentHeader>
+      <div :ref="avatarCardScaling.containerRef" class="flex-1 min-h-0">
+        <template v-if="isSearchActive">
+          <div class="favorites-content__scroll favorites-content__scroll--native h-full overflow-auto">
+            <div v-if="avatarFavoriteSearchResults.length" class="favorites-search-grid" :style="avatarFavoritesGridStyle(avatarFavoriteSearchResults.length)">
+              <div
+                v-for="favorite in avatarFavoriteSearchResults"
+                :key="favorite.id"
+                class="favorites-search-card x-hover-card hover:shadow-sm"
+                @click="showAvatarDialog(favorite.id)"
+              >
+                <div class="favorites-search-card-content">
+                  <div class="favorites-search-card-thumbnail" :data-empty="favorite.thumbnailImageUrl ? undefined : ''">
+                    <img v-if="favorite.thumbnailImageUrl" :src="favorite.thumbnailImageUrl" loading="lazy" />
+                  </div>
+                  <div class="favorites-search-card-detail">
+                    <div class="flex items-center gap-2">
+                      <span class="name truncate">{{ favorite.name }}</span>
                     </div>
-                  </div>
-                  <div v-else class="favorites-empty">
-                    <DataTableEmpty type="nomatch" />
+                    <span class="text-xs">{{ favorite.authorName }}</span>
                   </div>
                 </div>
-              </template>
-              <template v-else-if="activeRemoteGroup">
-                <div class="h-full pr-2 overflow-auto">
-                  <template v-if="currentRemoteFavorites.length">
-                    <div class="favorites-card-list" :style="avatarFavoritesGridStyle(currentRemoteFavorites.length)">
-                      <FavoritesAvatarItem
-                        v-for="favorite in currentRemoteFavorites"
-                        :key="favorite.id"
-                        :favorite="favorite"
-                        :group="activeRemoteGroup"
-                        :selected="selectedFavoriteAvatars.includes(favorite.id)"
-                        :edit-mode="avatarEditMode"
-                        @toggle-select="toggleAvatarSelection(favorite.id, $event)"
-                      />
-                    </div>
-                  </template>
-                  <div v-else class="flex items-center justify-center text-[13px] h-full">
-                    <DataTableEmpty type="nodata" />
-                  </div>
-                </div>
-              </template>
-              <template v-else-if="!remoteAvatarGroupsResolved">
-                <div class="h-full pr-2 overflow-auto">
-                  <div class="favorites-card-list" :style="avatarFavoritesGridStyle(avatarGroupPlaceholders.length)">
-                    <div v-for="group in avatarGroupPlaceholders" :key="group.key" class="favorites-card-placeholder-box"></div>
-                  </div>
-                </div>
-              </template>
-              <template v-else-if="activeLocalGroupName">
-                <ScrollArea class="h-full pr-2">
-                  <template v-if="currentLocalFavorites.length">
-                    <div class="favorites-card-list" :style="avatarFavoritesGridStyle(currentLocalFavorites.length)">
-                      <FavoritesAvatarItem
-                        v-for="favorite in currentLocalFavorites"
-                        :key="favorite.id"
-                        :favorite="favorite"
-                        :group="activeLocalGroupName"
-                        is-local-favorite
-                        :edit-mode="avatarEditMode"
-                      />
-                    </div>
-                  </template>
-                  <div v-else class="flex items-center justify-center text-[13px] h-full">
-                    <DataTableEmpty type="nodata" />
-                  </div>
-                </ScrollArea>
-              </template>
-              <template v-else-if="isHistorySelected">
-                <div class="h-full pr-2 overflow-auto">
-                  <template v-if="avatarHistory.length">
-                    <div class="favorites-card-list" :style="avatarFavoritesGridStyle(avatarHistory.length)">
-                      <FavoritesAvatarLocalHistoryItem v-for="(favorite, index) in avatarHistory" :key="favorite.id ?? index" :favorite="favorite" />
-                    </div>
-                  </template>
-                  <div v-else class="flex items-center justify-center text-[13px] h-full">
-                    <DataTableEmpty type="nodata" />
-                  </div>
-                </div>
-              </template>
-              <template v-else>
-                <div class="flex items-center justify-center text-[13px] h-full">
-                  {{ t("view.favorite.avatars.no_group_selected") }}
-                </div>
-              </template>
+              </div>
+            </div>
+            <div v-else class="favorites-empty">
+              <DataTableEmpty type="nomatch" />
             </div>
           </div>
-        </ResizablePanel>
-      </ResizablePanelGroup>
-    </div>
+        </template>
+        <template v-else-if="activeRemoteGroup">
+          <div class="h-full pr-2 overflow-auto">
+            <template v-if="currentRemoteFavorites.length">
+              <div class="favorites-card-list" :style="avatarFavoritesGridStyle(currentRemoteFavorites.length)">
+                <FavoritesAvatarItem
+                  v-for="favorite in currentRemoteFavorites"
+                  :key="favorite.id"
+                  :favorite="favorite"
+                  :group="activeRemoteGroup"
+                  :selected="selectedFavoriteAvatars.includes(favorite.id)"
+                  :edit-mode="avatarEditMode"
+                  @toggle-select="toggleAvatarSelection(favorite.id, $event)"
+                />
+              </div>
+            </template>
+            <div v-else class="flex items-center justify-center text-[13px] h-full">
+              <DataTableEmpty type="nodata" />
+            </div>
+          </div>
+        </template>
+        <template v-else-if="!remoteAvatarGroupsResolved">
+          <div class="h-full pr-2 overflow-auto">
+            <div class="favorites-card-list" :style="avatarFavoritesGridStyle(avatarGroupPlaceholders.length)">
+              <div v-for="group in avatarGroupPlaceholders" :key="group.key" class="favorites-card-placeholder-box"></div>
+            </div>
+          </div>
+        </template>
+        <template v-else-if="activeLocalGroupName">
+          <ScrollArea class="h-full pr-2">
+            <template v-if="currentLocalFavorites.length">
+              <div class="favorites-card-list" :style="avatarFavoritesGridStyle(currentLocalFavorites.length)">
+                <FavoritesAvatarItem
+                  v-for="favorite in currentLocalFavorites"
+                  :key="favorite.id"
+                  :favorite="favorite"
+                  :group="activeLocalGroupName"
+                  is-local-favorite
+                  :edit-mode="avatarEditMode"
+                />
+              </div>
+            </template>
+            <div v-else class="flex items-center justify-center text-[13px] h-full">
+              <DataTableEmpty type="nodata" />
+            </div>
+          </ScrollArea>
+        </template>
+        <template v-else-if="isHistorySelected">
+          <div class="h-full pr-2 overflow-auto">
+            <template v-if="avatarHistory.length">
+              <div class="favorites-card-list" :style="avatarFavoritesGridStyle(avatarHistory.length)">
+                <FavoritesAvatarLocalHistoryItem v-for="(favorite, index) in avatarHistory" :key="favorite.id ?? index" :favorite="favorite" />
+              </div>
+            </template>
+            <div v-else class="flex items-center justify-center text-[13px] h-full">
+              <DataTableEmpty type="nodata" />
+            </div>
+          </div>
+        </template>
+        <template v-else>
+          <div class="flex items-center justify-center text-[13px] h-full">
+            {{ t("view.favorite.avatars.no_group_selected") }}
+          </div>
+        </template>
+      </div>
+    </FavoritesPanels>
     <AvatarExportDialog v-model:avatar-export-dialog-visible="avatarExportDialogVisible" />
   </div>
 </template>
@@ -211,9 +194,6 @@ import { useFavoriteStore } from "../../stores/favorite";
 import { useModalStore } from "../../stores/modal";
 import type { FavoriteGroupSlot } from "../../stores/favorite-types";
 import { logFailure } from "../../stores/log-failure";
-import ResizableHandle from "../../components/ui/resizable/ResizableHandle.vue";
-import ResizablePanel from "../../components/ui/resizable/ResizablePanel.vue";
-import ResizablePanelGroup from "../../components/ui/resizable/ResizablePanelGroup.vue";
 import { avatarRequest } from "../../api/avatar";
 import { favoriteRequest } from "../../api/favorite";
 import { debounce } from "../../shared/utils/common";
@@ -221,7 +201,6 @@ import { promptClearAvatarHistory, showAvatarDialog, applyAvatar } from "../../c
 import { useFavoritesCardScaling } from "./composables/use-favorites-card-scaling.ts";
 import { useFavoritesGroupPanel } from "./composables/use-favorites-group-panel.ts";
 import { useFavoritesLocalGroups } from "./composables/use-favorites-local-groups.ts";
-import { useFavoritesSplitter } from "./composables/use-favorites-splitter.ts";
 import { refreshFavorites } from "../../coordinators/favorite-coordinator";
 import { getLocalAvatarFavorites, newLocalAvatarFavoriteGroup } from "../../coordinators/favorite-local-avatars";
 import { useAvatarGroupActions } from "./composables/use-avatar-group-actions.ts";
@@ -234,6 +213,7 @@ import AvatarExportDialog from "./dialogs/AvatarExportDialog.vue";
 import FavoritesAvatarGroupSidebar from "./components/FavoritesAvatarGroupSidebar.vue";
 import FavoritesAvatarItem from "./components/FavoritesAvatarItem.vue";
 import FavoritesAvatarLocalHistoryItem from "./components/FavoritesAvatarLocalHistoryItem.vue";
+import FavoritesPanels from "./components/FavoritesPanels.vue";
 import FavoritesContentHeader from "./components/FavoritesContentHeader.vue";
 import FavoritesToolbar from "./components/FavoritesToolbar.vue";
 
@@ -247,8 +227,7 @@ const AVATAR_GROUP_PLACEHOLDERS = Array.from({ length: 5 }, (_, index) => ({
 const AVATAR_FAVORITES_LOG_LABEL = "Avatar favorites view";
 
 const historyGroupKey = "local-history";
-const splitter = useFavoritesSplitter({ configKey: "VRCX_FavoritesAvatarSplitter" });
-const { defaultSize: splitterDefaultSize, minSize: splitterMinSize, maxSize: splitterMaxSize, handleLayout, setDragging: splitterSetDragging } = splitter;
+const groupsOpen = ref(false);
 
 const { sortFavorites } = storeToRefs(useAppearanceSettingsStore());
 const { setSortFavorites } = useAppearanceSettingsStore();
@@ -443,6 +422,7 @@ watch(
 );
 
 function handleGroupClick(type: string, key: string) {
+  groupsOpen.value = false;
   if (hasSearchInput.value) {
     avatarFavoriteSearch.value = "";
     doSearchAvatarFavorites("");

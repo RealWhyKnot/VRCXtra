@@ -13,7 +13,7 @@
           </ItemMedia>
           <ItemContent class="min-w-0">
             <ItemTitle class="truncate max-w-full">
-              {{ localFavFakeRef.name }}
+              <button type="button" class="x-text-link" :title="displayName">{{ displayName }}</button>
               <AlertTriangle v-if="showUnavailable" :title="t('view.favorite.unavailable_tooltip')" class="h-4 w-4" />
               <Lock v-if="isPrivateAvatar" :title="t('view.favorite.private')" class="h-4 w-4" />
             </ItemTitle>
@@ -22,12 +22,12 @@
             </ItemDescription>
           </ItemContent>
           <ItemActions v-if="editMode && !isLocalFavorite" @click.stop>
-            <Checkbox v-model="isSelected" />
+            <Checkbox v-model="isSelected" :aria-label="displayName" />
           </ItemActions>
           <ItemActions v-else-if="!editMode">
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
-                <Button size="icon-sm" variant="ghost" class="rounded-full" :aria-label="t('nav_tooltip.manage')" @click.stop>
+                <Button size="icon-sm" variant="ghost" class="rounded-full" :aria-label="`${t('nav_tooltip.manage')} ${displayName}`" @click.stop>
                   <MoreHorizontal class="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -160,6 +160,7 @@ const isSelected = computed({
 });
 
 const localFavFakeRef = computed(() => (props.isLocalFavorite ? props.favorite : props.favorite.ref));
+const displayName = computed(() => localFavFakeRef.value?.name ?? props.favorite.name ?? props.favorite.id);
 
 const showUnavailable = computed(() => !props.isLocalFavorite && props.favorite.deleted);
 

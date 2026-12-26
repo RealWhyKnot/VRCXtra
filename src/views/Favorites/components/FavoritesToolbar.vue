@@ -1,9 +1,9 @@
 <template>
-  <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
-    <div>
+  <div class="contents">
+    <div class="min-w-28 max-w-full flex-[1_1_9rem]">
       <Select :model-value="sortValue" @update:model-value="emitSortValue">
-        <SelectTrigger size="sm" class="min-w-[200px]">
-          <span class="flex items-center gap-2">
+        <SelectTrigger size="sm" class="w-full">
+          <span class="flex min-w-0 items-center gap-2">
             <ArrowUpDown class="h-4 w-4" />
             <SelectValue :placeholder="t('view.settings.appearance.appearance.sort_favorite_by_name')" />
           </span>
@@ -23,20 +23,22 @@
         </SelectContent>
       </Select>
     </div>
-    <div class="flex items-center gap-2 flex-1">
+    <div class="flex min-w-0 flex-[4_1_17rem] items-center gap-2">
       <InputGroupSearch
         :model-value="searchQuery"
-        class="flex-1"
+        class="min-w-0 flex-1"
+        size="sm"
+        :aria-label="searchPlaceholder"
         :placeholder="searchPlaceholder"
         @update:model-value="emitSearchQuery"
         @input="$emit('search')"
       >
         <template v-if="searchModeVisible" #trailing>
           <ToggleGroup type="single" :model-value="searchMode" variant="outline" size="xs" class="mr-0.5" @update:model-value="emitSearchMode">
-            <ToggleGroupItem value="name" class="h-5! px-1.5! text-[11px]">
+            <ToggleGroupItem value="name" class="h-6! px-1.5! text-xs">
               {{ t("view.favorite.worlds.search_mode_name") }}
             </ToggleGroupItem>
-            <ToggleGroupItem value="tag" class="h-5! px-1.5! text-[11px]">
+            <ToggleGroupItem value="tag" class="h-6! px-1.5! text-xs">
               {{ t("view.favorite.worlds.search_mode_tag") }}
             </ToggleGroupItem>
           </ToggleGroup>
@@ -44,9 +46,9 @@
       </InputGroupSearch>
       <DropdownMenu :open="toolbarMenuOpen" @update:open="$emit('update:toolbarMenuOpen', $event)">
         <DropdownMenuTrigger as-child>
-          <Button class="rounded-full" size="icon-sm" variant="ghost"><Ellipsis /></Button>
+          <Button size="icon-sm" variant="ghost" :aria-label="t('nav_tooltip.manage')" :title="t('nav_tooltip.manage')"><Ellipsis /></Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent class="p-2">
+        <DropdownMenuContent align="end" class="p-2">
           <li class="list-none px-4 pt-3 pb-2 min-w-[220px] cursor-default" @click.stop>
             <div class="flex items-center justify-between text-[13px] font-semibold mb-2">
               <span>{{ t("view.friends_locations.scale") }}</span>

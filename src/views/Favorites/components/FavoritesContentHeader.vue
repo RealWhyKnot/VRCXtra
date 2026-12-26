@@ -1,9 +1,11 @@
 <template>
-  <div class="flex items-center justify-between gap-3 mb-3">
-    <div class="flex flex-col gap-0.5 text-base font-semibold pl-0.5 [&_small]:text-xs [&_small]:font-normal">
+  <div class="mb-2 flex min-h-8 flex-wrap items-center justify-between gap-2">
+    <div
+      class="min-w-0 flex-1 truncate pl-0.5 text-sm font-semibold [&_small]:text-xs [&_small]:font-normal [&_small]:tabular-nums [&_small]:text-muted-foreground"
+    >
       <slot name="title" />
     </div>
-    <div class="flex items-center gap-2 text-[13px]">
+    <div class="flex shrink-0 items-center gap-2 text-sm">
       <span>{{ t("view.favorite.edit_mode") }}</span>
       <Switch
         :model-value="editMode"
