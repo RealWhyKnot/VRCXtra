@@ -89,7 +89,8 @@
       :on-page-size-change="handlePageSizeChange"
       :on-row-click="handleRowClick"
       :row-class="getRowClass"
-      class="cursor-pointer min-h-0"
+      :row-details-label="(row) => row.original.id && (row.original.name || row.original.id)"
+      class="min-h-0"
     >
       <template #row-context-menu="{ row }">
         <ContextMenuContent>
@@ -164,7 +165,7 @@
               :avatar="avatar"
               :current-avatar-id="currentAvatarId"
               :card-scale="cardScale"
-              @click="() => handleWearAvatar(avatar.id)"
+              @click="handleShowAvatarDialog(avatar.id)"
               @context-action="handleContextMenuAction"
             />
           </div>
@@ -266,7 +267,6 @@ const {
   manageTagsOpen,
   manageTagsAvatar,
   handleShowAvatarDialog,
-  handleWearAvatar,
   handleContextMenuAction,
   onSaveTags,
   onFileChangeAvatarImage,

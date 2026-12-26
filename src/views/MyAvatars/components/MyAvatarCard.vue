@@ -3,70 +3,84 @@
     <HoverCardTrigger as="div">
       <ContextMenu @update:open="handleContextMenuOpen">
         <ContextMenuTrigger as="div">
-          <button
-            type="button"
-            class="avatar-card-wrapper w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
-            :aria-label="avatar.name"
-            :aria-pressed="isActive"
-            @click="$emit('click')"
+          <Card
+            class="avatar-card @container x-hover-card flex flex-col gap-0 p-0 cursor-pointer overflow-hidden rounded-lg relative hover:bg-accent hover:shadow-sm"
+            :class="isActive ? 'x-highlight-ring' : 'border border-border/50'"
           >
-            <Card
-              class="avatar-card x-hover-card flex flex-col gap-0 p-0 cursor-pointer overflow-hidden rounded-lg relative hover:bg-accent hover:shadow-sm"
-              :class="isActive ? 'x-highlight-ring' : 'border border-border/50'"
-            >
-              <div class="w-full aspect-5/2 overflow-hidden bg-muted relative">
-                <img
-                  v-if="avatar.thumbnailImageUrl && !imageLoadError"
-                  :src="avatar.thumbnailImageUrl"
-                  :alt="avatar.name"
-                  loading="lazy"
-                  decoding="async"
-                  fetchpriority="low"
-                  class="w-full h-full object-cover block"
-                  @error="imageLoadError = true"
-                />
-                <div v-else class="w-full h-full grid place-items-center">
-                  <ImageIcon class="size-6 text-muted-foreground" />
-                </div>
+            <div class="w-full aspect-5/2 overflow-hidden bg-muted relative">
+              <img
+                v-if="avatar.thumbnailImageUrl && !imageLoadError"
+                :src="avatar.thumbnailImageUrl"
+                :alt="avatar.name"
+                loading="lazy"
+                decoding="async"
+                fetchpriority="low"
+                class="w-full h-full object-cover block"
+                @error="imageLoadError = true"
+              />
+              <div v-else class="w-full h-full grid place-items-center">
+                <ImageIcon class="size-6 text-muted-foreground" />
+              </div>
 
-                <div v-if="platformInfo.isQuest || platformInfo.isIos" class="absolute top-1 right-1 flex -space-x-1">
-                  <span v-if="platformInfo.isPC" class="size-2.5 rounded-full border opacity-70 bg-platform-pc" />
-                  <span v-if="platformInfo.isQuest" class="size-2.5 rounded-full border opacity-70 bg-platform-quest" />
-                  <span v-if="platformInfo.isIos" class="size-2.5 rounded-full border opacity-70 bg-platform-ios" />
-                </div>
+              <div v-if="platformInfo.isQuest || platformInfo.isIos" class="absolute top-1 right-1 flex -space-x-1">
+                <span v-if="platformInfo.isPC" class="size-2.5 rounded-full border opacity-70 bg-platform-pc" />
+                <span v-if="platformInfo.isQuest" class="size-2.5 rounded-full border opacity-70 bg-platform-quest" />
+                <span v-if="platformInfo.isIos" class="size-2.5 rounded-full border opacity-70 bg-platform-ios" />
+              </div>
+            </div>
+            <div
+              class="min-h-0 flex flex-col gap-0.5 p-[var(--card-padding)]"
+              :style="{ '--card-padding': `${Math.round(6 * cardScale)}px ${Math.round(8 * cardScale)}px` }"
+            >
+              <div class="flex min-w-0 items-center gap-1 @max-[100px]:flex-col">
+                <button
+                  type="button"
+                  class="avatar-card-wrapper flex min-h-[2.75em] min-w-0 flex-1 cursor-pointer items-center self-stretch text-left font-medium leading-snug outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring [font-size:var(--card-name-size)]"
+                  :style="{ '--card-name-size': `${Math.max(12, Math.round(18 * cardScale))}px` }"
+                  :aria-label="avatar.name || avatar.id"
+                  aria-haspopup="dialog"
+                  :title="t('common.actions.view_details')"
+                  @click="emit('click')"
+                >
+                  <span class="x-link line-clamp-2 wrap-anywhere">{{ avatar.name || avatar.id }}</span>
+                </button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="relative h-6 max-w-[48%] gap-1 px-1.5 text-xs has-[>svg]:px-1.5 disabled:pointer-events-auto! disabled:cursor-default disabled:border-transparent disabled:bg-transparent disabled:text-muted-foreground @max-[100px]:w-full @max-[100px]:max-w-full"
+                  :disabled="isActive"
+                  :title="wearLabel"
+                  :aria-label="`${wearLabel} ${avatar.name || avatar.id}`"
+                  :aria-haspopup="isActive ? undefined : 'dialog'"
+                  @click="emit('context-action', 'wear', avatar)"
+                >
+                  <Check v-if="isActive" class="size-3.5 shrink-0" aria-hidden="true" />
+                  <Shirt v-else class="hidden size-3.5 shrink-0 @[180px]:block" aria-hidden="true" />
+                  <span class="truncate">{{ wearLabel }}</span>
+                </Button>
               </div>
               <div
-                class="min-h-0 flex flex-col gap-0.5 p-[var(--card-padding)]"
-                :style="{ '--card-padding': `${Math.round(6 * cardScale)}px ${Math.round(8 * cardScale)}px` }"
+                v-if="avatar.$tags?.length"
+                class="flex gap-0.5 overflow-hidden flex-nowrap max-h-[var(--tag-row-max-height)]"
+                :style="{ '--tag-row-max-height': `${Math.max(14, Math.round(22 * cardScale))}px` }"
               >
-                <span
-                  class="font-medium leading-snug wrap-anywhere overflow-hidden line-clamp-2 min-h-[2.75em] [font-size:var(--card-name-size)]"
-                  :style="{ '--card-name-size': `${Math.max(12, Math.round(18 * cardScale))}px` }"
+                <Badge
+                  v-for="tagEntry in avatar.$tags"
+                  :key="tagEntry.tag"
+                  variant="outline"
+                  class="shrink-0 px-1 py-0 rounded-sm leading-tight text-(length:--tag-size) border-(--tag-border) text-(--tag-text)"
+                  :style="{
+                    '--tag-size': `${Math.max(10, Math.round(14 * cardScale))}px`,
+                    '--tag-border': getAvatarTagColor(tagEntry.tag).bg,
+                    '--tag-text': getAvatarTagColor(tagEntry.tag).text,
+                  }"
                 >
-                  {{ avatar.name }}
-                </span>
-                <div
-                  v-if="avatar.$tags?.length"
-                  class="flex gap-0.5 overflow-hidden flex-nowrap max-h-[var(--tag-row-max-height)]"
-                  :style="{ '--tag-row-max-height': `${Math.max(14, Math.round(22 * cardScale))}px` }"
-                >
-                  <Badge
-                    v-for="tagEntry in avatar.$tags"
-                    :key="tagEntry.tag"
-                    variant="outline"
-                    class="shrink-0 px-1 py-0 rounded-sm leading-tight text-(length:--tag-size) border-(--tag-border) text-(--tag-text)"
-                    :style="{
-                      '--tag-size': `${Math.max(10, Math.round(14 * cardScale))}px`,
-                      '--tag-border': getAvatarTagColor(tagEntry.tag).bg,
-                      '--tag-text': getAvatarTagColor(tagEntry.tag).text,
-                    }"
-                  >
-                    {{ tagEntry.tag }}
-                  </Badge>
-                </div>
+                  {{ tagEntry.tag }}
+                </Badge>
               </div>
-            </Card>
-          </button>
+            </div>
+          </Card>
         </ContextMenuTrigger>
         <ContextMenuContent>
           <ContextMenuItem @click="emit('context-action', 'details', avatar)">
@@ -118,8 +132,15 @@
       <div class="flex flex-col gap-2">
         <div class="flex items-start gap-1">
           <div class="font-medium text-base truncate flex-1 min-w-0">{{ avatar.name }}</div>
-          <Button size="icon-sm" variant="ghost" class="shrink-0 size-6 rounded-full" @click="emit('context-action', 'details', avatar)">
-            <ExternalLink class="size-3" />
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            class="shrink-0 size-6 rounded-full"
+            :aria-label="t('common.actions.view_details')"
+            aria-haspopup="dialog"
+            @click="emit('context-action', 'details', avatar)"
+          >
+            <Eye class="size-3" />
           </Button>
         </div>
 
@@ -196,7 +217,7 @@
 </template>
 
 <script setup lang="ts">
-import { Apple, Check, ExternalLink, Eye, Image as ImageIcon, Monitor, Pencil, RefreshCw, Smartphone, Tag, User } from "lucide-vue-next";
+import { Apple, Check, Eye, Image as ImageIcon, Monitor, Pencil, RefreshCw, Shirt, Smartphone, Tag, User } from "lucide-vue-next";
 import ContextMenu from "@/components/ui/context-menu/ContextMenu.vue";
 import ContextMenuContent from "@/components/ui/context-menu/ContextMenuContent.vue";
 import ContextMenuItem from "@/components/ui/context-menu/ContextMenuItem.vue";
@@ -255,6 +276,7 @@ const emit = defineEmits<{
 }>();
 
 const isActive = computed(() => props.avatar.id === props.currentAvatarId);
+const wearLabel = computed(() => t(isActive.value ? "view.my_avatars.wearing" : "view.my_avatars.wear"));
 
 const platformInfo = computed(() => getAvailablePlatforms(props.avatar.unityPackages));
 

@@ -1,5 +1,6 @@
 import { getAvatarTagColor, type AvatarContextAction, type MyAvatar } from "./types";
 import Badge from "../../components/ui/badge/Badge.vue";
+import DataTableRowTitle from "@/components/ui/data-table/DataTableRowTitle.vue";
 import Button from "../../components/ui/button/Button.vue";
 import DropdownMenu from "../../components/ui/dropdown-menu/DropdownMenu.vue";
 import DropdownMenuContent from "../../components/ui/dropdown-menu/DropdownMenuContent.vue";
@@ -84,10 +85,10 @@ export function getColumns({ onShowAvatarDialog, onContextMenuAction, currentAva
           <div class="flex items-center">
             <img
               src={avatar.thumbnailImageUrl}
-              class="avatar-table-thumbnail cursor-pointer rounded-sm object-cover"
+              class="avatar-table-thumbnail rounded-sm object-cover"
+              alt=""
               style="width: 34px; height: 22px;"
               loading="lazy"
-              onClick={() => onShowAvatarDialog(avatar.id)}
               onError={(event: Event) => {
                 const img = event.target;
                 if (!(img instanceof HTMLImageElement)) return;
@@ -96,11 +97,7 @@ export function getColumns({ onShowAvatarDialog, onContextMenuAction, currentAva
                 if (fallback instanceof HTMLElement) fallback.style.display = "";
               }}
             />
-            <div
-              class="rounded-sm bg-muted flex items-center justify-center cursor-pointer"
-              style="width: 34px; height: 22px; display: none"
-              onClick={() => onShowAvatarDialog(avatar.id)}
-            >
+            <div class="rounded-sm bg-muted flex items-center justify-center" style="width: 34px; height: 22px; display: none">
               <Image class="h-3 w-3 text-muted-foreground" />
             </div>
           </div>
@@ -109,6 +106,7 @@ export function getColumns({ onShowAvatarDialog, onContextMenuAction, currentAva
     },
     {
       id: "name",
+      enableHiding: false,
       accessorKey: "name",
       header: ({ column }) =>
         sortButton({
@@ -119,17 +117,7 @@ export function getColumns({ onShowAvatarDialog, onContextMenuAction, currentAva
       meta: { label: () => t("dialog.avatar.info.name") },
       cell: ({ row }) => {
         const avatar = row.original;
-        return (
-          <span
-            class="cursor-pointer"
-            onClick={(event: MouseEvent) => {
-              event.stopPropagation();
-              onShowAvatarDialog(avatar.id);
-            }}
-          >
-            {avatar.name}
-          </span>
-        );
+        return avatar.id ? <DataTableRowTitle label={avatar.name || avatar.id} /> : <span>{avatar.name}</span>;
       },
     },
     {
@@ -364,7 +352,7 @@ export function getColumns({ onShowAvatarDialog, onContextMenuAction, currentAva
           <div class="flex items-center gap-1" onClick={(event: MouseEvent) => event.stopPropagation()}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button class="rounded-full h-6 w-6" size="icon" variant="ghost">
+                <Button class="rounded-full h-6 w-6" size="icon" variant="ghost" aria-label={`${t("nav_tooltip.manage")} ${avatar.name}`}>
                   <Ellipsis class="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
