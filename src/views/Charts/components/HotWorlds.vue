@@ -1,13 +1,19 @@
 <template>
-  <div id="chart" class="x-container">
+  <div id="chart" class="x-container @container">
     <div ref="hotWorldsRef" class="pt-4">
       <BackToTop :target="hotWorldsRef" :right="30" :bottom="30" :teleport="false" />
-      <div class="options-container mt-0 flex items-center justify-between">
-        <div class="flex items-center gap-2 mb-4">
+      <div class="options-container mt-0 mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
           <span class="shrink-0">{{ t("view.charts.hot_worlds.header") }}</span>
           <HoverCard>
             <HoverCardTrigger as-child>
-              <Info class="ml-1 text-xs opacity-70" />
+              <button
+                type="button"
+                class="inline-grid size-6 cursor-help place-items-center rounded-sm text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                :aria-label="t('view.charts.hot_worlds.tips.description')"
+              >
+                <Info class="size-4" aria-hidden="true" />
+              </button>
             </HoverCardTrigger>
             <HoverCardContent side="bottom" align="start" class="w-75">
               <div class="text-xs">
@@ -36,12 +42,13 @@
         <RefreshCcw class="size-6 animate-spin text-muted-foreground" />
       </div>
 
+      <DataTableEmpty v-else-if="loadFailed" :retry="loadData" />
       <div v-else-if="hotWorlds.length === 0" class="mt-[100px] flex items-center justify-center">
         <DataTableEmpty type="nodata" />
       </div>
 
       <template v-else>
-        <div class="mx-auto mt-3 flex max-w-[1100px] items-center gap-3">
+        <div class="mx-auto mt-3 flex max-w-[1100px] flex-wrap items-center gap-3">
           <div class="flex items-center gap-2 rounded-lg border px-3 py-2">
             <MapPin class="size-3.5 text-muted-foreground" />
             <span class="text-sm font-medium">{{ totalVisits.toLocaleString() }}</span>
@@ -57,18 +64,16 @@
             <span class="text-sm font-medium">{{ coolingCount }}</span>
             <span class="text-xs text-muted-foreground">{{ t("view.charts.hot_worlds.stats.cooling") }}</span>
           </div>
-          <span class="ml-auto text-xs text-muted-foreground/50">{{ t("view.charts.hot_worlds.sorted_by") }}</span>
+          <span class="ml-auto text-xs text-muted-foreground">{{ t("view.charts.hot_worlds.sorted_by") }}</span>
         </div>
 
-        <div class="mx-auto mt-3 flex max-w-[1100px] gap-x-6">
+        <div class="mx-auto mt-3 grid max-w-[1100px] grid-cols-1 gap-x-6 @2xl:grid-cols-2">
           <div v-for="(column, colIdx) in columns" :key="colIdx" class="min-w-0 flex-1">
-            <button
+            <div
               v-for="world in column"
               :key="world.worldId ?? world._rank"
-              type="button"
-              class="group flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent cursor-pointer"
-              :class="world._rank === 1 ? 'bg-primary/[0.04]' : ''"
-              @click="openDetail(world)"
+              class="group/visit relative isolate flex w-full items-center gap-3 rounded-lg px-3 py-2 transition-colors"
+              :class="{ 'bg-primary/[0.04]': world._rank === 1, 'hover:bg-accent': world.worldId }"
             >
               <span class="mt-0.5 w-6 shrink-0 text-right font-mono text-sm font-bold" :class="world._rank === 1 ? 'text-primary' : 'text-muted-foreground'">
                 #{{ world._rank }}
@@ -76,9 +81,17 @@
 
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
-                  <span class="block max-w-[380px] truncate text-sm font-medium hover:underline cursor-pointer" @click.stop="openWorldDialog(world.worldId)">
-                    {{ world.worldName }}
-                  </span>
+                  <button
+                    v-if="world.worldId"
+                    type="button"
+                    class="x-text-link relative z-10 text-sm"
+                    :title="world.worldName ?? world.worldId"
+                    aria-haspopup="dialog"
+                    @click="showWorldDialog(world.worldId)"
+                  >
+                    {{ world.worldName || world.worldId }}
+                  </button>
+                  <span v-else class="truncate font-medium">{{ world.worldName }}</span>
                   <template v-if="world.trend === 'rising'">
                     <TrendingUp class="size-3 shrink-0 text-green-500/50" />
                   </template>
@@ -87,10 +100,21 @@
                   </template>
                 </div>
 
-                <div class="mt-0.5 text-xs text-muted-foreground">
-                  {{ t("view.charts.hot_worlds.stats_line.friends", { count: world.uniqueFriends }) }}
-                  <span class="text-muted-foreground/50"> ({{ t("view.charts.hot_worlds.stats_line.visits", { count: world.visitCount }) }}) </span>
-                </div>
+                <button
+                  type="button"
+                  class="flex min-h-6 w-full items-center gap-1 rounded-md text-left text-xs text-muted-foreground outline-none after:absolute after:inset-0 after:rounded-lg enabled:cursor-pointer enabled:hover:text-foreground focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                  :aria-label="`${t('view.charts.hot_worlds.sheet.friends_who_visited')} ${world.worldName || world.worldId}`"
+                  :title="t('view.charts.hot_worlds.sheet.friends_who_visited')"
+                  :disabled="!world.worldId"
+                  aria-haspopup="dialog"
+                  @click="openDetail(world)"
+                >
+                  <span class="min-w-0 truncate">
+                    {{ t("view.charts.hot_worlds.stats_line.friends", { count: world.uniqueFriends }) }}
+                    ({{ t("view.charts.hot_worlds.stats_line.visits", { count: world.visitCount }) }})
+                  </span>
+                  <ChevronRight v-if="world.worldId" class="ml-auto size-4 shrink-0 group-hover/visit:text-foreground" aria-hidden="true" />
+                </button>
 
                 <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full" :class="isDarkMode ? 'bg-white/[0.08]' : 'bg-black/[0.06]'">
                   <div
@@ -100,19 +124,25 @@
                   ></div>
                 </div>
               </div>
-            </button>
+            </div>
           </div>
         </div>
       </template>
     </div>
   </div>
 
-  <Sheet :open="isSheetOpen" @update:open="handleSheetClose">
+  <Sheet :open="!!selectedWorld" @update:open="handleSheetClose">
     <SheetContent side="right" class="w-[340px] sm:max-w-[340px]">
       <SheetHeader class="px-5">
         <SheetTitle class="text-left">
-          <button type="button" class="text-left text-base font-semibold hover:underline cursor-pointer" @click="handleWorldClick">
-            {{ selectedWorld?.worldName }}
+          <button
+            v-if="selectedWorld?.worldId"
+            type="button"
+            class="x-link min-h-6 max-w-full rounded-sm text-left text-base font-semibold wrap-anywhere"
+            aria-haspopup="dialog"
+            @click="showWorldDialog(selectedWorld.worldId)"
+          >
+            {{ selectedWorld.worldName || selectedWorld.worldId }}
           </button>
         </SheetTitle>
       </SheetHeader>
@@ -152,6 +182,7 @@
           <div v-if="isLoadingDetail" class="flex items-center justify-center py-8">
             <RefreshCcw class="size-4 animate-spin text-muted-foreground" />
           </div>
+          <DataTableEmpty v-else-if="detailFailed" :retry="retryDetail" />
           <div v-else-if="friendDetail.length === 0" class="py-6 text-center text-xs text-muted-foreground">
             {{ t("view.charts.hot_worlds.no_friend_data") }}
           </div>
@@ -160,11 +191,14 @@
               v-for="friend in friendDetail"
               :key="friend.userId ?? friend.displayName ?? ''"
               type="button"
-              class="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent cursor-pointer"
-              @click="openUserDialog(friend.userId)"
+              class="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors enabled:hover:bg-accent enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-ring"
+              :disabled="!userLookupLabel(friend.userId, friend.displayName)"
+              aria-haspopup="dialog"
+              @click="openFriend(friend)"
             >
-              <span class="min-w-0 flex-1 truncate">{{ friend.displayName }}</span>
+              <span class="min-w-0 flex-1 truncate">{{ friend.displayName || friend.userId }}</span>
               <span class="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground"> {{ friend.visitCount }}× </span>
+              <ChevronRight v-if="userLookupLabel(friend.userId, friend.displayName)" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -177,7 +211,7 @@
 defineOptions({ name: "ChartsHotWorlds" });
 
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { Info, MapPin, RefreshCcw, TrendingDown, TrendingUp, Users } from "lucide-vue-next";
+import { ChevronRight, Info, MapPin, RefreshCcw, TrendingDown, TrendingUp, Users } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 
@@ -195,7 +229,9 @@ import SheetTitle from "@/components/ui/sheet/SheetTitle.vue";
 import ToggleGroup from "@/components/ui/toggle-group/ToggleGroup.vue";
 import ToggleGroupItem from "@/components/ui/toggle-group/ToggleGroupItem.vue";
 
-import { showUserDialog } from "@/coordinators/user-coordinator";
+import { lookupUser } from "@/coordinators/user-coordinator";
+import { userLookupLabel } from "@/shared/utils/user-lookup";
+import { logFailure } from "@/stores/log-failure";
 import { showWorldDialog } from "@/coordinators/world-coordinator";
 import { database } from "@/services/database";
 import type { HotWorld, HotWorldFriend } from "@/services/database/feed";
@@ -211,7 +247,8 @@ const selectedDays = ref(30);
 const hotWorlds = ref<HotWorld[]>([]);
 const friendDetail = ref<HotWorldFriend[]>([]);
 
-const isSheetOpen = ref(false);
+const loadFailed = ref(false);
+const detailFailed = ref(false);
 const selectedWorld = ref<HotWorld | null>(null);
 
 const containerResizeObserver = new ResizeObserver(() => {
@@ -259,60 +296,62 @@ function handleDaysChange(value: unknown) {
   if (typeof value !== "string" || value === "") return;
   selectedDays.value = Number(value);
   handleSheetClose(false);
-  void loadData().catch(logLoadError);
+  return loadData();
 }
+
+let loadGeneration = 0;
+let detailGeneration = 0;
 
 async function loadData() {
+  const generation = ++loadGeneration;
   isLoading.value = true;
+  loadFailed.value = false;
   try {
-    hotWorlds.value = await database.getHotWorlds(selectedDays.value);
+    const rows = await database.getHotWorlds(selectedDays.value);
+    if (generation === loadGeneration) hotWorlds.value = rows;
   } catch (error) {
+    if (generation !== loadGeneration) return;
     console.error("Error loading hot worlds:", error);
     hotWorlds.value = [];
+    loadFailed.value = true;
   } finally {
-    isLoading.value = false;
+    if (generation === loadGeneration) isLoading.value = false;
   }
-}
-
-function logLoadError(error: unknown) {
-  console.error("Error loading hot worlds:", error);
 }
 
 async function openDetail(world: HotWorld) {
-  if (!world.worldId) return;
+  if (!world.worldId || (isLoadingDetail.value && selectedWorld.value?.worldId === world.worldId)) return;
+  const generation = ++detailGeneration;
   selectedWorld.value = world;
-  isSheetOpen.value = true;
   isLoadingDetail.value = true;
+  detailFailed.value = false;
+  friendDetail.value = [];
   try {
-    friendDetail.value = await database.getHotWorldFriendDetail(world.worldId, selectedDays.value);
+    const rows = await database.getHotWorldFriendDetail(world.worldId, selectedDays.value);
+    if (generation === detailGeneration) friendDetail.value = rows;
   } catch (error) {
+    if (generation !== detailGeneration) return;
     console.error("Error loading friend detail:", error);
-    friendDetail.value = [];
+    detailFailed.value = true;
   } finally {
-    isLoadingDetail.value = false;
+    if (generation === detailGeneration) isLoadingDetail.value = false;
   }
+}
+
+function retryDetail() {
+  return selectedWorld.value ? openDetail(selectedWorld.value) : undefined;
 }
 
 function handleSheetClose(isOpen: boolean) {
-  if (!isOpen) {
-    isSheetOpen.value = false;
-    selectedWorld.value = null;
-    friendDetail.value = [];
-  }
+  if (isOpen) return;
+  detailGeneration++;
+  selectedWorld.value = null;
+  isLoadingDetail.value = false;
+  friendDetail.value = [];
 }
 
-function openWorldDialog(worldId: string | null) {
-  if (worldId) {
-    showWorldDialog(worldId);
-  }
-}
-
-function handleWorldClick() {
-  openWorldDialog(selectedWorld.value?.worldId ?? null);
-}
-
-function openUserDialog(userId: string | null) {
-  showUserDialog(userId);
+function openFriend(friend: HotWorldFriend) {
+  void lookupUser({ userId: friend.userId ?? undefined, displayName: friend.displayName ?? undefined }).catch(logFailure("Failed to look up user:"));
 }
 
 onMounted(() => {
@@ -320,10 +359,12 @@ onMounted(() => {
     containerResizeObserver.observe(hotWorldsRef.value);
   }
   setContainerHeight();
-  void loadData().catch(logLoadError);
+  return loadData();
 });
 
 onBeforeUnmount(() => {
+  loadGeneration++;
+  detailGeneration++;
   if (hotWorldsRef.value) {
     containerResizeObserver.unobserve(hotWorldsRef.value);
   }
