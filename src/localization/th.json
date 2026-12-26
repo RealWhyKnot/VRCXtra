@@ -106,6 +106,7 @@
     "search_scope_avatars": "ของฉัน & รายการโปรด",
     "search_scope_worlds": "ของฉัน & รายการโปรด",
     "search_scope_joined": "ของฉัน & ที่เข้าร่วม",
+    "search_pages": "หน้า",
     "search_friends": "เพื่อน",
     "search_avatars": "อวาตาร์",
     "search_own_avatars": "ไม่มีอวาตาร์",
@@ -544,6 +545,7 @@
       }
     },
     "tools": {
+      "search_placeholder": "ค้นหาเครื่องมือ",
       "export": {
         "discord_names": "ชื่อ Discord",
         "export_friend_list": "ส่งออกรายชื่อเพื่อน",
@@ -1298,6 +1300,8 @@
       "loading_more": "กำลังโหลดเพิ่มเติม..."
     },
     "my_avatars": {
+      "wear": "สวมใส่",
+      "wearing": "กำลังสวมใส่",
       "filter": "ฟิลเตอร์",
       "clear_filters": "ล้างทั้งหมด",
       "table_view": "มุมมองตาราง",

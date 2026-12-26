@@ -94,6 +94,7 @@
     "search_worlds": "Миры",
     "search_avatars": "Аватары",
     "search_groups": "Группы",
+    "search_pages": "Страницы",
     "search_friends": "Друзья"
   },
   "view": {
@@ -156,6 +157,10 @@
         "chatbox_blacklist": "Чатбокс черный список",
         "status_tooltip": "Статус компаньона VRCXtra"
       }
+    },
+    "my_avatars": {
+      "wear": "Надеть",
+      "wearing": "Надето"
     },
     "search": {
       "search_placeholder": "Поиск",
@@ -317,6 +322,7 @@
       }
     },
     "tools": {
+      "search_placeholder": "Поиск инструментов",
       "header": "Инструменты",
       "group": {
         "header": "Группа",

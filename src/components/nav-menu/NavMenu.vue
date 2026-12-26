@@ -1,7 +1,8 @@
 <template>
   <Sidebar side="left" variant="sidebar" collapsible="icon">
-    <SidebarHeader v-if="showNewDashboardButton" class="px-2 py-2">
-      <SidebarMenu>
+    <SidebarHeader v-if="showNewDashboardButton || showQuickSearch" class="px-2 py-2">
+      <QuickSearchButton v-if="showQuickSearch" />
+      <SidebarMenu v-if="showNewDashboardButton">
         <SidebarMenuItem>
           <SidebarMenuButton
             :tooltip="t('dashboard.new_dashboard')"
@@ -19,10 +20,10 @@
 
     <ContextMenu>
       <ContextMenuTrigger as-child>
-        <SidebarContent class="@container">
+        <SidebarContent ref="menuViewport" class="@container">
           <SidebarGroup>
             <SidebarGroupContent>
-              <SidebarMenu v-if="navLayoutReady">
+              <SidebarMenu v-if="navLayoutReady" ref="pageMenu">
                 <template v-for="item in menuItems" :key="item.index">
                   <SidebarMenuItem v-if="!item.children?.length">
                     <ContextMenu>
@@ -86,7 +87,6 @@
                     :is-dashboard-item="isDashboardItem"
                     :is-tool-item="isToolItem"
                     @collapsed-dropdown-open-change="handleCollapsedDropdownOpenChange"
-                    @collapsed-submenu-select="handleCollapsedSubmenuSelect"
                     @submenu-click="handleSubmenuClick"
                     @clear-notifications="clearAllNotifications"
                     @edit-dashboard="handleEditDashboard"
@@ -158,6 +158,7 @@
 
 <script setup lang="ts">
 import { computed, h, onMounted, ref, watch, type VNode } from "vue";
+import { useResizeObserver } from "@vueuse/core";
 
 import { storeToRefs } from "pinia";
 import { Plus } from "lucide-vue-next";
@@ -197,10 +198,13 @@ import { DASHBOARD_NAV_KEY_PREFIX } from "../../shared/constants/dashboard";
 import { links } from "../../shared/constants/link";
 import { openExternalLink } from "../../shared/utils/app-actions";
 
+import QuickSearchButton from "../QuickSearchButton.vue";
 import NavMenuFolderItem from "./NavMenuFolderItem.vue";
 import NavMenuFooter from "./NavMenuFooter.vue";
 
 import CustomNavDialog from "../dialogs/CustomNavDialog.vue";
+
+defineProps<{ showQuickSearch?: boolean }>();
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -280,6 +284,23 @@ const {
   triggerTool,
 });
 
+const menuViewport = ref<InstanceType<typeof SidebarContent> | null>(null);
+const pageMenu = ref<InstanceType<typeof SidebarMenu> | null>(null);
+
+function revealActiveItem() {
+  const viewport: unknown = menuViewport.value?.$el;
+  if (!(viewport instanceof HTMLElement) || !viewport.clientHeight) return;
+  const current = viewport.querySelector<HTMLElement>('[aria-current="page"], [data-active="true"]');
+  if (!current) return;
+  const bounds = viewport.getBoundingClientRect();
+  const item = current.getBoundingClientRect();
+  if (item.top < bounds.top) viewport.scrollTop += item.top - bounds.top;
+  else if (item.bottom > bounds.bottom) viewport.scrollTop += item.bottom - bounds.bottom;
+}
+
+watch([activeMenuIndex, navLayoutReady, isCollapsed, openMobile], revealActiveItem, { flush: "post" });
+useResizeObserver([menuViewport, pageMenu], revealActiveItem);
+
 const collapsedDropdownOpenId = ref<string | null>(null);
 const customNavDialogVisible = ref(false);
 
@@ -311,6 +332,7 @@ const isNavItemNotified = (item: NavMenuItem) => {
 };
 
 const handleSettingsClick = async () => {
+  setOpenMobile(false);
   await router.push({ name: "settings" });
 };
 
@@ -343,6 +365,7 @@ const handleUnpinToolItem = async (item: NavIndexed) => {
 };
 
 const handleQuickCreateDashboard = async () => {
+  setOpenMobile(false);
   const dashboard = await dashboardStore.createDashboard(t("dashboard.default_name"));
   const dashboardKey = `${DASHBOARD_NAV_KEY_PREFIX}${dashboard.id}`;
   const currentLayout: NavLayoutEntry[] = [...navLayout.value];
@@ -413,11 +436,6 @@ const handleSubmenuClick = (entry: NavMenuChild) => {
 
 const handleCollapsedDropdownOpenChange = (index: string, isOpen: boolean) => {
   collapsedDropdownOpenId.value = isOpen ? index : null;
-};
-
-const handleCollapsedSubmenuSelect = (event: Event, entry: NavMenuChild) => {
-  event.preventDefault();
-  handleSubmenuClick(entry);
 };
 
 const handleMenuItemClick = (item: NavMenuItem) => {

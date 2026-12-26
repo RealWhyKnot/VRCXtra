@@ -90,6 +90,7 @@
     "search_worlds": "월드",
     "search_avatars": "아바타",
     "search_groups": "그룹",
+    "search_pages": "페이지",
     "search_friends": "친구"
   },
   "view": {
@@ -143,6 +144,10 @@
         "chatbox_blacklist": "채팅창 블랙리스트",
         "status_tooltip": "VRCXtra Companion 상태"
       }
+    },
+    "my_avatars": {
+      "wear": "착용",
+      "wearing": "착용 중"
     },
     "search": {
       "search_placeholder": "검색",
@@ -236,6 +241,7 @@
       "filter_placeholder": "필터"
     },
     "tools": {
+      "search_placeholder": "도구 검색",
       "export": {
         "discord_names": "디스코드 아이디",
         "export_friend_list": "친구 목록 내보내기",

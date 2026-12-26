@@ -92,6 +92,7 @@
     "search_worlds": "Mundos",
     "search_avatars": "Avatares",
     "search_groups": "Grupos",
+    "search_pages": "Páginas",
     "search_friends": "Amigos"
   },
   "view": {
@@ -154,6 +155,10 @@
         "chatbox_blacklist": "Lista Negra del Chatbox",
         "status_tooltip": "Estado del Compañero VRCXtra"
       }
+    },
+    "my_avatars": {
+      "wear": "Usar",
+      "wearing": "En uso"
     },
     "search": {
       "search_placeholder": "Buscar",
@@ -310,6 +315,7 @@
       }
     },
     "tools": {
+      "search_placeholder": "Buscar herramientas",
       "export": {
         "discord_names": "Nombres de Discord",
         "export_friend_list": "Exportar Lista de Amigos",

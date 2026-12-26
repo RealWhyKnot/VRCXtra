@@ -18,6 +18,9 @@ import { useI18n } from "vue-i18n";
 import { useQuickSearchStore } from "../stores/quick-search";
 import { useUserDisplay } from "../composables/use-user-display";
 
+import { useDashboardStore } from "../stores/dashboard";
+import { matchPages, searchPages } from "./quick-search-pages";
+import QuickSearchPages from "./QuickSearchPages.vue";
 import QuickSearchSync from "./QuickSearchSync.vue";
 import QuickSearchThumbnail from "./QuickSearchThumbnail.vue";
 
@@ -45,15 +48,25 @@ const categories = [
   { key: "avatar", label: "side_panel.search_avatars", hint: "side_panel.search_scope_avatars" },
   { key: "world", label: "side_panel.search_worlds", hint: "side_panel.search_scope_worlds" },
   { key: "group", label: "side_panel.search_groups", hint: "side_panel.search_scope_joined" },
+  { key: "page", label: "side_panel.search_pages", hint: "view.settings.interface.navigation.header" },
 ] as const;
 type Category = (typeof categories)[number]["key"];
 const scope = ref<Category>("all");
 const includes = (type: string) => scope.value === "all" || scope.value === type;
 const historyResults = computed(() => recent.value.filter((item) => includes(item.type)));
+const pages = computed(() => searchPages(t, useDashboardStore().getDashboardNavDefinitions()));
+const pageResults = computed(() => {
+  if (!includes("page") || (scope.value === "all" && query.value.trim().length < 2)) return [];
+  const matches = matchPages(pages.value, query.value);
+  return scope.value === "page" ? matches : matches.slice(0, 5);
+});
+const pagesFirst = computed(() => scope.value === "page" || pageResults.value[0]?.title.toLocaleLowerCase() === query.value.trim().toLocaleLowerCase());
 const hasMatches = computed(() => {
   switch (scope.value) {
     case "all":
-      return hasResults.value;
+      return hasResults.value || pageResults.value.length > 0;
+    case "page":
+      return pageResults.value.length > 0;
     case "friend":
       return friendResults.value.length > 0;
     case "avatar":
@@ -102,7 +115,8 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
           </Button>
         </div>
         <CommandList class="max-h-[min(400px,55vh)] overflow-y-auto overflow-x-hidden overscroll-contain">
-          <template v-if="!query || query.length < 2">
+          <QuickSearchPages v-if="pagesFirst && pageResults.length" :pages="pageResults" />
+          <template v-if="scope !== 'page' && query.trim().length < 2">
             <CommandGroup v-if="historyResults.length > 0" :heading="t('side_panel.search_recent')">
               <CommandItem
                 v-for="item in historyResults"
@@ -137,7 +151,7 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
           </template>
 
           <template v-else>
-            <div v-if="!hasMatches" class="py-6 text-center text-sm text-muted-foreground">
+            <div v-if="!hasMatches" role="status" class="py-6 text-center text-sm text-muted-foreground">
               {{ t("side_panel.search_no_results") }}
             </div>
 
@@ -224,6 +238,7 @@ function handleSelect(item: Parameters<typeof selectResult>[0]) {
               </CommandItem>
             </CommandGroup>
           </template>
+          <QuickSearchPages v-if="!pagesFirst && pageResults.length" :pages="pageResults" />
         </CommandList>
       </Command>
     </DialogContent>

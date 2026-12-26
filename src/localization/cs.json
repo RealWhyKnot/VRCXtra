@@ -90,6 +90,7 @@
     "search_worlds": "Světy",
     "search_avatars": "Avataři",
     "search_groups": "Skupiny",
+    "search_pages": "Stránky",
     "search_friends": "Přátelé"
   },
   "view": {
@@ -143,6 +144,10 @@
         "chatbox_blacklist": "Černá listina herního chatu",
         "status_tooltip": "Stav VRCXtra Companion"
       }
+    },
+    "my_avatars": {
+      "wear": "Nasadit",
+      "wearing": "Nasazeno"
     },
     "search": {
       "search_placeholder": "Vyhledat",
@@ -232,6 +237,7 @@
       "filter_placeholder": "Filtrovat"
     },
     "tools": {
+      "search_placeholder": "Hledat nástroj",
       "export": {
         "discord_names": "Discord Jména",
         "export_friend_list": "Exportovat seznam přátel",

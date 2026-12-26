@@ -8,7 +8,7 @@
         class="relative flex-1 h-full min-w-0 min-h-0"
         @update:open="handleSidebarOpenChange"
       >
-        <NavMenu />
+        <NavMenu :show-quick-search="!isMobile && (!isSideBarTabShow || (!compactAside && isAsideCollapsedStatic))" />
 
         <div v-if="sidebarOpen && !isMobile" class="relative w-2 shrink-0">
           <div
@@ -31,6 +31,7 @@
         <SidebarInset class="min-w-0 bg-sidebar" @keydown.esc="closeCompactAside">
           <div v-if="isMobile || (compactAside && isSideBarTabShow)" class="flex items-center gap-2 px-2 pt-2">
             <SidebarTrigger v-if="isMobile" />
+            <QuickSearchButton v-if="!showCompactAside && (isMobile || isSideBarTabShow)" class="w-52 max-w-[52%]" />
             <Button
               v-if="isSideBarTabShow"
               ref="friendsTrigger"
@@ -135,6 +136,7 @@ import { useI18n } from "vue-i18n";
 import { useMediaQuery, useWindowSize } from "@vueuse/core";
 import { ChevronLeft, Users } from "lucide-vue-next";
 
+import QuickSearchButton from "../../components/QuickSearchButton.vue";
 import Button from "../../components/ui/button/Button.vue";
 import ResizableHandle from "../../components/ui/resizable/ResizableHandle.vue";
 import ResizablePanel from "../../components/ui/resizable/ResizablePanel.vue";

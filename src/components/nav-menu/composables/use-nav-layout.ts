@@ -7,7 +7,7 @@ import { DASHBOARD_NAV_KEY_PREFIX } from "../../../shared/constants/dashboard";
 import { isToolNavKey } from "../../../shared/constants/tools";
 import { navDefinitions } from "../../../shared/constants/ui";
 import { triggerNavEntryAction } from "../nav-action-utils";
-import { buildMenuItems, findFirstNavEntry, findFirstNavKey } from "../nav-layout-helpers";
+import { buildMenuItems, findFirstNavEntry } from "../nav-layout-helpers";
 import { createBaseDefaultNavLayout, insertDashboardEntries } from "../nav-layout-defaults";
 import { dispatchNavLayoutUpdated, NAV_LAYOUT_UPDATED_EVENT } from "../nav-layout-events";
 import { buildNavDefinitionsForLayout, createNavDefinitionMap, generateNavFolderId, loadStoredNavConfig, NAV_CONFIG_KEY } from "../nav-config-utils";
@@ -62,15 +62,6 @@ export function useNavLayout({ t, locale, router, dashboardStore, dashboards, di
     return findFirstNavEntry(layout, navDefinitionMap.value);
   };
 
-  const getFirstNavKeyLocal = (layout: NavLayoutEntry[]) => {
-    return findFirstNavKey(layout, navDefinitionMap.value);
-  };
-
-  const getFallbackNavKey = (): string => {
-    const firstKey = getFirstNavKeyLocal(navLayout.value) ?? "";
-    return firstKey === "" ? "feed" : firstKey;
-  };
-
   const activeMenuIndex = computed(() => {
     const currentRoute = router.currentRoute.value;
     if (currentRoute.name === "dashboard" && currentRoute.params["id"]) {
@@ -80,13 +71,7 @@ export function useNavLayout({ t, locale, router, dashboardStore, dashboards, di
     const currentRouteName = isString(currentRoute.name) ? currentRoute.name : undefined;
     const navKeys = resolveRouteNavKeys(routeMeta, currentRouteName);
 
-    if (routeMeta["hidesActiveMenuItem"]) {
-      return "";
-    }
-
-    if (!navKeys.length) {
-      return getFallbackNavKey();
-    }
+    if (routeMeta["hidesActiveMenuItem"] || !navKeys.length) return "";
 
     for (const entry of navLayout.value) {
       if (entry.type === "item" && navKeys.includes(entry.key)) {
@@ -99,7 +84,7 @@ export function useNavLayout({ t, locale, router, dashboardStore, dashboards, di
         }
       }
     }
-    return getFallbackNavKey();
+    return "";
   });
 
   const getAppendDefinitions = (layout: NavLayoutEntry[], hiddenKeys: string[] = []) => {
@@ -173,7 +158,7 @@ export function useNavLayout({ t, locale, router, dashboardStore, dashboards, di
     let layoutData: NavLayoutEntry[] | null = null;
     let hiddenKeysData: string[] = [];
     try {
-      const loaded = await loadStoredNavConfig(configRepository, createDefaultNavLayout(), {
+      const loaded = await loadStoredNavConfig(configRepository, defaultNavLayout.value, {
         configKey: NAV_CONFIG_KEY,
         filterHiddenKey: (key) => !isToolNavKey(key),
       });
@@ -182,7 +167,7 @@ export function useNavLayout({ t, locale, router, dashboardStore, dashboards, di
     } catch (error) {
       console.error("Failed to load custom nav", error);
     } finally {
-      const fallbackLayout = layoutData?.length ? layoutData : createDefaultNavLayout();
+      const fallbackLayout = layoutData?.length ? layoutData : defaultNavLayout.value;
       const normalizedHiddenKeys = normalizeHiddenKeys(hiddenKeysData, navDefinitionMap.value);
       const sanitized = sanitizeLayoutLocal(fallbackLayout, normalizedHiddenKeys);
       navLayout.value = sanitized;

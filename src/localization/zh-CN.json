@@ -245,6 +245,7 @@
     "search_scope_avatars": "看看有什么好玩的模型",
     "search_scope_worlds": "找个好玩的地方玩玩",
     "search_scope_joined": "找不到组织了吗？",
+    "search_pages": "页面",
     "search_friends": "好友",
     "search_avatars": "模型",
     "search_own_avatars": "我上传的模型",
@@ -380,6 +381,8 @@
       }
     },
     "my_avatars": {
+      "wear": "穿戴",
+      "wearing": "穿戴中",
       "filter": "筛选",
       "clear_filters": "清除所有筛选条件",
       "table_view": "表格视图",
@@ -722,6 +725,7 @@
       }
     },
     "tools": {
+      "search_placeholder": "搜索工具",
       "header": "工具",
       "group": {
         "header": "群组",

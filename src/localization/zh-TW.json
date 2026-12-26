@@ -245,6 +245,7 @@
     "search_scope_avatars": "自己的與收藏",
     "search_scope_worlds": "自己的與收藏",
     "search_scope_joined": "自己的與已加入",
+    "search_pages": "頁面",
     "search_friends": "好友",
     "search_avatars": "角色",
     "search_own_avatars": "自己的角色",
@@ -380,6 +381,8 @@
       }
     },
     "my_avatars": {
+      "wear": "穿戴",
+      "wearing": "穿戴中",
       "filter": "篩選",
       "clear_filters": "清除所有",
       "table_view": "表格檢視",
@@ -710,6 +713,7 @@
       }
     },
     "tools": {
+      "search_placeholder": "搜尋工具",
       "header": "工具",
       "group": {
         "header": "群組",

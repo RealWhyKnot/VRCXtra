@@ -9,40 +9,39 @@
             @update:open="(value) => emit('collapsed-dropdown-open-change', item.index, value)"
           >
             <DropdownMenuTrigger as-child>
-              <SidebarMenuButton
-                :is-active="item.children?.some((e) => e.index === activeMenuIndex) ?? false"
-                :tooltip="item.titleIsCustom ? item.title : t(item.title || '')"
-              >
+              <SidebarMenuButton class="relative" :is-active="!!activeEntry" :tooltip="activeEntry ? `${title} · ${entryTitle(activeEntry)}` : title">
                 <i aria-hidden="true" :class="item.icon" class="inline-flex size-6 items-center justify-center text-lg relative"
                   ><span v-if="isNavItemNotified(item)" class="notify-dot bg-red-500 -right-1!" aria-hidden="true"></span
                 ></i>
-                <span v-show="!isCollapsed" class="truncate">{{ item.titleIsCustom ? item.title : t(item.title || "") }}</span>
+                <ChevronRight aria-hidden="true" class="absolute right-0 bottom-0 size-3! text-muted-foreground" />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="right" align="start" class="w-56">
-              <DropdownMenuItem v-for="entry in item.children" :key="entry.index" @select="(event: Event) => emit('collapsed-submenu-select', event, entry)">
+              <DropdownMenuItem
+                v-for="entry in item.children"
+                :key="entry.index"
+                :aria-current="entry.index === activeMenuIndex ? 'page' : undefined"
+                class="aria-[current=page]:bg-sidebar-accent"
+                @select="emit('submenu-click', entry)"
+              >
                 <i v-if="entry.icon" aria-hidden="true" :class="entry.icon" class="inline-flex size-4 items-center justify-center text-base relative"
                   ><span v-if="isEntryNotified(entry)" class="notify-dot bg-red-500 -right-1! top-0.5!" aria-hidden="true"></span
                 ></i>
-                <span v-if="entry.titleIsCustom">{{ entry.label }}</span>
-                <span v-else>{{ t(entry.label) }}</span>
+                <span>{{ entryTitle(entry) }}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Collapsible v-else class="group/collapsible" :default-open="isFolderDefaultOpen()">
+          <Collapsible v-else v-model:open="expanded" class="group/collapsible">
             <template #default="{ open }">
               <CollapsibleTrigger as-child>
-                <SidebarMenuButton
-                  :is-active="item.children?.some((e) => e.index === activeMenuIndex) ?? false"
-                  :tooltip="item.titleIsCustom ? item.title : t(item.title || '')"
-                >
+                <SidebarMenuButton :is-active="!!activeEntry && !open" :tooltip="title">
                   <i aria-hidden="true" :class="item.icon" class="inline-flex size-6 items-center justify-center text-lg relative"
                     ><span v-if="isNavItemNotified(item)" class="notify-dot bg-red-500" aria-hidden="true"></span
                   ></i>
-                  <span v-show="!isCollapsed" class="truncate">{{ item.titleIsCustom ? item.title : t(item.title || "") }}</span>
+                  <span class="truncate">{{ title }}</span>
 
-                  <ChevronRight v-show="!isCollapsed" class="ml-auto transition-transform" :class="open ? 'rotate-90' : ''" />
+                  <ChevronRight aria-hidden="true" class="ml-auto transition-transform" :class="open ? 'rotate-90' : ''" />
                 </SidebarMenuButton>
               </CollapsibleTrigger>
               <CollapsibleContent>
@@ -61,8 +60,7 @@
                           <i v-if="entry.icon" aria-hidden="true" :class="entry.icon" class="inline-flex size-5 items-center justify-center text-base relative"
                             ><span v-if="isEntryNotified(entry)" class="notify-dot bg-red-500 -right-0.5!" aria-hidden="true"></span
                           ></i>
-                          <span v-if="entry.titleIsCustom">{{ entry.label }}</span>
-                          <span v-else>{{ t(entry.label) }}</span>
+                          <span>{{ entryTitle(entry) }}</span>
                         </SidebarMenuSubButton>
                       </ContextMenuTrigger>
                       <ContextMenuContent>
@@ -110,6 +108,7 @@
 
 <script setup lang="ts">
 import { ChevronRight } from "lucide-vue-next";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import Collapsible from "@/components/ui/collapsible/Collapsible.vue";
@@ -154,7 +153,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   "collapsed-dropdown-open-change": [index: string, isOpen: boolean];
-  "collapsed-submenu-select": [event: Event, entry: NavMenuChild];
   "submenu-click": [entry: NavMenuChild];
   "clear-notifications": [];
   "edit-dashboard": [item: NavIndexed];
@@ -164,8 +162,18 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 
-const isFolderDefaultOpen = (): boolean =>
-  props.activeMenuIndex === "" || (props.item.children?.some((entry) => entry.index === props.activeMenuIndex) ?? false);
+const title = computed(() => (props.item.titleIsCustom ? props.item.title : t(props.item.title)));
+const entryTitle = (entry: NavMenuChild) => (entry.titleIsCustom ? entry.label : t(entry.label));
+const activeEntry = computed(() => props.item.children?.find((entry) => entry.index === props.activeMenuIndex));
+const expanded = ref(false);
+
+watch(
+  () => activeEntry.value?.index,
+  (current) => {
+    if (current) expanded.value = true;
+  },
+  { immediate: true }
+);
 </script>
 
 <style scoped>

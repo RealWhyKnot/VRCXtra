@@ -90,6 +90,7 @@
     "search_worlds": "Thế giới",
     "search_avatars": "Avatar",
     "search_groups": "Nhóm",
+    "search_pages": "Trang",
     "search_friends": "Bạn bè"
   },
   "view": {
@@ -143,6 +144,10 @@
         "chatbox_blacklist": "Cho chatbox vào danh sách đen",
         "status_tooltip": "VRCXtra Companion Status"
       }
+    },
+    "my_avatars": {
+      "wear": "Mặc",
+      "wearing": "Đang mặc"
     },
     "search": {
       "search_placeholder": "Tìm kiếm",
@@ -225,6 +230,7 @@
       "filter_placeholder": "Lọc"
     },
     "tools": {
+      "search_placeholder": "Tìm công cụ",
       "export": {
         "discord_names": "Tên Discord",
         "export_friend_list": "Xuất dữ liệu danh sách bạn bè",

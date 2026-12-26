@@ -245,6 +245,7 @@
     "search_scope_avatars": "Saját és kedvencek",
     "search_scope_worlds": "Saját és kedvencek",
     "search_scope_joined": "Saját és csatlakozott",
+    "search_pages": "Oldalak",
     "search_friends": "Barátok",
     "search_avatars": "Avatarok",
     "search_own_avatars": "Saját avatarok",
@@ -380,6 +381,8 @@
       }
     },
     "my_avatars": {
+      "wear": "Felvesz",
+      "wearing": "Viselve",
       "filter": "Szűrés",
       "clear_filters": "Összes törlése",
       "table_view": "Táblázat nézet",
@@ -722,6 +725,7 @@
       }
     },
     "tools": {
+      "search_placeholder": "Eszköz keresése",
       "header": "Eszközök",
       "group": {
         "header": "Csoport",

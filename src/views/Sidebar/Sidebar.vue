@@ -1,20 +1,7 @@
 <template>
   <div class="x-aside-container">
     <div class="flex items-center gap-2 pt-2">
-      <div class="search-container min-w-0 flex-1">
-        <button
-          type="button"
-          class="border-input dark:bg-input/30 flex h-8 w-full items-center justify-center gap-2 rounded-md border bg-transparent px-2 shadow-xs transition-[color,box-shadow] hover:border-ring focus-visible:outline-2 focus-visible:outline-foreground cursor-pointer"
-          :aria-label="t('side_panel.search_placeholder')"
-          :title="t('side_panel.search_placeholder')"
-          @click="openQuickSearch"
-        >
-          <Search class="size-4 shrink-0 opacity-50" />
-          <span class="search-text flex-1 min-w-0 text-left text-sm text-muted-foreground truncate">{{ t("nav_tooltip.search") }}</span>
-          <Kbd class="search-kbd shrink-0">{{ isMac ? "⌘" : "Ctrl" }}</Kbd>
-          <Kbd class="search-kbd shrink-0">K</Kbd>
-        </button>
-      </div>
+      <QuickSearchButton class="flex-1" />
       <div class="flex items-center gap-1">
         <TooltipWrapper side="bottom" :content="t('side_panel.refresh_tooltip')">
           <Button
@@ -277,7 +264,7 @@ import SelectItem from "@/components/ui/select/SelectItem.vue";
 import SelectSeparator from "@/components/ui/select/SelectSeparator.vue";
 import SelectTrigger from "@/components/ui/select/SelectTrigger.vue";
 import SelectValue from "@/components/ui/select/SelectValue.vue";
-import { Bell, ChevronDown, RefreshCw, Search, Settings } from "lucide-vue-next";
+import { Bell, ChevronDown, RefreshCw, Settings } from "lucide-vue-next";
 import { toast } from "vue-sonner";
 import ContextMenu from "@/components/ui/context-menu/ContextMenu.vue";
 import ContextMenuContent from "@/components/ui/context-menu/ContextMenuContent.vue";
@@ -296,7 +283,7 @@ import Button from "@/components/ui/button/Button.vue";
 import Collapsible from "@/components/ui/collapsible/Collapsible.vue";
 import CollapsibleContent from "@/components/ui/collapsible/CollapsibleContent.vue";
 import CollapsibleTrigger from "@/components/ui/collapsible/CollapsibleTrigger.vue";
-import Kbd from "@/components/ui/kbd/Kbd.vue";
+import QuickSearchButton from "@/components/QuickSearchButton.vue";
 import Separator from "@/components/ui/separator/Separator.vue";
 import Spinner from "@/components/ui/spinner/Spinner.vue";
 import Switch from "@/components/ui/switch/Switch.vue";
@@ -327,8 +314,6 @@ const notificationStore = useNotificationStore();
 const { isNotificationCenterOpen, hasUnseenNotifications } = storeToRefs(notificationStore);
 const quickSearchStore = useQuickSearchStore();
 const { t } = useI18n();
-
-const isMac = navigator.platform.toUpperCase().includes("MAC");
 
 const keys = useMagicKeys();
 const metaKKey = keys["Meta+k"];
@@ -437,21 +422,5 @@ const sidebarTabs = computed(() => [
   font-variant-numeric: tabular-nums;
   font-weight: 400;
   margin-left: 4px;
-}
-
-.search-container {
-  container-type: inline-size;
-}
-
-@container (max-width: 172px) {
-  .search-kbd {
-    display: none;
-  }
-}
-
-@container (max-width: 100px) {
-  .search-text {
-    display: none;
-  }
 }
 </style>

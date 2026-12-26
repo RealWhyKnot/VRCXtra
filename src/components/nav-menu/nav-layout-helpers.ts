@@ -98,9 +98,3 @@ export function findFirstNavEntry(layout: NavLayoutEntry[], navDefinitionMap: Ma
 
   return null;
 }
-
-export function findFirstNavKey(layout: NavLayoutEntry[], navDefinitionMap: Map<string, NavDefinition>): string | null {
-  const entry = findFirstNavEntry(layout, navDefinitionMap);
-  const key = entry?.key ?? "";
-  return key === "" ? null : key;
-}

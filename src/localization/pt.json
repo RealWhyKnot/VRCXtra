@@ -219,6 +219,7 @@
     "search_scope_avatars": "Próprios e favoritos",
     "search_scope_worlds": "Próprios e favoritos",
     "search_scope_joined": "Próprios e participados",
+    "search_pages": "Páginas",
     "search_friends": "Amigos",
     "search_avatars": "Avatares",
     "search_own_avatars": "Meus Avatares",
@@ -343,6 +344,8 @@
       }
     },
     "my_avatars": {
+      "wear": "Usar",
+      "wearing": "Em uso",
       "filter": "Filtrar",
       "clear_filters": "Limpar Tudo",
       "table_view": "Visualização em Tabela",
@@ -656,6 +659,7 @@
       }
     },
     "tools": {
+      "search_placeholder": "Buscar ferramentas",
       "header": "Ferramentas",
       "group": {
         "header": "Grupo",

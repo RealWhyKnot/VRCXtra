@@ -249,6 +249,7 @@
     "search_scope_avatars": "Own & favorites",
     "search_scope_worlds": "Own & favorites",
     "search_scope_joined": "Own & joined",
+    "search_pages": "Pages",
     "search_friends": "Friends",
     "search_avatars": "Avatars",
     "search_own_avatars": "Own Avatars",
@@ -401,6 +402,8 @@
       }
     },
     "my_avatars": {
+      "wear": "Wear",
+      "wearing": "Wearing",
       "filter": "Filter",
       "clear_filters": "Clear All",
       "table_view": "Table View",
@@ -759,6 +762,7 @@
       }
     },
     "tools": {
+      "search_placeholder": "Search tools",
       "header": "Tools",
       "group": {
         "header": "Group",

@@ -241,6 +241,7 @@
     "search_scope_avatars": "自分のものとお気に入り",
     "search_scope_worlds": "自分のものとお気に入り",
     "search_scope_joined": "参加したグループ",
+    "search_pages": "ページ",
     "search_friends": "フレンド",
     "search_avatars": "アバター ",
     "search_own_avatars": "自分のアバター",
@@ -376,6 +377,8 @@
       }
     },
     "my_avatars": {
+      "wear": "着用",
+      "wearing": "着用中",
       "filter": "フィルター",
       "clear_filters": "すべてクリア",
       "table_view": "テーブルビュー",
@@ -710,6 +713,7 @@
       }
     },
     "tools": {
+      "search_placeholder": "ツールを検索",
       "header": "ツール",
       "group": {
         "header": "グループ",

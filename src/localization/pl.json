@@ -119,6 +119,7 @@
     "search_worlds": "Światy",
     "search_avatars": "Awatary",
     "search_groups": "Grupy",
+    "search_pages": "Strony",
     "search_friends": "Znajomi"
   },
   "view": {
@@ -187,6 +188,10 @@
         "chatbox_blacklist": "Zablokowane czaty",
         "status_tooltip": "Status VRCXtra"
       }
+    },
+    "my_avatars": {
+      "wear": "Załóż",
+      "wearing": "Założony"
     },
     "search": {
       "search_placeholder": "Szukaj",
@@ -403,6 +408,7 @@
       }
     },
     "tools": {
+      "search_placeholder": "Szukaj narzędzi",
       "header": "Narzędzia",
       "group": {
         "header": "Grupowe",

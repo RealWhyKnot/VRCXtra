@@ -6,7 +6,8 @@
           <DropdownMenuTrigger as-child>
             <SidebarMenuButton :tooltip="t('nav_tooltip.help_support')">
               <i class="ri-question-line inline-flex size-6 items-center justify-center text-lg" />
-              <span v-show="!isCollapsed">{{ t("nav_tooltip.help_support") }}</span>
+              <span v-show="!isCollapsed" class="truncate">{{ t("nav_tooltip.help_support") }}</span>
+              <ChevronRight v-if="!isCollapsed" class="ml-auto" aria-hidden="true" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="start" class="w-56">
@@ -17,49 +18,57 @@
             <DropdownMenuLabel>{{ t("nav_menu.resources") }}</DropdownMenuLabel>
             <DropdownMenuItem @click="emit('support-link', 'wiki')">
               <span>{{ t("nav_menu.wiki") }}</span>
+              <ArrowUpRight class="ml-auto size-4" aria-hidden="true" />
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{{ t("nav_menu.get_help") }}</DropdownMenuLabel>
             <DropdownMenuItem @click="emit('support-link', 'github')">
               <span>{{ t("nav_menu.github") }}</span>
+              <ArrowUpRight class="ml-auto size-4" aria-hidden="true" />
             </DropdownMenuItem>
             <DropdownMenuItem @click="emit('support-link', 'discord')">
               <span>{{ t("nav_menu.discord") }}</span>
+              <ArrowUpRight class="ml-auto size-4" aria-hidden="true" />
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
 
-      <SidebarMenuItem>
+      <SidebarMenuItem class="flex gap-1 group-data-[collapsible=icon]:flex-col">
+        <SidebarMenuButton
+          class="min-w-0"
+          :tooltip="t('nav_tooltip.settings')"
+          :is-active="isSettingsRoute"
+          :aria-current="isSettingsRoute ? 'page' : undefined"
+          @click="emit('settings-click')"
+        >
+          <i class="ri-settings-3-line inline-flex size-6 items-center justify-center text-lg" aria-hidden="true" />
+          <span v-show="!isCollapsed">{{ t("nav_tooltip.settings") }}</span>
+        </SidebarMenuButton>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <SidebarMenuButton :tooltip="t('nav_tooltip.manage')" :is-active="isSettingsRoute">
-              <span class="relative inline-flex size-6 items-center justify-center">
-                <i class="ri-settings-3-line text-lg" />
-                <span v-if="hasPendingUpdate || hasPendingInstall" class="absolute top-0.5 -right-1 h-1.5 w-1.5 rounded-full bg-red-500"></span>
-              </span>
-              <span v-show="!isCollapsed">{{ t("nav_tooltip.manage") }}</span>
+            <SidebarMenuButton class="relative w-8 shrink-0 justify-center" :title="t('nav_tooltip.manage')" :tooltip="t('nav_tooltip.manage')">
+              <Ellipsis aria-hidden="true" />
+              <span v-if="hasPendingUpdate || hasPendingInstall" class="absolute top-1.5 right-1 h-1.5 w-1.5 rounded-full bg-red-500"></span>
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="start" class="w-54">
-            <div class="flex items-center gap-2 px-2 py-1.5">
-              <img class="h-6 w-6 cursor-pointer" :src="vrcxLogo" alt="VRCXtra" @click="emit('open-github')" />
+            <DropdownMenuItem @select="emit('open-github')">
+              <img class="size-6" :src="vrcxLogo" alt="" />
               <div class="flex min-w-0 flex-col">
-                <button type="button" class="text-left text-sm font-medium truncate flex items-center gap-1 cursor-pointer" @click="emit('open-github')">
+                <span class="flex items-center gap-1 font-medium">
                   VRCXtra
                   <Heart class="text-primary fill-current stroke-none" />
-                </button>
+                </span>
                 <span class="text-xs text-muted-foreground">{{ version }}</span>
               </div>
-            </div>
+              <ArrowUpRight class="ml-auto size-4" aria-hidden="true" />
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem v-if="hasPendingUpdate || hasPendingInstall" @click="emit('show-vrcx-update-dialog')">
               <span>{{ t("nav_menu.update_available") }}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator v-if="hasPendingUpdate || hasPendingInstall" />
-            <DropdownMenuItem @click="emit('settings-click')">
-              <span>{{ t("nav_tooltip.settings") }}</span>
-            </DropdownMenuItem>
 
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
@@ -147,10 +156,10 @@
 </template>
 
 <script setup lang="ts">
-import { Heart } from "lucide-vue-next";
+import { ArrowUpRight, ChevronRight, Ellipsis, Heart } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import { ref, watch } from "vue";
+import { computed } from "vue";
 
 import TooltipWrapper from "@/components/ui/tooltip/TooltipWrapper.vue";
 import DropdownMenu from "@/components/ui/dropdown-menu/DropdownMenu.vue";
@@ -219,13 +228,5 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const router = useRouter();
-const isSettingsRoute = ref(false);
-
-watch(
-  () => router.currentRoute.value.name,
-  (name) => {
-    isSettingsRoute.value = name === "settings";
-  },
-  { immediate: true }
-);
+const isSettingsRoute = computed(() => router.currentRoute.value.name === "settings");
 </script>
