@@ -1,7 +1,7 @@
 <template>
   <Popover>
     <PopoverTrigger as-child>
-      <Button variant="outline" size="sm" class="h-8 shrink-0 gap-1.5" data-testid="filter-panel">
+      <Button :id="triggerId" variant="outline" size="sm" class="h-8 shrink-0 gap-1.5" data-testid="filter-panel">
         <ListFilter class="size-4" />
         {{ t("view.tools.instance_browser.filters") }}
         <Badge v-if="activeCount" variant="secondary" class="ml-0.5 h-4.5 min-w-4.5 rounded-full px-1 text-xs" data-testid="filter-count">
@@ -134,6 +134,7 @@ defineOptions({ name: "InstanceBrowserFilters" });
 type FilterChoice = "region" | "platform" | "categoryId";
 
 const props = defineProps<{
+  triggerId: string;
   filters: DiscoverFilters;
   categories: readonly { id: string; name: string }[];
   vibes: readonly { id: string; title: string }[];

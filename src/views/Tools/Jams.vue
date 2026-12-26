@@ -5,26 +5,27 @@
         <ArrowLeft />
         {{ t(selectedJam ? "view.tools.jams.title" : "nav_tooltip.tools") }}
       </Button>
-      <span class="header min-w-0 flex-1 basis-0 truncate" :title="title">{{ title }}</span>
-      <div class="flex min-w-0 flex-wrap items-center gap-2">
+      <span class="header min-w-18 flex-1 truncate" :title="title">{{ title }}</span>
+      <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
         <ToggleGroup v-if="!selectedJam" type="single" variant="outline" size="sm" :model-value="type" @update:model-value="selectType">
           <ToggleGroupItem value="world">{{ t("view.tools.jams.world") }}</ToggleGroupItem>
           <ToggleGroupItem value="avatar">{{ t("view.tools.jams.avatar") }}</ToggleGroupItem>
         </ToggleGroup>
-        <Select v-if="!selectedJam" :model-value="stateFilter" @update:model-value="selectState">
-          <SelectTrigger size="sm" class="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{{ t("view.tools.jams.all_states") }}</SelectItem>
-            <SelectItem value="submissions_open">{{ t("view.tools.jams.open") }}</SelectItem>
-            <SelectItem value="submissions_closed">{{ t("view.tools.jams.submissions_closed") }}</SelectItem>
-            <SelectItem value="winners_selected">{{ t("view.tools.jams.winners_selected") }}</SelectItem>
-            <SelectItem value="announced">{{ t("view.tools.jams.announced") }}</SelectItem>
-            <SelectItem value="closed">{{ t("view.tools.jams.closed") }}</SelectItem>
-          </SelectContent>
-        </Select>
-        <InputGroupField v-model="searchText" size="sm" clearable :maxlength="100" :placeholder="t('view.feed.search_placeholder')" class="w-52 min-w-0" />
+        <ListFilters
+          v-model="scope.filters"
+          :groups="filterGroups"
+          :count="hasError ? undefined : selectedJam ? filteredSubmissions.length : filteredJams.length"
+          :busy="isLoading"
+        />
+        <InputGroupField
+          v-model="scope.search"
+          size="sm"
+          clearable
+          :maxlength="100"
+          :placeholder="t('view.feed.search_placeholder')"
+          :aria-label="t('view.feed.search_placeholder')"
+          class="min-w-32 flex-1 basis-44"
+        />
       </div>
     </div>
 
@@ -32,30 +33,24 @@
       v-if="selectedJam"
       :table="submissionTable.table"
       :loading="isLoading"
+      :retry="hasError ? loadRows : undefined"
+      :filtered="filtered"
       auto-height
       :page-sizes="pageSizes"
       :total-items="filteredSubmissions.length"
       :on-page-size-change="(size) => resizeTable(submissionTable, size)"
-    >
-      <template #empty>
-        <Button v-if="hasError" size="sm" variant="outline" @click="loadRows">{{ t("common.actions.retry") }}</Button>
-        <DataTableEmpty v-else-if="!isLoading" :type="submissions.length > 0 ? 'nomatch' : 'nodata'" />
-      </template>
-    </DataTableLayout>
+    />
     <DataTableLayout
       v-else
       :table="jamTable.table"
       :loading="isLoading"
+      :retry="hasError ? loadRows : undefined"
+      :filtered="filtered"
       auto-height
       :page-sizes="pageSizes"
       :total-items="filteredJams.length"
       :on-page-size-change="(size) => resizeTable(jamTable, size)"
-    >
-      <template #empty>
-        <Button v-if="hasError" size="sm" variant="outline" @click="loadRows">{{ t("common.actions.retry") }}</Button>
-        <DataTableEmpty v-else-if="!isLoading" :type="jams.length > 0 ? 'nomatch' : 'nodata'" />
-      </template>
-    </DataTableLayout>
+    />
   </div>
 </template>
 
@@ -67,14 +62,12 @@ import { useRouter } from "vue-router";
 import { jamRequest, type JamState, type JamType } from "@/api/jam";
 import Badge from "@/components/ui/badge/Badge.vue";
 import Button from "@/components/ui/button/Button.vue";
-import DataTableEmpty from "@/components/ui/data-table/DataTableEmpty.vue";
+import ListFilters from "@/components/filters/ListFilters.vue";
 import DataTableLayout from "@/components/ui/data-table/DataTableLayout.vue";
 import InputGroupField from "@/components/ui/input-group/InputGroupField.vue";
-import Select from "@/components/ui/select/Select.vue";
-import SelectContent from "@/components/ui/select/SelectContent.vue";
-import SelectItem from "@/components/ui/select/SelectItem.vue";
-import SelectTrigger from "@/components/ui/select/SelectTrigger.vue";
-import SelectValue from "@/components/ui/select/SelectValue.vue";
+import { dateGroup, useDateWindow, withinWindow } from "@/shared/filters/dates";
+import { hasSelection, matchesChoice, type FilterGroup, type FilterValues } from "@/shared/filters/selection";
+import { useUserStore } from "@/stores/user";
 import ToggleGroup from "@/components/ui/toggle-group/ToggleGroup.vue";
 import ToggleGroupItem from "@/components/ui/toggle-group/ToggleGroupItem.vue";
 import { showAvatarDialog } from "@/coordinators/avatar-coordinator";
@@ -94,14 +87,51 @@ const router = useRouter();
 const appearanceSettingsStore = useAppearanceSettingsStore();
 
 const type = ref<JamType>("world");
-const stateFilter = ref<"all" | JamState>("all");
-const searchText = ref("");
+const userStore = useUserStore();
 const selectedJam = shallowRef<Json<Jam>>();
 const jams = shallowRef<Json<Jam>[]>([]);
 const submissions = shallowRef<Json<JamSubmission>[]>([]);
 const isLoading = ref(false);
 const hasError = ref(false);
 let generation = 0;
+
+const states: JamState[] = ["submissions_open", "announced", "submissions_closed", "winners_selected", "closed"];
+type JamFilters = { search: string; filters: FilterValues };
+const jamScope = ref<JamFilters>({ search: "", filters: {} });
+const submissionScope = ref<JamFilters>({ search: "", filters: {} });
+const scope = computed(() => (selectedJam.value ? submissionScope.value : jamScope.value));
+const stateFilter = computed(() => states.find((value) => jamScope.value.filters["state"]?.includes(value)));
+const filterGroups = computed<FilterGroup[]>(() =>
+  selectedJam.value
+    ? [
+        dateGroup(t, t("view.tools.jams.submitted")),
+        {
+          key: "mine",
+          label: t("view.tools.jams.submission"),
+          single: true,
+          options: [
+            { value: "me", label: t("filters.by_me") },
+            { value: "others", label: t("filters.by_others") },
+          ],
+        },
+      ]
+    : [
+        { key: "state", label: t("view.tools.jams.state"), single: true, options: states.map((value) => ({ value, label: jamState(value) })) },
+        {
+          key: "date",
+          label: t("view.tools.jams.closes"),
+          single: true,
+          prefix: true,
+          options: [
+            { value: "today", label: t("filters.today") },
+            { value: "nextWeek", label: t("filters.next_week") },
+            { value: "nextMonth", label: t("filters.next_month") },
+          ],
+        },
+      ]
+);
+const range = useDateWindow(computed(() => scope.value.filters));
+const filtered = computed(() => !!scope.value.search.trim() || hasSelection(scope.value.filters));
 
 const title = computed(() => asText(selectedJam.value?.title) || t("view.tools.jams.title"));
 const pageSizes = computed(() => appearanceSettingsStore.tablePageSizes);
@@ -116,18 +146,28 @@ function readDate(dates: unknown, key: "submissionsOpened" | "submissionsClosed"
   return typeof value === "string" ? value : "";
 }
 
+function closingDate(jam: Json<Jam>) {
+  return readDate(jam.stateChangeDates, "submissionsClosed") || readDate(jam.stateChangeDates, "closed");
+}
+
 const filteredJams = computed(() => {
-  const query = searchText.value.trim().toLowerCase();
-  if (!query) return jams.value;
-  return jams.value.filter((jam) => asText(jam.title).toLowerCase().includes(query) || jamState(asText(jam.state)).toLowerCase().includes(query));
+  const query = jamScope.value.search.trim().toLowerCase();
+  return jams.value.filter((jam) => {
+    if (stateFilter.value && jam.state !== stateFilter.value) return false;
+    if (!withinWindow(closingDate(jam), range.value)) return false;
+    return !query || [jam.title, jam.description, jamState(asText(jam.state))].some((value) => asText(value).toLowerCase().includes(query));
+  });
 });
 
 const filteredSubmissions = computed(() => {
-  const query = searchText.value.trim().toLowerCase();
-  if (!query) return submissions.value;
-  return submissions.value.filter(
-    (submission) => asText(submission.description).toLowerCase().includes(query) || asText(submission.contentId).toLowerCase().includes(query)
-  );
+  const { search, filters } = submissionScope.value;
+  const query = search.trim().toLowerCase();
+  const me = filters["mine"]?.length ? userStore.currentUser.id : undefined;
+  return submissions.value.filter((row) => {
+    if (!withinWindow(row.created_at, range.value)) return false;
+    if (!matchesChoice(filters, "mine", me && row.submitterId ? (row.submitterId === me ? "me" : "others") : undefined)) return false;
+    return !query || asText(row.description).toLowerCase().includes(query) || asText(row.contentId).toLowerCase().includes(query);
+  });
 });
 
 const jamColumns = computed<VrcxColumn<Json<Jam>>[]>(() => [
@@ -175,17 +215,12 @@ const jamColumns = computed<VrcxColumn<Json<Jam>>[]>(() => [
   },
   {
     id: "closes",
-    accessorFn: (row) => readDate(row.stateChangeDates, "submissionsClosed") || readDate(row.stateChangeDates, "closed"),
+    accessorFn: closingDate,
     size: 130,
     minSize: 100,
     meta: { label: () => t("view.tools.jams.closes") },
     header: ({ column }) => sortButton(column, t("view.tools.jams.closes")),
-    cell: ({ row }) =>
-      h(
-        "span",
-        { class: "block truncate pl-2 tabular-nums text-muted-foreground" },
-        dateLabel(readDate(row.original.stateChangeDates, "submissionsClosed") || readDate(row.original.stateChangeDates, "closed"))
-      ),
+    cell: ({ row }) => h("span", { class: "block truncate pl-2 tabular-nums text-muted-foreground" }, dateLabel(closingDate(row.original))),
   },
 ]);
 
@@ -193,8 +228,8 @@ const submissionColumns = computed<VrcxColumn<Json<JamSubmission>>[]>(() => [
   {
     id: "submission",
     accessorFn: (row) => asText(row.description) || asText(row.contentId),
-    size: 320,
-    minSize: 180,
+    size: 192,
+    minSize: 160,
     meta: { stretch: true, label: () => t("view.tools.jams.submission") },
     header: ({ column }) => sortButton(column, t("view.tools.jams.submission")),
     cell: ({ row }) => {
@@ -256,7 +291,11 @@ function resetPage(target: { pagination: { value: { pageIndex: number; pageSize:
   target.pagination.value = { ...target.pagination.value, pageIndex: 0 };
 }
 
-watch(searchText, () => {
+watch(stateFilter, () => {
+  if (!selectedJam.value) void loadRows().catch(logError);
+});
+
+watch([() => scope.value.search, () => scope.value.filters, range], () => {
   resetPage(selectedJam.value ? submissionTable : jamTable);
 });
 
@@ -272,7 +311,7 @@ async function loadRows() {
       const rows = await jamRequest.getSubmissions(jam.id);
       if (requestGeneration === generation) submissions.value = rows;
     } else {
-      const rows = await jamRequest.getJams(type.value, stateFilter.value === "all" ? undefined : stateFilter.value);
+      const rows = await jamRequest.getJams(type.value, stateFilter.value);
       if (requestGeneration === generation) jams.value = rows;
     }
   } catch (error) {
@@ -290,33 +329,14 @@ async function loadRows() {
 function selectType(value: unknown) {
   if ((value !== "world" && value !== "avatar") || type.value === value) return;
   type.value = value;
-  searchText.value = "";
-  resetPage(jamTable);
-  void loadRows().catch(logError);
-}
-
-function selectState(value: unknown) {
-  if (
-    value !== "all" &&
-    value !== "announced" &&
-    value !== "submissions_open" &&
-    value !== "submissions_closed" &&
-    value !== "winners_selected" &&
-    value !== "closed"
-  ) {
-    return;
-  }
-  if (stateFilter.value === value) {
-    return;
-  }
-  stateFilter.value = value;
+  jamScope.value.search = "";
   resetPage(jamTable);
   void loadRows().catch(logError);
 }
 
 function selectJam(jam: Json<Jam>) {
+  submissionScope.value = { search: "", filters: {} };
   selectedJam.value = jam;
-  searchText.value = "";
   resetPage(submissionTable);
   void loadRows().catch(logError);
 }
@@ -324,7 +344,6 @@ function selectJam(jam: Json<Jam>) {
 function goBack() {
   if (selectedJam.value) {
     selectedJam.value = undefined;
-    searchText.value = "";
     resetPage(jamTable);
     void loadRows().catch(logError);
   } else {

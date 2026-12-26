@@ -4,6 +4,8 @@ import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
 import type { ProductListing, StoreShelf } from "vrchat";
 
+import { price as priceBand, priceGroup } from "@/shared/filters/counts";
+import { matchesChoice, namedGroup, type FilterGroup, type FilterValues } from "@/shared/filters/selection";
 import { useModalStore } from "../../../stores/modal";
 import { useUserStore } from "../../../stores/user";
 import { logError } from "../../../stores/vrcx-messages";
@@ -40,18 +42,53 @@ export function useStoreShelves() {
   const isStoreShelvesLoading = ref(false);
   const purchasingListingId = ref("");
 
+  const filters = ref<FilterValues>({});
+  const filterGroups = computed<FilterGroup[]>(() => {
+    const groups: FilterGroup[] = [
+      priceGroup(t),
+      {
+        key: "owned",
+        label: t("filters.scope"),
+        single: true,
+        options: [
+          { value: "yes", label: t("view.tools.marketplace.owned") },
+          { value: "no", label: t("filters.not_owned") },
+        ],
+      },
+      namedGroup(
+        "shelf",
+        t("filters.shelf"),
+        storeShelves.value.map((shelf) => shelf.shelfTitle)
+      ),
+    ];
+    if (currentUserCredits.value !== null || filters.value["budget"]?.length) {
+      groups.splice(1, 0, {
+        key: "budget",
+        label: t("view.tools.marketplace.credits", { credits: currentUserCredits.value == null ? "…" : commaNumber(currentUserCredits.value) }),
+        options: [{ value: "yes", label: t("filters.budget") }],
+      });
+    }
+    return groups;
+  });
+
   const filteredStoreShelves = computed(() => {
     const query = searchText.value.trim().toLowerCase();
-    if (!query) {
-      return storeShelves.value;
-    }
+    const selected = filters.value;
+    if (!query && !Object.keys(selected).length) return storeShelves.value;
     return storeShelves.value
+      .filter((shelf) => matchesChoice(selected, "shelf", shelf.shelfTitle))
       .map((shelf) => ({
         ...shelf,
-        listings: shelf.listings.filter((listing) => listing.displayName.toLowerCase().includes(query) || listing.subtitle?.toLowerCase().includes(query)),
+        listings: shelf.listings.filter((listing) => {
+          if (query && !listing.displayName.toLowerCase().includes(query) && !listing.subtitle?.toLowerCase().includes(query)) return false;
+          if (selected["owned"]?.length && !matchesChoice(selected, "owned", isListingOwned(listing) ? "yes" : "no")) return false;
+          const cost = getListingPrice(listing);
+          return priceBand.matches(selected, cost) && (!selected["budget"]?.length || (currentUserCredits.value !== null && cost <= currentUserCredits.value));
+        }),
       }))
       .filter((shelf) => shelf.listings.length > 0);
   });
+  const listingCount = computed(() => filteredStoreShelves.value.reduce((sum, shelf) => sum + shelf.listings.length, 0));
 
   function isListingOwned(listing: StoreListing): boolean {
     if (ownedListingIds.value.has(listing.id)) {
@@ -148,6 +185,9 @@ export function useStoreShelves() {
 
   return {
     searchText,
+    filters,
+    filterGroups,
+    listingCount,
     filteredStoreShelves,
     isStoreShelvesLoading,
     purchasingListingId,

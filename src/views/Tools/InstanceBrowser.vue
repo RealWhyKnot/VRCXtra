@@ -10,7 +10,7 @@
     <template v-if="!isSightings">
       <div class="mb-2 flex min-w-0 flex-wrap items-center gap-2">
         <InstanceBrowserViewToggle :model-value="view" @update:model-value="pickView" />
-        <div class="ml-auto flex min-w-fit flex-1 flex-wrap items-center justify-end gap-1.5">
+        <div class="ml-auto flex min-w-0 flex-1 basis-64 flex-wrap items-center justify-end gap-1.5">
           <Select v-if="source === 'discover'" :model-value="filters.mode" @update:model-value="(value) => setChoice('mode', value)">
             <SelectTrigger size="sm" class="shrink-0" data-testid="filter-mode"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -25,10 +25,12 @@
             clearable
             :maxlength="100"
             :placeholder="t('view.tools.instance_browser.search_placeholder')"
+            :aria-label="t('view.tools.instance_browser.search_placeholder')"
             class="min-w-36 max-w-56 flex-1"
           />
           <InstanceBrowserFilters
             v-if="source === 'discover'"
+            :trigger-id="triggerId"
             :filters="filters"
             :categories="instanceCategories"
             :vibes="instanceVibes"
@@ -38,6 +40,15 @@
             @group-hosted="setGroupHosted"
             @trending-only="setTrendingOnly"
             @reset="resetPanel"
+          />
+          <ListFilters
+            v-else
+            v-model="activeFilters"
+            :groups="activeGroups"
+            :busy="isLoading"
+            :count="visibleInstances.length"
+            :scope="t('filters.loaded')"
+            align="end"
           />
           <TooltipWrapper side="bottom" :content="t('view.tools.instance_browser.refresh')">
             <Button
@@ -54,6 +65,13 @@
             </Button>
           </TooltipWrapper>
         </div>
+        <FilterSummary
+          v-if="source === 'discover'"
+          :trigger-id="triggerId"
+          :active="discoverSummary"
+          @remove="discoverSummary[$event]?.remove()"
+          @clear="resetPanel"
+        />
       </div>
 
       <div class="min-h-0 flex-1 overflow-y-auto">
@@ -207,11 +225,6 @@
               </ContextMenuContent>
             </ContextMenu>
           </ItemGroup>
-          <div v-if="hasMore" class="my-3 flex justify-center">
-            <Button size="sm" variant="outline" :disabled="isLoading" data-testid="load-more" @click="more">
-              {{ t("view.tools.instance_browser.load_more") }}
-            </Button>
-          </div>
         </template>
         <div v-else-if="hasLoadFailed" class="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground" data-testid="load-failed">
           <span>{{ t("view.tools.instance_browser.load_failed") }}</span>
@@ -219,10 +232,15 @@
             {{ t("common.actions.retry") }}
           </Button>
         </div>
-        <div v-else class="flex h-full flex-col items-center justify-center gap-3">
+        <div v-else class="flex flex-col items-center justify-center gap-3" :class="hasMore ? 'pt-6' : 'h-full'">
           <DataTableEmpty :type="hasActiveFilters ? 'nomatch' : 'nodata'" />
           <Button v-if="hasActiveFilters" size="sm" variant="outline" data-testid="clear-filters" @click="resetFilters">
             {{ t("view.tools.instance_browser.clear_filters") }}
+          </Button>
+        </div>
+        <div v-if="hasMore" class="my-3 flex justify-center">
+          <Button size="sm" variant="outline" :disabled="isLoading" data-testid="load-more" @click="more">
+            {{ t("view.tools.instance_browser.load_more") }}
           </Button>
         </div>
       </div>
@@ -232,7 +250,7 @@
 
 <script setup lang="ts">
 import { Globe, History, LogIn, Mail, RefreshCw, Users } from "lucide-vue-next";
-import { computed, onActivated, ref, watch } from "vue";
+import { computed, onActivated, ref, useId, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
@@ -279,6 +297,9 @@ import { logError } from "@/stores/vrcx-messages";
 import { useWorldStore } from "@/stores/world";
 import InstanceFaces from "../../components/InstanceFaces.vue";
 import { useInstanceFaces, useKnownFaces } from "../../composables/use-instance-faces";
+import ListFilters from "@/components/filters/ListFilters.vue";
+import FilterSummary from "@/components/filters/FilterSummary.vue";
+import { useInstanceFilters, useDiscoverSummary } from "./composables/use-instance-filters";
 import InstanceBrowserFilters from "./components/InstanceBrowserFilters.vue";
 import InstanceBrowserViewToggle from "./components/InstanceBrowserViewToggle.vue";
 import InstanceSightings from "./components/InstanceSightings.vue";
@@ -289,6 +310,7 @@ defineOptions({ name: "InstanceBrowserView" });
 const ANY = "any";
 
 const { t } = useI18n();
+const triggerId = useId();
 const instanceStore = useInstanceStore();
 const { instanceCategories, instanceVibes } = storeToRefs(instanceStore);
 const { canOpenInstanceInGame } = storeToRefs(useInviteStore());
@@ -306,8 +328,8 @@ const {
   source,
   searchText,
   instances,
-  visibleInstances,
-  hasActiveFilters,
+  visibleInstances: matchedInstances,
+  hasActiveFilters: hasSourceFilters,
   isLoading,
   hasLoadFailed,
   hasMore,
@@ -316,8 +338,20 @@ const {
   setSource,
   setVibes,
   setMinOccupants,
-  resetFilters,
+  resetFilters: resetSource,
 } = useInstanceBrowser(peopleAt);
+
+const { activeFilters, activeGroups, isActiveFiltered, visibleInstances } = useInstanceFilters(
+  source,
+  matchedInstances,
+  (instance) => !!knownFaces.friendsByLocation.value.get(instance.location)?.length
+);
+const discoverSummary = useDiscoverSummary(filters, categoryName, (id) => instanceVibes.value.find((vibe) => vibe.id === id)?.title ?? "");
+const hasActiveFilters = computed(() => hasSourceFilters.value || isActiveFiltered.value);
+function resetFilters() {
+  if (source.value === "active") activeFilters.value = {};
+  resetSource();
+}
 
 const { facesFor, identify, peek, owners } = useInstanceFaces(visibleInstances);
 

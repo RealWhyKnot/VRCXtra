@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
 
+import { useCalendarBounds } from "../../../shared/filters/dates";
 import { database } from "../../../services/database";
 import { MAX_FILTER_LENGTH, hasSightingFilters, readSightingFilters, type SightingFilters, type SightingRow } from "../../../shared/utils/instance-sightings";
 import { createGameLogEntityFilters } from "../../../stores/gameLog/entity-filters";
@@ -30,13 +31,14 @@ export function useInstanceSightings(onError: (error: unknown) => void) {
     cachedGroups: useGroupStore().cachedGroups,
   });
   const initial = readSightingFilters({});
+  const dates = useCalendarBounds();
   const filtersState: SightingFilters = reactive({
     query: initial.query,
     creator: entity.creator,
     participant: entity.participant,
     source: initial.source,
-    dateFrom: initial.dateFrom,
-    dateTo: initial.dateTo,
+    dateFrom: dates.from,
+    dateTo: dates.to,
   });
   const filters = ref<SightingFilters>(filtersState);
   const creatorDisplay = entity.entityCreatorDisplay;
@@ -44,6 +46,7 @@ export function useInstanceSightings(onError: (error: unknown) => void) {
   const sightings = shallowRef<SightingRow[]>([]);
   const loadedFilters = shallowRef<SightingFilters>({ ...initial });
   const isLoading = ref(false);
+  const loadFailed = ref(false);
   const isFiltered = computed(() => hasSightingFilters(filters.value));
   let latest = 0;
   let loadedKey = "";
@@ -61,12 +64,17 @@ export function useInstanceSightings(onError: (error: unknown) => void) {
     isLoading.value = true;
     try {
       const rows = await database.searchInstanceSightings(wanted);
-      if (ticket === latest) {
-        sightings.value = rows;
-        loadedFilters.value = wanted;
-      }
+      if (ticket !== latest || filterKey(filters.value) !== loadedKey) return;
+      sightings.value = rows;
+      loadedFilters.value = wanted;
+      loadFailed.value = false;
+    } catch (error) {
+      if (ticket !== latest || filterKey(filters.value) !== loadedKey) return;
+      loadFailed.value = true;
+      throw error;
     } finally {
       if (ticket === latest) {
+        if (loadFailed.value || filterKey(filters.value) !== loadedKey) loadedKey = "";
         isLoading.value = false;
       }
     }
@@ -87,6 +95,7 @@ export function useInstanceSightings(onError: (error: unknown) => void) {
   );
 
   onScopeDispose(() => {
+    latest += 1;
     clearTimeout(timer);
   });
 
@@ -106,8 +115,7 @@ export function useInstanceSightings(onError: (error: unknown) => void) {
     const next = readSightingFilters(query);
     filtersState.query = next.query;
     filtersState.source = next.source;
-    filtersState.dateFrom = next.dateFrom;
-    filtersState.dateTo = next.dateTo;
+    dates.setRange(next.dateFrom, next.dateTo);
     entity.applyEntityFilter("creator", next.creator, readQueryText(query["creatorName"]));
     entity.applyEntityFilter("participant", next.participant, readQueryText(query["participantName"]));
   }
@@ -116,23 +124,23 @@ export function useInstanceSightings(onError: (error: unknown) => void) {
     const empty = readSightingFilters({});
     filtersState.query = empty.query;
     filtersState.source = empty.source;
-    filtersState.dateFrom = empty.dateFrom;
-    filtersState.dateTo = empty.dateTo;
+    dates.setRange(empty.dateFrom, empty.dateTo);
     entity.clearEntityFilters();
   }
 
   function clearPanelFilters(): void {
-    filtersState.dateFrom = "";
-    filtersState.dateTo = "";
+    dates.setRange("", "");
     entity.clearEntityFilters();
   }
 
   return {
     filters,
+    dates,
     creatorDisplay,
     participantDisplay,
     sightings,
     loadedFilters,
+    loadFailed,
     isLoading,
     isFiltered,
     load,

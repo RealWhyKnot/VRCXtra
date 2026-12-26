@@ -7,13 +7,15 @@
         </template>
       </TabsUnderline>
     </div>
-    <div class="ml-auto flex shrink-0 items-center gap-2">
+    <slot />
+    <div class="ml-auto flex min-w-0 items-center gap-2">
       <InputGroupField
         v-model="search"
         size="sm"
         clearable
         :maxlength="100"
         :placeholder="t('view.tools.people_patterns.search_placeholder')"
+        :aria-label="t('view.tools.people_patterns.search_placeholder')"
         class="w-48 min-w-0"
       />
       <TooltipWrapper side="bottom" :content="t('view.tools.people_patterns.refresh')">

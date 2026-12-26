@@ -2,6 +2,7 @@
   <div class="x-container x-container-auto-height">
     <DataTableLayout
       :table="activeTable.table"
+      :filtered="!!searchText.trim() || hasSelection(filters)"
       :loading="isLoading"
       auto-height
       :page-sizes="pageSizes"
@@ -9,7 +10,16 @@
       :on-page-size-change="(size) => resizeTable(activeTable, size)"
     >
       <template #toolbar>
-        <PeoplePatternsToolbar v-model:view="view" v-model:search="searchText" :is-loading="isLoading" @refresh="reload" />
+        <PeoplePatternsToolbar v-model:view="view" v-model:search="searchText" :is-loading="isLoading" @refresh="reload">
+          <ListFilters
+            :key="view"
+            v-model="filters"
+            :groups="filterGroups"
+            :count="activeTotal"
+            :busy="isLoading"
+            @update:model-value="activeTable.table.setPageIndex(0)"
+          />
+        </PeoplePatternsToolbar>
       </template>
     </DataTableLayout>
   </div>
@@ -20,6 +30,9 @@ import { computed, onActivated, ref, shallowRef, watch } from "vue";
 import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
 
+import { hasSelection } from "@/shared/filters/selection";
+import ListFilters from "@/components/filters/ListFilters.vue";
+import { usePeopleFilters } from "./composables/use-people-filters";
 import DataTableLayout from "@/components/ui/data-table/DataTableLayout.vue";
 import { showGroupDialog } from "@/coordinators/group-dialog-coordinator";
 import { openInstanceLog } from "@/coordinators/instance-log-coordinator";
@@ -85,6 +98,23 @@ const voteKickRows = computed<PeopleRow[]>(() => filterVoteKicks(voteKicks.value
 const hostRows = computed<PeopleRow[]>(() => filterTopInstanceHosts(hosts.value, searchText.value).map((item) => ({ kind: "hosts", item })));
 const spottedRows = computed<PeopleRow[]>(() => filterSpottedPeople(spotted.value, searchText.value).map((item) => ({ kind: "spotted", item })));
 
+const { filters, filterGroups, filtered } = usePeopleFilters(view, {
+  repeat: repeatRows,
+  gatherings: gatheringRows,
+  overlap: overlapRows,
+  votekicks: voteKickRows,
+  hosts: hostRows,
+  spotted: spottedRows,
+});
+const visible = {
+  repeat: filtered("repeat"),
+  gatherings: filtered("gatherings"),
+  overlap: filtered("overlap"),
+  votekicks: filtered("votekicks"),
+  hosts: filtered("hosts"),
+  spotted: filtered("spotted"),
+};
+
 const loaders = {
   repeat: async () => {
     encounters.value = await database.getRepeatEncounters(userStore.currentUser.id);
@@ -148,7 +178,7 @@ const tableOptions = { autoResetPageIndex: false };
 const repeatTable = useVrcxVueTable<PeopleRow>({
   persistKey: "peopleRepeat",
   get data() {
-    return repeatRows.value;
+    return visible.repeat.value;
   },
   columns: createRepeatColumns(columnOptions),
   getRowId: (row) => (row.kind === "repeat" ? row.item.id : ""),
@@ -160,7 +190,7 @@ const repeatTable = useVrcxVueTable<PeopleRow>({
 const gatheringTable = useVrcxVueTable<PeopleRow>({
   persistKey: "peopleGatherings",
   get data() {
-    return gatheringRows.value;
+    return visible.gatherings.value;
   },
   columns: createGatheringColumns(columnOptions),
   getRowId: (row) => (row.kind === "gatherings" ? row.item.id : ""),
@@ -172,7 +202,7 @@ const gatheringTable = useVrcxVueTable<PeopleRow>({
 const overlapTable = useVrcxVueTable<PeopleRow>({
   persistKey: "peopleOverlap",
   get data() {
-    return overlapRows.value;
+    return visible.overlap.value;
   },
   columns: createOverlapColumns(columnOptions),
   getRowId: (row) => (row.kind === "overlap" ? row.item.id : ""),
@@ -184,7 +214,7 @@ const overlapTable = useVrcxVueTable<PeopleRow>({
 const voteKickTable = useVrcxVueTable<PeopleRow>({
   persistKey: "peopleVoteKicks",
   get data() {
-    return voteKickRows.value;
+    return visible.votekicks.value;
   },
   columns: createVoteKickColumns({ onLookUp: lookUpVoteKickUser }),
   getRowId: (row) => (row.kind === "votekicks" ? row.item.id : ""),
@@ -196,7 +226,7 @@ const voteKickTable = useVrcxVueTable<PeopleRow>({
 const hostTable = useVrcxVueTable<PeopleRow>({
   persistKey: "peopleHosts",
   get data() {
-    return hostRows.value;
+    return visible.hosts.value;
   },
   columns: createHostColumns({ onOpenUser: showUserDialog, onOpenGroup: showGroupDialog, onOpenWorld: showWorldDialog, onOpenInstanceLog: openSightings }),
   getRowId: (row) => (row.kind === "hosts" ? row.item.creatorId : ""),
@@ -208,7 +238,7 @@ const hostTable = useVrcxVueTable<PeopleRow>({
 const spottedTable = useVrcxVueTable<PeopleRow>({
   persistKey: "peopleSpotted",
   get data() {
-    return spottedRows.value;
+    return visible.spotted.value;
   },
   columns: createSpottedColumns({ onOpenUser: showUserDialog, onOpenWorld: showWorldDialog, onOpenInstanceLog: openSightings }),
   getRowId: (row) => (row.kind === "spotted" ? row.item.userId : ""),
@@ -226,17 +256,12 @@ const tables = {
   spotted: spottedTable,
 } as const satisfies Record<PeopleView, ReturnType<typeof useVrcxVueTable<PeopleRow>>>;
 
-const rowCounts = computed(() => ({
-  repeat: repeatRows.value.length,
-  gatherings: gatheringRows.value.length,
-  overlap: overlapRows.value.length,
-  votekicks: voteKickRows.value.length,
-  hosts: hostRows.value.length,
-  spotted: spottedRows.value.length,
-}));
-
 const activeTable = computed(() => tables[view.value]);
-const activeTotal = computed(() => rowCounts.value[view.value]);
+const activeTotal = computed(() => visible[view.value].value.length);
+
+watch(searchText, () => {
+  for (const target of Object.values(tables)) target.table.setPageIndex(0);
+});
 
 function resizeTable(target: ReturnType<typeof useVrcxVueTable<PeopleRow>>, size: number) {
   target.pagination.value = { ...target.pagination.value, pageIndex: 0, pageSize: size };

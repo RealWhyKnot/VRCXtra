@@ -3,6 +3,7 @@
     :class="['w-full max-w-full min-w-0 overflow-hidden', sightings.length === 0 && '[&_thead]:hidden']"
     :table="table.table"
     :loading="isLoading"
+    :retry="loadFailed ? reload : undefined"
     auto-height
     :page-sizes="pageSizes"
     :total-items="sightings.length"
@@ -15,19 +16,20 @@
         <div class="flex flex-none items-center gap-2">
           <slot name="leading" />
         </div>
-        <div class="ml-auto flex min-w-fit flex-1 flex-wrap items-center justify-end gap-1.5">
+        <div class="ml-auto flex min-w-0 flex-1 basis-64 flex-wrap items-center justify-end gap-1.5">
           <InputGroupField
             v-model="filters.query"
             :maxlength="MAX_FILTER_LENGTH"
             :placeholder="t('view.tools.instance_log.search_placeholder')"
+            :aria-label="t('view.tools.instance_log.search_placeholder')"
             size="sm"
             class="min-w-36 max-w-56 flex-1"
             clearable
             data-testid="filter-query"
           />
-          <Popover>
+          <Popover @update:open="refreshCalendar">
             <PopoverTrigger as-child>
-              <Button variant="outline" size="sm" class="h-8 shrink-0 gap-1.5" data-testid="filter-panel">
+              <Button :id="triggerId" variant="outline" size="sm" class="h-8 shrink-0 gap-1.5" data-testid="filter-panel">
                 <ListFilter class="size-4" />
                 {{ t("view.tools.instance_log.filters") }}
                 <Badge v-if="panelFilterCount" variant="secondary" class="ml-0.5 h-4.5 min-w-4.5 rounded-full px-1 text-xs" data-testid="filter-count">
@@ -35,7 +37,7 @@
                 </Badge>
               </Button>
             </PopoverTrigger>
-            <PopoverContent class="w-auto border-border/80 p-3 shadow-xl" side="bottom" align="end">
+            <PopoverContent class="w-88 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain border-border/80 p-3 shadow-xl" side="bottom" align="end">
               <div class="flex flex-col gap-3">
                 <div class="grid grid-cols-2 gap-2">
                   <Field>
@@ -45,6 +47,7 @@
                       :maxlength="MAX_FILTER_LENGTH"
                       size="sm"
                       clearable
+                      :aria-label="t('view.tools.instance_log.host')"
                       data-testid="filter-creator"
                       @update:model-value="handleCreatorInput"
                     />
@@ -56,6 +59,7 @@
                       :maxlength="MAX_FILTER_LENGTH"
                       size="sm"
                       clearable
+                      :aria-label="t('view.tools.instance_log.person')"
                       data-testid="filter-participant"
                       @update:model-value="handleParticipantInput"
                     />
@@ -75,17 +79,26 @@
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field>
-                  <FieldLabel>{{ t("view.tools.instance_log.date") }}</FieldLabel>
-                  <RangeCalendar
-                    :model-value="dateRange"
-                    :locale="locale"
-                    :max-value="todayDate"
-                    :week-starts-on="weekStartsOn"
-                    :is-date-unavailable="isDateUnavailable"
-                    @update:model-value="pickDateRange"
-                  />
-                </Field>
+                <FilterChoices :group="dateOptions" :selected="selectedDate ? [selectedDate.value] : []" @toggle="setPreset" />
+                <Collapsible :default-open="!!dateRange && !selectedDate">
+                  <CollapsibleTrigger as-child>
+                    <Button variant="outline" size="sm" class="group w-full justify-start" :aria-label="t('view.game_log.sessions.date_range')">
+                      <CalendarRange />
+                      {{ t("view.game_log.sessions.date_range") }}
+                      <ChevronDown class="ml-auto transition-transform group-data-[state=open]:rotate-180" />
+                    </Button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent class="flex justify-center pt-2">
+                    <RangeCalendar
+                      :model-value="dateRange"
+                      :locale="locale"
+                      :max-value="todayDate"
+                      :week-starts-on="weekStartsOn"
+                      :is-date-unavailable="isDateUnavailable"
+                      @update:model-value="pickDateRange"
+                    />
+                  </CollapsibleContent>
+                </Collapsible>
                 <div class="flex justify-end">
                   <Button variant="outline" size="sm" :disabled="!panelFilterCount" data-testid="filter-clear" @click="handleClearPanel">
                     {{ t("common.actions.clear") }}
@@ -109,6 +122,7 @@
             </Button>
           </TooltipWrapper>
         </div>
+        <FilterSummary :trigger-id="triggerId" :active="summary" @remove="summary[$event]?.remove()" @clear="handleClearPanel" />
       </div>
     </template>
     <template #empty>
@@ -131,13 +145,19 @@
 <script setup lang="ts">
 import { fromDate, getLocalTimeZone, today } from "@internationalized/date";
 import dayjs from "dayjs";
-import { Inbox, ListFilter, RefreshCw } from "lucide-vue-next";
+import { CalendarRange, ChevronDown, Inbox, ListFilter, RefreshCw } from "lucide-vue-next";
 import type { DateRange } from "reka-ui";
-import { computed, onActivated, onMounted, shallowRef, watch } from "vue";
+import { computed, onActivated, onMounted, shallowRef, useId, watch } from "vue";
 import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
+import Collapsible from "@/components/ui/collapsible/Collapsible.vue";
+import CollapsibleTrigger from "@/components/ui/collapsible/CollapsibleTrigger.vue";
+import CollapsibleContent from "@/components/ui/collapsible/CollapsibleContent.vue";
+import FilterSummary from "@/components/filters/FilterSummary.vue";
+import FilterChoices from "@/components/filters/FilterChoices.vue";
+import { dateGroup, rangeLabel } from "@/shared/filters/dates";
 import Badge from "@/components/ui/badge/Badge.vue";
 import Button from "@/components/ui/button/Button.vue";
 import DataTableEmpty from "@/components/ui/data-table/DataTableEmpty.vue";
@@ -164,7 +184,14 @@ import TooltipWrapper from "@/components/ui/tooltip/TooltipWrapper.vue";
 import { showGroupDialog } from "@/coordinators/group-dialog-coordinator";
 import { lookupUser, showUserDialog } from "@/coordinators/user-coordinator";
 import { useVrcxVueTable } from "@/lib/table/use-vrcx-vue-table";
-import { MAX_FILTER_LENGTH, SIGHTING_SOURCES, asSightingSource, hasSightingFilters, readSightingFilters } from "@/shared/utils/instance-sightings";
+import {
+  MAX_FILTER_LENGTH,
+  SIGHTING_SOURCES,
+  asSightingSource,
+  hasSightingFilters,
+  normalizeSightingDateRange,
+  readSightingFilters,
+} from "@/shared/utils/instance-sightings";
 import { useInstanceStore } from "@/stores/instance";
 import { useAppearanceSettingsStore } from "@/stores/settings/appearance";
 import { logError } from "@/stores/vrcx-messages";
@@ -177,6 +204,7 @@ const ALL = "all";
 const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 const { t, locale } = useI18n();
+const triggerId = useId();
 const route = useRoute();
 const router = useRouter();
 const appearanceSettingsStore = useAppearanceSettingsStore();
@@ -189,10 +217,12 @@ function showLoadError(error: unknown) {
 
 const {
   filters,
+  dates,
   creatorDisplay,
   participantDisplay,
   sightings,
   loadedFilters,
+  loadFailed,
   isLoading,
   isFiltered,
   load,
@@ -205,15 +235,46 @@ const {
 } = useInstanceSightings(showLoadError);
 const pageSizes = computed(() => appearanceSettingsStore.tablePageSizes);
 const weekStartsOn = computed(() => appearanceSettingsStore.weekStartsOn);
-const panelFilterCount = computed(
-  () =>
-    [filters.value.source, filters.value.dateFrom || filters.value.dateTo, filters.value.creator.trim(), filters.value.participant.trim()].filter(Boolean)
-      .length
-);
+const dateOptions = computed(() => dateGroup(t, t("view.tools.instance_log.date")));
+const selectedDate = computed(() => dateOptions.value.options.find((item) => item.value === dates.preset.value));
+
+function setPreset(value: string) {
+  if (dates.preset.value === value) dates.setRange("", "");
+  else dates.setPreset(value);
+}
+
+const summary = computed(() => {
+  const value = filters.value;
+  const chips: { key: string; value: string; label: string; remove: () => void }[] = [];
+  if (value.source)
+    chips.push({ key: "source", value: value.source, label: t("view.tools.instance_log.source_" + value.source), remove: () => pickSource(ALL) });
+  if (value.dateFrom || value.dateTo) {
+    const normalized = normalizeSightingDateRange(value.dateFrom, value.dateTo);
+    const label = selectedDate.value?.label ?? rangeLabel(locale.value, normalized.dateFrom, normalized.dateTo);
+    chips.push({ key: "date", value: "range", label, remove: () => pickDateRange(undefined) });
+  }
+  if (value.creator.trim())
+    chips.push({ key: "creator", value: "set", label: t("view.tools.instance_log.host") + " · " + creatorDisplay.value, remove: () => setCreatorInput("") });
+  if (value.participant.trim())
+    chips.push({
+      key: "participant",
+      value: "set",
+      label: t("view.tools.instance_log.person") + " · " + participantDisplay.value,
+      remove: () => setParticipantInput(""),
+    });
+  return chips;
+});
+const panelFilterCount = computed(() => summary.value.length);
 
 const dateRange = shallowRef<DateRange | undefined>(undefined);
 const calendarTimeZone = getLocalTimeZone();
-const todayDate = today(calendarTimeZone);
+const todayDate = shallowRef(today(calendarTimeZone));
+function refreshCalendar(isOpen: boolean) {
+  if (isOpen) {
+    todayDate.value = today(calendarTimeZone);
+    syncDateRangeFromFilters();
+  }
+}
 
 type CalendarDateValue = { toDate: (timeZone: string) => Date };
 
@@ -258,15 +319,13 @@ function pickDateRange(range: DateRange | undefined) {
   const startValue = range?.start;
   const endValue = range?.end;
   if (!startValue && !endValue) {
-    filters.value.dateFrom = "";
-    filters.value.dateTo = "";
+    dates.setRange("", "");
     return;
   }
   if (!startValue || !endValue) {
     return;
   }
-  filters.value.dateFrom = dayjs(toNativeDate(startValue)).startOf("day").toISOString();
-  filters.value.dateTo = dayjs(toNativeDate(endValue)).endOf("day").toISOString();
+  dates.setRange(dayjs(toNativeDate(startValue)).startOf("day").toISOString(), dayjs(toNativeDate(endValue)).endOf("day").toISOString());
 }
 
 function reload() {

@@ -8,13 +8,26 @@
       <span class="header">{{ t("view.tools.marketplace.vrchat_store") }}</span>
     </div>
 
-    <div class="shrink-0 my-2 flex items-center justify-end gap-2">
-      <InputGroupSearch v-model="searchText" :placeholder="t('view.tools.marketplace.search_placeholder')" class="w-[200px]" />
+    <div class="shrink-0 my-2 flex min-w-0 flex-wrap items-center gap-2">
+      <ListFilters v-model="filters" :groups="filterGroups" :count="listingCount" :busy="isStoreShelvesLoading" />
+      <InputGroupSearch
+        v-model="searchText"
+        :placeholder="t('view.tools.marketplace.search_placeholder')"
+        :aria-label="t('view.tools.marketplace.search_placeholder')"
+        class="min-w-32 flex-1"
+      />
       <span v-if="currentUserCredits !== null" class="text-sm text-muted-foreground">
         {{ t("view.tools.marketplace.credits", { credits: commaNumber(currentUserCredits) }) }}
       </span>
       <TooltipWrapper side="bottom" :content="t('view.tools.marketplace.refresh_tooltip')">
-        <Button class="rounded-full" size="icon-sm" variant="ghost" :disabled="isStoreShelvesLoading" @click="getStoreShelves">
+        <Button
+          class="rounded-full"
+          size="icon-sm"
+          variant="ghost"
+          :disabled="isStoreShelvesLoading"
+          :aria-label="t('view.tools.marketplace.refresh_tooltip')"
+          @click="getStoreShelves"
+        >
           <Spinner v-if="isStoreShelvesLoading" />
           <RefreshCw v-else />
         </Button>
@@ -99,7 +112,7 @@
           </ItemGroup>
         </div>
       </template>
-      <DataTableEmpty v-else type="nodata" />
+      <DataTableEmpty v-else :type="searchText.trim() || Object.keys(filters).length ? 'nomatch' : 'nodata'" />
     </div>
   </div>
 </template>
@@ -111,6 +124,7 @@ import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
+import ListFilters from "@/components/filters/ListFilters.vue";
 import Badge from "@/components/ui/badge/Badge.vue";
 import Button from "@/components/ui/button/Button.vue";
 import DataTableEmpty from "@/components/ui/data-table/DataTableEmpty.vue";
@@ -135,8 +149,19 @@ const router = useRouter();
 const { showFullscreenImageDialog } = useGalleryStore();
 const { currentUserCredits } = storeToRefs(useUserStore());
 
-const { searchText, filteredStoreShelves, isStoreShelvesLoading, purchasingListingId, getStoreShelves, isListingOwned, canPurchaseListing, purchaseListing } =
-  useStoreShelves();
+const {
+  searchText,
+  filters,
+  filterGroups,
+  listingCount,
+  filteredStoreShelves,
+  isStoreShelvesLoading,
+  purchasingListingId,
+  getStoreShelves,
+  isListingOwned,
+  canPurchaseListing,
+  purchaseListing,
+} = useStoreShelves();
 
 onActivated(() => {
   void getStoreShelves().catch(logError);

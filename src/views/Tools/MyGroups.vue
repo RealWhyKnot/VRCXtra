@@ -2,6 +2,7 @@
   <div class="x-container x-container-auto-height">
     <DataTableLayout
       :table="table"
+      :filtered="!!searchText.trim() || hasSelection(filters)"
       :loading="isLoading"
       auto-height
       :page-sizes="pageSizes"
@@ -29,13 +30,15 @@
               >{{ groupCount }} / {{ GROUP_LIMIT }}</span
             >
           </div>
+          <ListFilters v-model="filters" :groups="filterGroups" :count="visibleRows.length" :busy="isLoading" />
           <InputGroupField
             v-model="searchText"
             size="sm"
             clearable
             :maxlength="100"
             :placeholder="t('view.tools.my_groups.search_placeholder')"
-            class="w-56 min-w-0"
+            :aria-label="t('view.tools.my_groups.search_placeholder')"
+            class="min-w-32 flex-1"
           />
         </div>
       </template>
@@ -45,10 +48,14 @@
 
 <script setup lang="ts">
 import { RefreshCw } from "lucide-vue-next";
-import { computed, onActivated, ref, shallowRef } from "vue";
+import { computed, onActivated, ref, shallowRef, watch } from "vue";
 import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
 
+import ListFilters from "@/components/filters/ListFilters.vue";
+import { members } from "@/shared/filters/counts";
+import { dateGroup, useDateWindow, withinWindow } from "@/shared/filters/dates";
+import { hasSelection, matchesChoice, type FilterGroup, type FilterValues } from "@/shared/filters/selection";
 import Button from "@/components/ui/button/Button.vue";
 import DataTableLayout from "@/components/ui/data-table/DataTableLayout.vue";
 import InputGroupField from "@/components/ui/input-group/InputGroupField.vue";
@@ -79,7 +86,39 @@ const notifications = shallowRef(new Map<string, GroupNotificationStats>());
 
 const rows = computed(() => buildGroupOverview(groupStore.currentUserGroups.values(), visits.value, notifications.value, userStore.currentUser.id));
 const groupCount = computed(() => rows.value.length);
-const visibleRows = computed(() => filterGroupOverview(rows.value, searchText.value));
+const filters = ref<FilterValues>({});
+const range = useDateWindow(filters);
+const filterGroups = computed<FilterGroup[]>(() => {
+  const visits = dateGroup(t, t("view.tools.my_groups.last_visit"));
+  visits.options.push({ value: "visited", label: t("filters.with_visits") }, { value: "never", label: t("view.tools.my_groups.never") });
+  return [
+    visits,
+    members.group(t("view.tools.my_groups.members")),
+    {
+      key: "notification",
+      label: t("view.tools.my_groups.notifications"),
+      single: true,
+      options: [
+        { value: "some", label: t("filters.with_activity") },
+        { value: "none", label: t("filters.quiet") },
+      ],
+    },
+    { key: "owner", label: t("view.tools.my_groups.owner"), options: [{ value: "me", label: t("filters.owned") }] },
+  ];
+});
+const visibleRows = computed(() => {
+  const selected = filters.value;
+  const visit = selected["date"]?.[0];
+  return filterGroupOverview(rows.value, searchText.value).filter((row) => {
+    if ((visit === "visited" && !row.visitCount) || (visit === "never" && row.visitCount)) return false;
+    return (
+      withinWindow(row.lastVisitAt, range.value) &&
+      members.matches(selected, row.memberCount) &&
+      matchesChoice(selected, "notification", row.notificationCount ? "some" : "none") &&
+      matchesChoice(selected, "owner", row.canLeave ? "other" : "me")
+    );
+  });
+});
 
 async function loadStats() {
   const [visitStats, notificationStats] = await Promise.all([database.getGroupVisitStats(), database.getGroupNotificationStats()]);
@@ -136,6 +175,8 @@ const { table, pagination } = useVrcxVueTable({
 });
 
 const totalItems = computed(() => table.getFilteredRowModel().rows.length);
+
+watch([filters, searchText], () => table.setPageIndex(0));
 
 function handlePageSizeChange(size: number) {
   pagination.value = { ...pagination.value, pageIndex: 0, pageSize: size };
