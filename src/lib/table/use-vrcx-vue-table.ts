@@ -38,7 +38,7 @@ import type {
   Updater,
 } from "@tanstack/vue-table";
 import { computed, getCurrentScope, nextTick, onScopeDispose, ref, toValue, watch } from "vue";
-import type { MaybeRefOrGetter, Ref } from "vue";
+import type { MaybeRef, MaybeRefOrGetter, Ref } from "vue";
 import type { PersistedState } from "./table-persisted-state";
 import { isBooleanRecord, isNumberRecord, isSortingEntry, isStringArray, readPersistedState } from "./table-persisted-state";
 import {
@@ -104,7 +104,7 @@ type TableUpdateHandlers = {
 };
 
 export type VrcxTableOptions<TData extends RowData> = {
-  data: MaybeRefOrGetter<TData[]>;
+  data: MaybeRef<TData[]> | ((sorting: SortingState) => TData[]);
   columns: MaybeRefOrGetter<VrcxColumn<TData>[]>;
   getRowId?: (row: TData, index: number, parent?: unknown) => string;
   getRowCanExpand?: (row: unknown) => boolean;
@@ -381,7 +381,10 @@ export function useVrcxVueTable<TData extends RowData>(options: VrcxTableOptions
     rowModels.filteredRowModel = createFilteredRowModel();
   }
 
-  const dataSource = computed(() => toValue(options.data));
+  const dataSource = computed(() => {
+    const source = options.data;
+    return typeof source === "function" ? source(sorting.value) : toValue(source);
+  });
   const columnsSource = computed(() => toValue(options.columns));
 
   const features = tableFeatures<VrcxFeatures>({ ...baseFeatures, ...rowModels });

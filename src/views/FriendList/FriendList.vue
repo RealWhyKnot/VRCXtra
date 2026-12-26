@@ -231,8 +231,15 @@ const friendsListColumns = computed(() =>
 
 const { table, pagination } = useVrcxVueTable({
   persistKey: "friendList",
-  get data() {
-    return friendsListDisplayData.value;
+  data(sorting) {
+    const rows = friendsListDisplayData.value;
+    if (!sorting.length) return rows;
+    const sortKeys = new Set(sorting.map(({ id }) => id));
+    sortKeys.add("friendNumber");
+    for (const column of friendsListColumns.value) {
+      if (column.id && sortKeys.has(column.id) && "accessorFn" in column) rows.forEach(column.accessorFn);
+    }
+    return rows.slice();
   },
   columns: friendsListColumns.value,
   getRowId: (row) => row.id,
