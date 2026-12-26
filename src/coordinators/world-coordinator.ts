@@ -1,4 +1,3 @@
-import { nextTick } from "vue";
 import { toast } from "vue-sonner";
 import { i18n } from "../plugins/i18n";
 import type { SearchWorlds } from "vrchat";
@@ -98,17 +97,10 @@ export function showWorldDialog(tag: string, shortName: string | null = null, op
   if (L.worldId === "") {
     return;
   }
-  const isMainDialogOpen = uiStore.openDialog({
-    type: "world",
-    id: L.worldId,
-    tag,
-    shortName: shortName ?? "",
-  });
-  D.visible = true;
-  if (isMainDialogOpen && D.id === L.worldId && !isForceRefresh) {
+  const load = uiStore.openEntityDialog({ type: "world", id: L.worldId, tag, shortName: shortName ?? "" }, D, isForceRefresh);
+  if (!load) {
     uiStore.setDialogCrumbLabel("world", D.id, displayLabel(D.ref.name, D.id));
     instanceStore.applyWorldDialogInstances();
-    nextTick(() => (D.loading = false)).catch(logFailure("Failed to clear world dialog loading state:"));
     return;
   }
   if (L.instanceId) {
@@ -120,9 +112,7 @@ export function showWorldDialog(tag: string, shortName: string | null = null, op
       .catch(logFailure("Failed to load instance for world dialog:"));
   }
   L.shortName = shortName ?? "";
-  D.id = L.worldId;
   D.$location = L;
-  D.loading = true;
   D.inCache = false;
   D.cacheSize = "";
   D.cacheLocked = false;
@@ -202,22 +192,17 @@ export function showWorldDialog(tag: string, shortName: string | null = null, op
   }
   loadWorldRequest
     .catch((err: unknown) => {
-      if (D.id === worldId) {
-        nextTick(() => (D.loading = false)).catch(logFailure("Failed to clear world dialog loading state:"));
-        D.id = "";
-        D.visible = false;
-        uiStore.jumpBackDialogCrumb();
+      if (load.fail()) {
         toast.error(t("message.world.load_failed"));
       }
       throw err;
     })
     .then((args) => {
       const { ref } = args;
-      if (D.id !== ref.id) {
+      if (!load.isCurrent() || D.id !== ref.id) {
         return;
       }
       applyWorldToDialog(D, ref);
-      D.visible = true;
       D.loading = false;
       worldStore.updateVRChatWorldCache();
       if (!cachedRef) {

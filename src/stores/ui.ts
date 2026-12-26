@@ -39,6 +39,7 @@ export const useUiStore = defineStore("Ui", () => {
   const notifiedMenus = ref<string[]>([]);
   const trayIconNotify = ref(false);
   const dialogCrumbs = ref<DialogCrumb[]>([]);
+  const dialogLoads = new Map<string, symbol>();
 
   function watchKey(name: string, onChange: (isActive: boolean) => void) {
     const key = keys[name];
@@ -189,6 +190,7 @@ export const useUiStore = defineStore("Ui", () => {
   }
 
   function clearDialogCrumbs() {
+    dialogLoads.clear();
     dialogCrumbs.value = [];
   }
 
@@ -207,6 +209,29 @@ export const useUiStore = defineStore("Ui", () => {
     groupStore.setGroupRolesDialogVisible(false);
     instanceStore.hidePreviousInstancesDialogs();
     clearDialogCrumbs();
+  }
+
+  function openEntityDialog(data: DialogCrumb, dialog: { id: string; loading: boolean; visible: boolean }, isForceRefresh = false) {
+    const canResume = !isForceRefresh && dialog.id === data.id && dialogCrumbs.value.some((item) => item.type === data.type && item.id === data.id);
+    openDialog(data);
+    dialog.visible = true;
+    if (canResume) return null;
+
+    dialog.id = data.id;
+    dialog.loading = true;
+    const request = Symbol(data.type);
+    dialogLoads.set(data.type, request);
+    const isCurrent = () => dialogLoads.get(data.type) === request && dialog.id === data.id;
+    function fail() {
+      if (!isCurrent()) return false;
+      dialog.loading = false;
+      dialog.id = "";
+      if (!dialog.visible) return false;
+      dialog.visible = false;
+      jumpBackDialogCrumb();
+      return true;
+    }
+    return { isCurrent, fail };
   }
 
   function openDialog(data: DialogCrumb): boolean {
@@ -334,6 +359,7 @@ export const useUiStore = defineStore("Ui", () => {
     clearDialogCrumbs,
     closeMainDialog,
     openDialog,
+    openEntityDialog,
     jumpBackDialogCrumb,
     handleBreadcrumbClick,
   };

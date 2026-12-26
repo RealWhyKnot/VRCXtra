@@ -82,9 +82,9 @@ function createRemoteAvatar(source: Record<string, unknown>): RemoteAvatar {
   };
 }
 
-function clearDialogLoadingNextTick(avatarDialog: AvatarDialogTarget) {
+function clearDialogLoadingNextTick(avatarDialog: AvatarDialogTarget, isCurrent: () => boolean) {
   nextTick(() => {
-    avatarDialog.loading = false;
+    if (isCurrent()) avatarDialog.loading = false;
   }).catch(logFailure("Clearing the avatar dialog loading state failed:"));
 }
 
@@ -130,18 +130,11 @@ export function showAvatarDialog(avatarId: string, options: { forceRefresh?: boo
 
   const avatarDialog = avatarStore.avatarDialog;
   const isForceRefresh = Boolean(options.forceRefresh);
-  const isMainDialogOpen = uiStore.openDialog({
-    type: "avatar",
-    id: avatarId,
-  });
-  avatarDialog.visible = true;
-  if (isMainDialogOpen && avatarDialog.id === avatarId && !isForceRefresh) {
+  const load = uiStore.openEntityDialog({ type: "avatar", id: avatarId }, avatarDialog, isForceRefresh);
+  if (!load) {
     uiStore.setDialogCrumbLabel("avatar", avatarDialog.id, avatarCrumbLabel(avatarDialog));
-    clearDialogLoadingNextTick(avatarDialog);
     return;
   }
-  avatarDialog.loading = true;
-  avatarDialog.id = avatarId;
   avatarDialog.inCache = false;
   avatarDialog.cacheSize = "";
   avatarDialog.cacheLocked = false;
@@ -159,15 +152,16 @@ export function showAvatarDialog(avatarId: string, options: { forceRefresh?: boo
   const isCachedFavorite = Boolean(favoriteStore.getCachedFavoritesByObjectId(avatarId));
   avatarDialog.isFavorite = isCachedFavorite || (userStore.isLocalUserVrcPlusSupporter && favoriteStore.localAvatarFavoritesList.includes(avatarId));
   avatarDialog.isBlocked = avatarStore.cachedAvatarModerations.has(avatarId);
-  const ref2 = avatarStore.cachedAvatars.get(avatarId);
-  if (typeof ref2 !== "undefined") {
-    avatarDialog.ref = ref2;
+  const cachedRef = avatarStore.cachedAvatars.get(avatarId);
+  avatarDialog.ref = cachedRef ?? {};
+  if (cachedRef) {
     uiStore.setDialogCrumbLabel("avatar", avatarDialog.id, avatarCrumbLabel(avatarDialog));
-    clearDialogLoadingNextTick(avatarDialog);
+    clearDialogLoadingNextTick(avatarDialog, load.isCurrent);
   }
   const loadAvatarRequest = isForceRefresh ? avatarRequest.getAvatar({ avatarId, getListingData: true }) : queryRequest.fetch("avatar.dialog", { avatarId });
   loadAvatarRequest
     .then((args) => {
+      if (!load.isCurrent()) return;
       const ref = applyAvatar(args.json);
       avatarDialog.ref = ref;
       uiStore.setDialogCrumbLabel("avatar", avatarDialog.id, avatarCrumbLabel(avatarDialog));
@@ -193,15 +187,12 @@ export function showAvatarDialog(avatarId: string, options: { forceRefresh?: boo
       }
     })
     .catch((err: unknown) => {
-      avatarDialog.loading = false;
-      avatarDialog.id = "";
-      avatarDialog.visible = false;
-      uiStore.jumpBackDialogCrumb();
+      if (!load.fail()) return;
       toast.error(t("message.api_handler.avatar_private_or_deleted"));
       logFailure("Loading the avatar dialog failed:")(err);
     })
     .finally(() => {
-      clearDialogLoadingNextTick(avatarDialog);
+      clearDialogLoadingNextTick(avatarDialog, load.isCurrent);
     })
     .catch(logFailure("Finishing the avatar dialog load failed:"));
 }

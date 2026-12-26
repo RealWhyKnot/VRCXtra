@@ -99,18 +99,13 @@ export function showUserDialog(userId: unknown) {
 
   const { currentUser, userDialog, showUserDialogHistory } = userStore;
 
-  const isMainDialogOpen = uiStore.openDialog({
-    type: "user",
-    id: userId,
-  });
   const D = userDialog;
-  D.visible = true;
-  if (isMainDialogOpen && D.id === userId) {
+  const load = uiStore.openEntityDialog({ type: "user", id: userId }, D);
+  if (!load) {
     uiStore.setDialogCrumbLabel("user", D.id, typeof D.ref.displayName === "string" && D.ref.displayName !== "" ? D.ref.displayName : D.id);
     userStore.applyUserDialogLocation(true);
     return;
   }
-  D.id = userId;
   const cachedRef = userStore.cachedUsers.get(userId);
   D.ref = cachedRef ?? {};
   D.publicProfileRef = {};
@@ -118,13 +113,12 @@ export function showUserDialog(userId: unknown) {
   applyUserRelationship(D, D.ref);
   void getUserMemo(userId)
     .then((memo) => {
-      if (memo.userId === userId) {
+      if (load.isCurrent() && memo.userId === userId) {
         D.memo = memo.memo;
       }
     })
     .catch(logError);
 
-  D.loading = true;
   D.avatars = [];
   D.worlds = [];
   D.instance = {
@@ -178,7 +172,7 @@ export function showUserDialog(userId: unknown) {
   if (userId === currentUser.id) {
     void getWorldName(currentUser.homeLocation)
       .then((worldName) => {
-        D.$homeLocationName = worldName;
+        if (load.isCurrent()) D.$homeLocationName = worldName;
       })
       .catch(logError);
   }
@@ -194,17 +188,13 @@ export function showUserDialog(userId: unknown) {
       userId,
     })
     .catch((err: unknown) => {
-      if (D.id === userId) {
-        D.loading = false;
-        D.id = "";
-        D.visible = false;
-        uiStore.jumpBackDialogCrumb();
+      if (load.fail()) {
         toast.error(t("message.user.load_failed"));
       }
       throw err;
     })
     .then((args) => {
-      if (args.ref.id === D.id) {
+      if (load.isCurrent() && args.ref.id === D.id) {
         D.loading = false;
 
         D.ref = args.ref;
@@ -218,13 +208,13 @@ export function showUserDialog(userId: unknown) {
           void database
             .getUserStats(args.ref, isInCurrentWorld)
             .then(async (ref1) => {
-              if (ref1.userId === D.id) {
-                D.lastSeen = ref1.lastSeen;
-                D.joinCount = ref1.joinCount;
-                D.timeSpent = ref1.timeSpent;
-              }
+              if (!load.isCurrent() || ref1.userId !== userId) return;
+              D.lastSeen = ref1.lastSeen;
+              D.joinCount = ref1.joinCount;
+              D.timeSpent = ref1.timeSpent;
               const displayNameMap = ref1.previousDisplayNames;
-              const userNotifications = await database.getFriendLogHistoryForUserId(D.id, ["DisplayName", "Friend", "Unfriend", "TrustLevel"]);
+              const userNotifications = await database.getFriendLogHistoryForUserId(userId, ["DisplayName", "Friend", "Unfriend", "TrustLevel"]);
+              if (!load.isCurrent()) return;
               const dateFriendedInfo = [];
               const trustHistory: UserDialogTrustChange[] = [];
               for (const notification of userNotifications) {
@@ -244,10 +234,9 @@ export function showUserDialog(userId: unknown) {
               D.dateFriendedInfo = dateFriendedInfo;
               D.trustHistory = trustHistory;
               const [firstMet, sightings] = await Promise.all([database.getFirstMet(userId), database.getSightingSummary(userId)]);
-              if (D.id === userId) {
-                D.firstMet = firstMet;
-                D.sightings = sightings;
-              }
+              if (!load.isCurrent()) return;
+              D.firstMet = firstMet;
+              D.sightings = sightings;
               const latestFriendedInfo = dateFriendedInfo[0];
               if (latestFriendedInfo !== undefined) {
                 D.unFriended = latestFriendedInfo.type === "Unfriend";
@@ -263,6 +252,7 @@ export function showUserDialog(userId: unknown) {
             .catch(logError);
           void AppApi.GetVRChatUserModeration(currentUser.id, userId)
             .then((result) => {
+              if (!load.isCurrent()) return;
               D.avatarModeration = result;
               if (result === 4) {
                 D.isHideAvatar = true;
@@ -302,7 +292,6 @@ export function showUserDialog(userId: unknown) {
         if (!cachedRef) {
           loadRepresentedGroup(userId);
         }
-        D.visible = true;
         userStore.applyUserDialogLocation(true);
       }
     })
@@ -315,8 +304,9 @@ export function updateUserDialogProfile() {
   const userStore = useUserStore();
   const D = userStore.userDialog;
   const appearanceSettingsStore = useAppearanceSettingsStore();
-  D.publicProfileRef = userStore.cachedProfiles.get(D.id);
-  fetchDialogProfile(D.id)
+  const userId = D.id;
+  D.publicProfileRef = userStore.cachedProfiles.get(userId);
+  fetchDialogProfile(userId)
     .then((args1) => {
       if (args1.params.userId !== D.id) {
         return;
@@ -331,8 +321,7 @@ export function updateUserDialogProfile() {
       }
     })
     .catch((err: unknown) => {
-      console.error("Failed to fetch public profile", err);
-      D.publicProfileRef = {};
+      if (D.id === userId) console.error("Failed to fetch public profile", err);
     });
 }
 

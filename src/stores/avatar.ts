@@ -136,7 +136,7 @@ export const useAvatarStore = defineStore("Avatar", () => {
   async function getAvatarGallery(avatarId: string) {
     const D = avatarDialog.value;
     const args = await queryRequest.fetch("avatarGallery.force", { avatarId }).finally(() => {
-      D.galleryLoading = false;
+      if (D.id === avatarId) D.galleryLoading = false;
     });
     if (args.params.galleryId !== D.id) {
       return;

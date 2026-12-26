@@ -39,21 +39,13 @@ export function showGroupDialog(groupId: string, options: { forceRefresh?: boole
   if (!groupId) {
     return;
   }
-  const isForceRefresh = Boolean(options.forceRefresh);
-  const isMainDialogOpen = uiStore.openDialog({
-    type: "group",
-    id: groupId,
-  });
   const D = groupStore.groupDialog;
-  D.visible = true;
-  if (isMainDialogOpen && D.id === groupId && !isForceRefresh) {
+  const load = uiStore.openEntityDialog({ type: "group", id: groupId }, D, options.forceRefresh);
+  if (!load) {
     uiStore.setDialogCrumbLabel("group", D.id, crumbLabel(D.ref.name, D.id));
     instanceStore.applyGroupDialogInstances();
-    D.loading = false;
     return;
   }
-  D.loading = true;
-  D.id = groupId;
   D.inGroup = false;
   D.ownerDisplayName = "";
   D.announcement = {};
@@ -89,23 +81,18 @@ export function showGroupDialog(groupId: string, options: { forceRefresh?: boole
 
   loadGroupRequest
     .catch((err: unknown) => {
-      if (D.id === groupId) {
-        D.loading = false;
-        D.id = "";
-        D.visible = false;
-        uiStore.jumpBackDialogCrumb();
+      if (load.fail()) {
         toast.error(t("message.group.load_failed"));
       }
       throw err;
     })
     .then((args) => {
       const ref = args.ref;
-      if (D.id === ref.id) {
+      if (load.isCurrent() && D.id === ref.id) {
         D.ref = ref;
         uiStore.setDialogCrumbLabel("group", D.id, crumbLabel(D.ref.name, D.id));
         D.inGroup = ref.membershipStatus === "member";
         D.ownerDisplayName = ref.ownerId ?? "";
-        D.visible = true;
         D.loading = false;
         queryRequest
           .fetch("user.dialog", {
