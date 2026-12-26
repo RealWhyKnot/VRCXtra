@@ -34,11 +34,17 @@
       <Alert
         v-if="vrcStatusStore.hasIssue"
         :variant="vrcStatusStore.isMajor ? 'destructive' : 'warning'"
-        class="cursor-pointer mb-3 hover:opacity-80 transition-opacity"
-        @click="vrcStatusStore.openStatusPage()"
+        class="relative mb-3 hover:opacity-80 transition-opacity"
       >
         <TriangleAlert class="size-4" />
-        <AlertTitle class="truncate">{{ t("status_bar.servers_issue") }}</AlertTitle>
+        <AlertTitle
+          ><button
+            type="button"
+            class="x-link flex min-h-6 items-center gap-1 rounded-sm text-left after:absolute after:inset-0"
+            @click="vrcStatusStore.openStatusPage()"
+          >
+            {{ t("status_bar.servers_issue") }}<ArrowUpRight class="size-3.5 shrink-0" aria-hidden="true" /></button
+        ></AlertTitle>
         <AlertDescription class="truncate">
           {{ vrcStatusStore.statusText }}
         </AlertDescription>
@@ -106,9 +112,9 @@
               <Button v-show="!qrActive" type="submit" size="lg" class="mt-4 w-full">{{ t("view.login.login") }}</Button>
             </form>
           </QrLogin>
-          <Button v-show="!qrActive" variant="outline" size="lg" class="mt-2 w-full" @click="openExternalLink('https://vrchat.com/home/register')">{{
-            t("view.login.register")
-          }}</Button>
+          <Button v-show="!qrActive" variant="outline" size="lg" class="mt-2 w-full" @click="openExternalLink('https://vrchat.com/home/register')"
+            >{{ t("view.login.register") }}<ArrowUpRight aria-hidden="true"
+          /></Button>
         </div>
 
         <div v-if="hasSavedCredentials" class="shrink-0 border-t sm:border-t-0 sm:border-l" />
@@ -118,7 +124,7 @@
             {{ t("view.login.savedAccounts") }}
           </h2>
           <div class="flex flex-col overflow-y-auto sm:h-0 sm:grow">
-            <Item v-for="user in savedAccounts" :key="user.user.id" class="cursor-pointer hover:bg-muted p-2 border-0" @click="clickSavedLogin(user)">
+            <Item v-for="user in savedAccounts" :key="user.user.id" class="relative border-0 p-2 hover:bg-muted focus-within:bg-muted">
               <ItemMedia class="relative size-10">
                 <Avatar class="size-full rounded-full">
                   <AvatarImage :src="userImage(user.user)" />
@@ -129,7 +135,18 @@
                 <IconFrame :icon-frame="user.user.iconFrame ?? ''" />
               </ItemMedia>
               <ItemContent class="min-w-0">
-                <ItemTitle class="truncate max-w-full">{{ user.user.displayName }}</ItemTitle>
+                <ItemTitle class="max-w-full"
+                  ><button
+                    type="button"
+                    class="flex min-h-6 min-w-0 cursor-pointer items-center gap-1 rounded-sm text-left after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
+                    :aria-label="t('view.login.login') + ' · ' + user.user.displayName"
+                    @click="clickSavedLogin(user)"
+                  >
+                    <span class="truncate">{{ user.user.displayName }}</span><ChevronRight
+                      class="size-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    /></button
+                ></ItemTitle>
                 <ItemDescription class="truncate text-xs!">
                   {{ user.user.username }}
                 </ItemDescription>
@@ -137,8 +154,13 @@
                   {{ user.loginParams?.endpoint }}
                 </ItemDescription>
               </ItemContent>
-              <ItemActions @click.stop>
-                <Button size="icon-sm" variant="ghost" class="cursor-pointer rounded-full" @click="clickDeleteSavedLogin(user.user.id)"
+              <ItemActions class="relative">
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  class="cursor-pointer rounded-full"
+                  :aria-label="t('common.actions.remove') + ' · ' + user.user.displayName"
+                  @click="clickDeleteSavedLogin(user.user.id)"
                   ><Trash2 class="text-sm"
                 /></Button>
               </ItemActions>
@@ -151,11 +173,11 @@
     <div class="flex max-w-3xl flex-col gap-1 pt-12 pb-8 text-center text-xs text-muted-foreground">
       <p>
         &copy; 2019-2026
-        <a class="cursor-pointer text-foreground hover:underline" @click="openExternalLink('https://github.com/pypy-vrc')">pypy</a>
+        <ExternalTextLink class="text-foreground" url="https://github.com/pypy-vrc" label="pypy" />
         &amp;
-        <a class="cursor-pointer text-foreground hover:underline" @click="openExternalLink('https://github.com/Natsumi-sama')">Natsumi</a>
+        <ExternalTextLink class="text-foreground" url="https://github.com/Natsumi-sama" label="Natsumi" />
         &amp;
-        <a class="cursor-pointer text-foreground hover:underline" @click="openExternalLink('https://github.com/Map1en')">Map1en</a>
+        <ExternalTextLink class="text-foreground" url="https://github.com/Map1en" label="Map1en" />
       </p>
       <p>{{ t("view.settings.general.legal_notice.info") }}</p>
       <p>{{ t("view.settings.general.legal_notice.disclaimer1") }}</p>
@@ -189,7 +211,8 @@ import ItemContent from "@/components/ui/item/ItemContent.vue";
 import ItemDescription from "@/components/ui/item/ItemDescription.vue";
 import ItemMedia from "@/components/ui/item/ItemMedia.vue";
 import ItemTitle from "@/components/ui/item/ItemTitle.vue";
-import { ArrowBigDownDash, Languages, Trash2, TriangleAlert, User } from "lucide-vue-next";
+import ExternalTextLink from "@/components/ExternalTextLink.vue";
+import { ArrowBigDownDash, ArrowUpRight, ChevronRight, Languages, Trash2, TriangleAlert, User } from "lucide-vue-next";
 import { Field as VeeField, useForm, type TypedSchema } from "vee-validate";
 import { useRoute, useRouter } from "vue-router";
 import Button from "@/components/ui/button/Button.vue";

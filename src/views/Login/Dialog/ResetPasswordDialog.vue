@@ -1,7 +1,7 @@
 <template>
   <Dialog v-model:open="open">
     <DialogTrigger as-child>
-      <a class="cursor-pointer text-muted-foreground hover:text-foreground hover:underline">{{ t("view.login.forgotPassword") }}</a>
+      <button type="button" class="x-text-link text-muted-foreground hover:text-foreground">{{ t("view.login.forgotPassword") }}</button>
     </DialogTrigger>
     <DialogContent class="max-w-md">
       <DialogHeader>
