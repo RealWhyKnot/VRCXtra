@@ -63,28 +63,8 @@
                 </TableRow>
               </TableHeader>
             </ContextMenuTrigger>
-            <ContextMenuContent v-if="showHeaderContextMenu" class="w-48">
-              <ContextMenuCheckboxItem
-                v-for="col in toggleableColumns"
-                :key="col.id"
-                :model-value="col.getIsVisible()"
-                @select.prevent
-                @update:model-value="col.toggleVisibility(!!$event)"
-              >
-                {{ resolveHeaderLabel(col) }}
-              </ContextMenuCheckboxItem>
-              <template v-if="tcColumnOrderLocked != null">
-                <ContextMenuSeparator v-if="toggleableColumns.length" />
-                <ContextMenuCheckboxItem :model-value="tcColumnOrderLocked" @select.prevent @update:model-value="setColumnOrderLocked">
-                  {{ t("table.header_menu.lock_column_order") }}
-                </ContextMenuCheckboxItem>
-              </template>
-              <template v-if="tcResetAll">
-                <ContextMenuSeparator v-if="toggleableColumns.length || tcColumnOrderLocked != null" />
-                <ContextMenuItem inset @select="tcResetAll">
-                  {{ t("table.header_menu.reset_all") }}
-                </ContextMenuItem>
-              </template>
+            <ContextMenuContent v-if="showHeaderContextMenu" class="w-56">
+              <DataTableColumnOptions context :columns="toggleableColumns" :locked="tcColumnOrderLocked" :reset="tcResetAll" @lock="setColumnOrderLocked" />
             </ContextMenuContent>
           </ContextMenu>
           <TableBody>
@@ -134,16 +114,30 @@
       v-if="!retry && showPagination && totalItems > 0"
       class="dt-pagination @container/pager mt-2 flex w-full flex-wrap items-center justify-between gap-2 tabular-nums"
     >
-      <div v-if="pageSizes.length" class="dt-pagination-sizes inline-flex items-center gap-2">
-        <span class="hidden text-[13px] text-muted-foreground @min-[42rem]/pager:inline">{{ t("table.pagination.rows_per_page") }}</span>
-        <Select v-model="pageSizeValue">
-          <SelectTrigger size="sm" :aria-label="t('table.pagination.rows_per_page')">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="size in pageSizes" :key="size" :value="String(size)">{{ size }}</SelectItem>
-          </SelectContent>
-        </Select>
+      <div v-if="pageSizes.length || toggleableColumns.length" class="dt-pagination-sizes inline-flex items-center gap-2">
+        <template v-if="pageSizes.length">
+          <span class="hidden text-[13px] text-muted-foreground @min-[47rem]/pager:inline">{{ t("table.pagination.rows_per_page") }}</span>
+          <Select v-model="pageSizeValue">
+            <SelectTrigger size="sm" :aria-label="t('table.pagination.rows_per_page')">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="size in pageSizes" :key="size" :value="String(size)">{{ size }}</SelectItem>
+            </SelectContent>
+          </Select>
+        </template>
+        <DropdownMenu v-if="toggleableColumns.length">
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline" size="sm" class="@max-[36rem]/pager:size-8 @max-[36rem]/pager:p-0" :aria-label="columnsLabel" :title="columnsLabel">
+              <Columns3 aria-hidden="true" />
+              <span class="hidden @min-[36rem]/pager:inline">{{ columnsLabel }}</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent class="w-56" side="top" align="start">
+            <DropdownMenuLabel>{{ columnsLabel }}</DropdownMenuLabel>
+            <DataTableColumnOptions :columns="toggleableColumns" :locked="tcColumnOrderLocked" :reset="tcResetAll" @lock="setColumnOrderLocked" />
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <Pagination
         v-if="totalItems > pageSizeProxy"
@@ -156,25 +150,25 @@
         :class="{ 'mx-auto': !pageSizes.length }"
       >
         <PaginationContent v-slot="{ items }">
-          <PaginationFirst size="icon-sm" class="hidden @min-[18rem]/pager:inline-flex @min-[28rem]/pager:hidden" :aria-label="t('table.pagination.first')">
+          <PaginationFirst size="icon-sm" class="hidden @min-[20rem]/pager:inline-flex @min-[30rem]/pager:hidden" :aria-label="t('table.pagination.first')">
             <ChevronsLeft />
           </PaginationFirst>
           <PaginationPrevious size="sm" class="@max-[48rem]/pager:size-8 @max-[48rem]/pager:[&>span]:hidden" :aria-label="t('table.pagination.previous')" />
-          <span class="px-2 whitespace-nowrap @min-[28rem]/pager:hidden">{{ currentPage }} / {{ pageCount }}</span>
+          <span class="px-2 whitespace-nowrap @min-[30rem]/pager:hidden">{{ currentPage }} / {{ pageCount }}</span>
           <template v-for="(item, index) in items" :key="item.type === 'page' ? `page-${item.value}` : `ellipsis-${index}`">
             <PaginationItem
               v-if="item.type === 'page'"
               size="icon-sm"
-              class="hidden w-auto min-w-8 px-1 @min-[28rem]/pager:inline-flex"
+              class="hidden w-auto min-w-8 px-1 @min-[30rem]/pager:inline-flex"
               :value="item.value"
               :is-active="item.value === currentPage"
             >
               {{ item.value }}
             </PaginationItem>
-            <PaginationEllipsis v-else class="hidden size-8 @min-[28rem]/pager:flex" />
+            <PaginationEllipsis v-else class="hidden size-8 @min-[30rem]/pager:flex" />
           </template>
           <PaginationNext size="sm" class="@max-[48rem]/pager:size-8 @max-[48rem]/pager:[&>span]:hidden" :aria-label="t('table.pagination.next')" />
-          <PaginationLast size="icon-sm" class="hidden @min-[18rem]/pager:inline-flex @min-[28rem]/pager:hidden" :aria-label="t('table.pagination.last')">
+          <PaginationLast size="icon-sm" class="hidden @min-[20rem]/pager:inline-flex @min-[30rem]/pager:hidden" :aria-label="t('table.pagination.last')">
             <ChevronsRight />
           </PaginationLast>
         </PaginationContent>
@@ -184,7 +178,7 @@
 </template>
 
 <script setup lang="ts" generic="TData extends RowData">
-import { ChevronsLeft, ChevronsRight } from "lucide-vue-next";
+import { ChevronsLeft, ChevronsRight, Columns3 } from "lucide-vue-next";
 import { computed, nextTick, ref, watch, type CSSProperties } from "vue";
 import { DragDropProvider, type DragEndEvent } from "@dnd-kit/vue";
 import { FlexRender, type RowData, type SortingState } from "@tanstack/vue-table";
@@ -195,10 +189,13 @@ import { useI18n } from "vue-i18n";
 import type { useVrcxVueTable } from "@/lib/table/use-vrcx-vue-table";
 
 import ContextMenu from "../context-menu/ContextMenu.vue";
-import ContextMenuCheckboxItem from "../context-menu/ContextMenuCheckboxItem.vue";
+import Button from "../button/Button.vue";
+import DropdownMenu from "../dropdown-menu/DropdownMenu.vue";
+import DropdownMenuTrigger from "../dropdown-menu/DropdownMenuTrigger.vue";
+import DropdownMenuContent from "../dropdown-menu/DropdownMenuContent.vue";
+import DropdownMenuLabel from "../dropdown-menu/DropdownMenuLabel.vue";
+import DataTableColumnOptions from "./DataTableColumnOptions.vue";
 import ContextMenuContent from "../context-menu/ContextMenuContent.vue";
-import ContextMenuItem from "../context-menu/ContextMenuItem.vue";
-import ContextMenuSeparator from "../context-menu/ContextMenuSeparator.vue";
 import ContextMenuTrigger from "../context-menu/ContextMenuTrigger.vue";
 import Pagination from "../pagination/Pagination.vue";
 import PaginationContent from "../pagination/PaginationContent.vue";
@@ -219,7 +216,7 @@ import SelectContent from "../select/SelectContent.vue";
 import SelectItem from "../select/SelectItem.vue";
 import SelectTrigger from "../select/SelectTrigger.vue";
 import SelectValue from "../select/SelectValue.vue";
-import { asRecord, getColStyle, getToggleableColumns, isReorderable, isSpacer, resolveHeaderLabel } from "./data-table-helpers.ts";
+import { asRecord, getColStyle, getToggleableColumns, isReorderable, isSpacer } from "./data-table-helpers.ts";
 
 import DataTableEmpty from "./DataTableEmpty.vue";
 import SortableTableHead from "./SortableTableHead.vue";
@@ -248,6 +245,7 @@ const props = withDefaults(
     onPageChange?: ((page: number) => void) | null | undefined;
     onSortChange?: ((sorting: SortingState) => void) | null | undefined;
     onRowClick?: ((row: RowItem) => void) | null | undefined;
+    rowDetailsLabel?: ((row: RowItem) => string | undefined) | undefined;
     rowClass?: ((row: RowItem) => string | null | undefined) | null | undefined;
     enableColumnReorder?: boolean;
     enableColumnVisibility?: boolean;
@@ -265,6 +263,7 @@ const props = withDefaults(
     onPageChange: null,
     onSortChange: null,
     onRowClick: null,
+    rowDetailsLabel: undefined,
     rowClass: null,
     enableColumnReorder: true,
     enableColumnVisibility: true,
@@ -273,6 +272,7 @@ const props = withDefaults(
 );
 
 const { t } = useI18n();
+const columnsLabel = computed(() => t("dashboard.widget.config.columns"));
 const tableScrollRef = ref<HTMLElement | null>(null);
 
 const tableMeta = computed(() => props.table.options.meta);
@@ -285,7 +285,8 @@ const setColumnOrderLocked = (isLocked: boolean) => {
   if (columnOrderLocked) columnOrderLocked.value = isLocked;
 };
 
-const showHeaderContextMenu = computed(() => props.enableColumnVisibility || tcResetAll.value !== null || tcColumnOrderLocked.value != null);
+const toggleableColumns = computed(() => (props.enableColumnVisibility ? getToggleableColumns(props.table.getAllLeafColumns()) : []));
+const showHeaderContextMenu = computed(() => toggleableColumns.value.length > 0 || tcResetAll.value !== null || tcColumnOrderLocked.value != null);
 
 const effectiveColumnReorder = computed(() => props.enableColumnReorder && tcColumnOrderLocked.value !== true);
 
@@ -382,8 +383,6 @@ const onHeaderDragEnd = (event: DragEndEvent) => {
   props.table.setColumnOrder(fullOrder);
 };
 
-const toggleableColumns = computed(() => (props.enableColumnVisibility ? getToggleableColumns(props.table.getAllLeafColumns()) : []));
-
 const getHeaderClass = (header: HeaderItem) => {
   const column = header.column;
   const columnDef = asRecord(column.columnDef);
@@ -475,11 +474,27 @@ watch([currentPage, pageSizeProxy], async () => {
 function rowAttributes(row: RowItem) {
   const activate = props.onRowClick;
   const common = ["group/row", appearanceSettingsStore.isDataTableStriped && "even:bg-muted/20", props.rowClass?.(row)];
-  if (!activate) return { class: common };
+  const label = props.rowDetailsLabel?.(row);
+  if (!activate || (props.rowDetailsLabel && !label)) return { class: common };
   return {
-    class: [...common, "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"],
+    class: [
+      ...common,
+      "cursor-pointer hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+    ],
     tabindex: 0,
-    onClick: () => activate(row),
+    "aria-haspopup": label ? "dialog" : undefined,
+    "aria-label": label ? `${t("common.actions.open")} ${label}` : undefined,
+    onClick(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.detail > 1) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest('button,a,input,select,textarea,label,[contenteditable="true"],[role="button"],[role="checkbox"],[role="link"]')
+      )
+        return;
+      const selection = window.getSelection();
+      if (event.currentTarget instanceof Element && selection && !selection.isCollapsed && selection.containsNode(event.currentTarget, true)) return;
+      activate(row);
+    },
     onKeydown(event: KeyboardEvent) {
       if (event.target !== event.currentTarget || event.isComposing || event.repeat || event.defaultPrevented) return;
       if (event.key !== "Enter" && event.key !== " ") return;

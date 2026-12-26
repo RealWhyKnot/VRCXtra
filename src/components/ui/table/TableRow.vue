@@ -6,7 +6,7 @@ const props = defineProps<{ class?: ClassValue }>();
 </script>
 
 <template>
-  <tr data-slot="table-row" :class="cn('hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors', props.class)">
+  <tr data-slot="table-row" :class="cn('hover:bg-muted/20 data-[state=selected]:bg-muted border-b transition-colors', props.class)">
     <slot />
   </tr>
 </template>

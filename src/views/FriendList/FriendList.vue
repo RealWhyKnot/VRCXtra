@@ -8,9 +8,10 @@
         auto-height
         :page-sizes="pageSizes"
         :total-items="totalItems"
-        table-class="min-w-max w-max [&_tbody_tr]:cursor-pointer"
+        table-class="min-w-max w-max"
         :on-page-size-change="handlePageSizeChange"
         :on-row-click="handleRowClick"
+        :row-details-label="(row) => userLookupLabel(row.original.id, row.original.displayName)"
       >
         <template #toolbar>
           <LogTableToolbar
@@ -123,7 +124,9 @@ import { createColumns } from "./columns.tsx";
 import { localeIncludes, replaceBioSymbols } from "../../shared/utils/base/string";
 import { removeConfusables, removeWhitespace } from "../../services/confusables";
 import { useVrcxVueTable } from "../../lib/table/use-vrcx-vue-table";
-import { showUserDialog } from "../../coordinators/user-coordinator";
+import { userLookupLabel } from "@/shared/utils/user-lookup";
+import { lookupUser } from "../../coordinators/user-coordinator";
+import { logFailure } from "../../stores/log-failure";
 import { confirmDeleteFriend, handleFriendDelete } from "../../coordinators/friend-relationship-coordinator";
 import { useUserDisplay } from "../../composables/use-user-display";
 import { database } from "../../services/database";
@@ -146,10 +149,6 @@ type FriendSearchEntry = {
 };
 
 const { t } = useI18n();
-
-const emit = defineEmits<{
-  "lookup-user": [value: VrcxUser];
-}>();
 
 const { friends, allFavoriteFriendIds } = storeToRefs(useFriendStore());
 const modalStore = useModalStore();
@@ -265,7 +264,8 @@ const handlePageSizeChange = (size: number) => {
 };
 
 const handleRowClick = (row: { original: VrcxUser | null | undefined }) => {
-  selectFriendsListRow(row.original);
+  const friend = row.original;
+  if (friend) void lookupUser({ userId: friend.id, displayName: friend.displayName }).catch(logFailure("Failed to look up user:"));
 };
 
 watch(
@@ -526,12 +526,6 @@ async function friendsListLoadUsers() {
     if (loadProgress.value === progress) loadProgress.value = null;
     if (progress.current) loadFriendProfiles().catch(logFriendListError);
   }
-}
-
-function selectFriendsListRow(val: VrcxUser | null | undefined) {
-  if (!val) return;
-  if (!val.id) emit("lookup-user", val);
-  else showUserDialog(val.id);
 }
 
 async function loadMutualFriends() {

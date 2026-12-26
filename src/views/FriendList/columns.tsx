@@ -8,9 +8,10 @@ import Checkbox from "../../components/ui/checkbox/Checkbox.vue";
 import TooltipWrapper from "../../components/ui/tooltip/TooltipWrapper.vue";
 import { i18n } from "../../plugins/i18n";
 import { formatDateFilter } from "../../coordinators/date-coordinator";
-import { getFaviconUrl } from "../../shared/utils/url-utils";
+import ProfileLink from "@/components/ProfileLink.vue";
 import { languageClass, statusClass } from "../../shared/utils/user";
-import { openExternalLink } from "../../shared/utils/app-actions";
+import { userLookupLabel } from "@/shared/utils/user-lookup";
+import DataTableRowTitle from "@/components/ui/data-table/DataTableRowTitle.vue";
 import { sortStatus } from "../../shared/utils/friend";
 import { timeToText } from "../../shared/utils/base/format";
 import type { Ref } from "vue";
@@ -105,6 +106,7 @@ export const createColumns = ({
       size: 36,
       enableSorting: false,
       meta: {
+        disableVisibilityToggle: true,
         thClass: "p-0",
         tdClass: "p-0",
       },
@@ -155,6 +157,7 @@ export const createColumns = ({
     },
     {
       id: "displayName",
+      enableHiding: false,
       accessorFn: (row) => row.displayName,
       header: ({ column }) =>
         sortButton({
@@ -170,11 +173,8 @@ export const createColumns = ({
       sortFn: sortByString((row) => row.displayName),
       cell: ({ row }) => {
         const style = randomUserColours.value ? { "--user-colour": row.original.$userColour } : null;
-        return (
-          <button type="button" class="x-text-link x-user-colour" style={style} title={row.original.displayName}>
-            {row.original.displayName}
-          </button>
-        );
+        const label = userLookupLabel(row.original.id, row.original.displayName);
+        return label ? <DataTableRowTitle class="x-user-colour" style={style} label={label} /> : row.original.displayName;
       },
     },
     {
@@ -253,17 +253,7 @@ export const createColumns = ({
       cell: ({ row }) => (
         <div class="flex items-center">
           {(friendProfiles.value.get(row.original.id)?.bioLinks ?? []).filter(Boolean).map((link, index) => (
-            <TooltipWrapper key={index} content={link}>
-              <img
-                src={getFaviconUrl(link)}
-                class="h-4 w-4 mr-1 align-middle cursor-pointer"
-                onClick={(event: MouseEvent) => {
-                  event.stopPropagation();
-                  openExternalLink(link);
-                }}
-                loading="lazy"
-              />
-            </TooltipWrapper>
+            <ProfileLink key={index} url={link} />
           ))}
         </div>
       ),

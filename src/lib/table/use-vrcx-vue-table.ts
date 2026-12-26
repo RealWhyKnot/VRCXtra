@@ -268,6 +268,7 @@ export function useVrcxVueTable<TData extends RowData>(options: VrcxTableOptions
   const columnPinning = ref<ColumnPinningState>(initialColumnPinning ?? { start: [], end: [] });
   const columnSizing = ref<ColumnSizingState>(initialColumnSizing ?? {});
   const columnOrder = ref<ColumnOrderState>(initialColumnOrder ?? []);
+  const columnsSource = computed(() => toValue(options.columns));
   const columnVisibility = ref<ColumnVisibilityState>(initialColumnVisibility ?? {});
 
   const storageKey = persistKey ? `vrcx:table:${persistKey}` : null;
@@ -317,7 +318,12 @@ export function useVrcxVueTable<TData extends RowData>(options: VrcxTableOptions
   }
 
   if (persisted && persistColumnVisibility && isBooleanRecord(persisted.columnVisibility)) {
-    columnVisibility.value = persisted.columnVisibility;
+    const visibility = { ...persisted.columnVisibility };
+    for (const column of columnsSource.value) {
+      const id = getColumnId(column);
+      if (id !== null && column.enableHiding === false) Reflect.deleteProperty(visibility, id);
+    }
+    columnVisibility.value = visibility;
   }
 
   if (persisted && persistPageSize && typeof persisted.pageSize === "number" && persisted.pageSize > 0) {
@@ -385,7 +391,6 @@ export function useVrcxVueTable<TData extends RowData>(options: VrcxTableOptions
     const source = options.data;
     return typeof source === "function" ? source(sorting.value) : toValue(source);
   });
-  const columnsSource = computed(() => toValue(options.columns));
 
   const features = tableFeatures<VrcxFeatures>({ ...baseFeatures, ...rowModels });
 
@@ -531,9 +536,9 @@ export function useVrcxVueTable<TData extends RowData>(options: VrcxTableOptions
     const defaultHiddenVisibility: ColumnVisibilityState = {};
     for (const col of cols) {
       const id = getColumnId(col);
-      if (id !== null && hasMetaFlag(col, "defaultHidden")) {
-        defaultHiddenVisibility[id] = false;
-      }
+      if (id === null) continue;
+      const isHidden = hasMetaFlag(col, "disableVisibilityToggle") ? columnVisibility.value[id] === false : hasMetaFlag(col, "defaultHidden");
+      if (isHidden) defaultHiddenVisibility[id] = false;
     }
     columnVisibility.value = defaultHiddenVisibility;
     sorting.value = initialSorting ?? [];
