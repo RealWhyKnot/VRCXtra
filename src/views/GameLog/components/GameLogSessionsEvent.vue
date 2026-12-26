@@ -24,9 +24,7 @@
         <CollapsibleContent>
           <div class="pl-20 py-0.5 pb-1">
             <div v-for="(member, idx) in event.members" :key="idx" class="px-2 py-px text-[0.8125rem] rounded hover:bg-muted/30 flex items-center gap-1">
-              <span class="cursor-pointer" @click="lookupUser(toUserRef(member))">
-                {{ member.displayName }}
-              </span>
+              <UserLookupLink :user-id="member.userId" :display-name="member.displayName" />
               <span v-if="member.isFriend">{{ member.isFavorite ? "⭐" : "💚" }}</span>
             </div>
           </div>
@@ -62,9 +60,7 @@
               :key="idx"
               class="px-2 py-px text-[0.8125rem] text-muted-foreground rounded hover:bg-muted/30 flex items-center gap-1"
             >
-              <span class="cursor-pointer" @click="lookupUser(toUserRef(member))">
-                {{ member.displayName }}
-              </span>
+              <UserLookupLink :user-id="member.userId" :display-name="member.displayName" />
               <span v-if="member.isFriend">{{ member.isFavorite ? "⭐" : "💚" }}</span>
             </div>
           </div>
@@ -82,9 +78,11 @@
             {{ t("view.game_log.filters.OnPlayerJoined") }}
           </Badge>
         </div>
-        <span class="flex-1 min-w-0 flex items-center gap-1 truncate cursor-pointer" @click="lookupUser(toUserRef(event))">
+        <span class="flex-1 min-w-0 flex items-center gap-1">
           <LogIn class="shrink-0 text-xs" />
-          {{ event.displayName }}<span v-if="event.isFriend" class="ml-1"> {{ event.isFavorite ? "⭐" : "💚" }}</span>
+          <UserLookupLink :user-id="event.userId" :display-name="event.displayName" /><span v-if="event.isFriend" class="ml-1">
+            {{ event.isFavorite ? "⭐" : "💚" }}</span
+          >
         </span>
       </div>
     </template>
@@ -101,9 +99,11 @@
             {{ t("view.game_log.filters.OnPlayerLeft") }}
           </Badge>
         </div>
-        <span class="flex-1 min-w-0 flex items-center gap-1 truncate cursor-pointer" @click="lookupUser(toUserRef(event))">
+        <span class="flex-1 min-w-0 flex items-center gap-1">
           <LogOut class="shrink-0 text-xs" />
-          {{ event.displayName }}<span v-if="event.isFriend" class="ml-1"> {{ event.isFavorite ? "⭐" : "💚" }}</span>
+          <UserLookupLink :user-id="event.userId" :display-name="event.displayName" /><span v-if="event.isFriend" class="ml-1">
+            {{ event.isFavorite ? "⭐" : "💚" }}</span
+          >
         </span>
       </div>
     </template>
@@ -124,25 +124,23 @@
             </div>
             <span class="flex-1 min-w-0 flex items-center gap-1 truncate">
               <Play class="shrink-0 text-xs" />
-              <span v-if="showLink" class="truncate cursor-pointer" @click="openExternalLink(event.videoUrl ?? '')">
-                {{ videoLabel }}
-              </span>
+              <ExternalTextLink v-if="videoUrl" :url="videoUrl" :label="videoLabel" />
               <span v-else class="truncate">{{ videoLabel }}</span>
               <Badge v-if="(event.playCount ?? 0) > 1" variant="secondary" class="shrink-0 text-[0.625rem] h-4 px-1">
                 {{ t("view.game_log.sessions.play_count", { count: event.playCount ?? 0 }) }}
               </Badge>
             </span>
-            <span v-if="event.displayName" class="max-w-40 shrink-0 truncate text-muted-foreground text-[0.75rem]">
-              {{ event.displayName }}
+            <span v-if="event.displayName" class="max-w-[min(35%,10rem)] shrink-0 truncate text-muted-foreground text-[0.75rem]">
+              <UserLookupLink :user-id="event.userId" :display-name="event.displayName" />
             </span>
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent>
-          <ContextMenuItem v-if="showLink" @click="openExternalLink(event.videoUrl ?? '')">
+          <ContextMenuItem v-if="videoUrl" @click="videoUrl && openExternalLink(videoUrl)">
             <ExternalLink class="size-4" />
             {{ t("common.actions.open_link") }}
           </ContextMenuItem>
-          <ContextMenuSeparator v-if="showLink" />
+          <ContextMenuSeparator v-if="videoUrl" />
           <ContextMenuItem @click="copyToClipboard((event.videoUrl || event.videoName) ?? '')">
             <Copy class="size-4" />
             {{ t("common.actions.copy") }}
@@ -169,8 +167,8 @@ import ContextMenuSeparator from "../../../components/ui/context-menu/ContextMen
 import ContextMenuTrigger from "../../../components/ui/context-menu/ContextMenuTrigger.vue";
 import { copyToClipboard, openExternalLink } from "../../../shared/utils/app-actions";
 import { formatDateFilter } from "../../../coordinators/date-coordinator";
-import { lookupUser } from "../../../coordinators/user-coordinator";
-import { toUserRef } from "../columns.tsx";
+import UserLookupLink from "@/components/UserLookupLink.vue";
+import ExternalTextLink from "@/components/ExternalTextLink.vue";
 import type { GameLogSessionEvent } from "../sessions/build-game-log-sessions";
 
 const { t } = useI18n();
@@ -181,10 +179,7 @@ const props = defineProps<{
 
 const isExpanded = ref(false);
 
-const showLink = computed(() => {
-  if (props.event.type !== "VideoPlay") return false;
-  return props.event.videoId !== "PopcornPalace" && !!props.event.videoUrl;
-});
+const videoUrl = computed(() => (props.event.type === "VideoPlay" && props.event.videoId !== "PopcornPalace" ? props.event.videoUrl?.trim() : undefined));
 
 const videoLabel = computed(() => {
   if (props.event.type !== "VideoPlay") return "";

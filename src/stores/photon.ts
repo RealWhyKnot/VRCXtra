@@ -1,9 +1,7 @@
 import { computed, reactive, ref } from "vue";
 import { defineStore } from "pinia";
-import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
 
-import { showUserDialog, lookupUser } from "../coordinators/user-coordinator";
 import { photonEventTableTypeFilterList } from "../shared/constants/photon";
 import { useFavoriteStore } from "./favorite";
 import { useFriendStore } from "./friend";
@@ -287,21 +285,6 @@ export const usePhotonStore = defineStore("Photon", () => {
     await configRepository.setString("VRCX_photonEventTypeFilter", JSON.stringify(photonEventTableTypeFilter.value));
   }
 
-  function showUserFromPhotonId(photonId: PhotonId | undefined) {
-    if (photonId) {
-      const ref: Partial<PhotonLobbyUser> | undefined = photonLobby.value.get(photonId);
-      if (typeof ref !== "undefined") {
-        if (typeof ref.id !== "undefined") {
-          showUserDialog(ref.id);
-        } else if (typeof ref.displayName !== "undefined") {
-          lookupUser(ref).catch(logPhotonError);
-        }
-      } else {
-        toast.error("No user info available");
-      }
-    }
-  }
-
   function resetLocationPhotonState() {
     photonLobby.value = new Map();
     photonLobbyCurrent.value = new Map();
@@ -558,7 +541,6 @@ export const usePhotonStore = defineStore("Photon", () => {
     saveChatboxUserBlacklist,
     saveChatboxBlacklist,
     photonEventTableFilterChange,
-    showUserFromPhotonId,
     promptPhotonOverlayMessageTimeout,
     promptPhotonLobbyTimeoutThreshold,
     photonLobbyWatcherLoopStop,

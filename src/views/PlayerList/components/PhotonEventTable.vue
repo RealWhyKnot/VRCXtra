@@ -64,7 +64,6 @@ import { usePhotonStore } from "../../../stores/photon";
 import { useVrcxStore } from "../../../stores/vrcx";
 import { showAvatarDialog } from "../../../coordinators/avatar-coordinator";
 import { showGroupDialog } from "../../../coordinators/group-dialog-coordinator";
-import { showWorldDialog } from "../../../coordinators/world-coordinator";
 import ListFilters from "@/components/filters/ListFilters.vue";
 import { useActivityFilters } from "@/composables/use-activity-filters";
 import { favoritesGroup } from "@/shared/filters/activity";
@@ -74,9 +73,8 @@ import { hasSelection, matchesChoice, type FilterGroup } from "@/shared/filters/
 import { createTableRowIds } from "@/shared/utils/row-keys";
 import { createColumns } from "./photon-event-columns.tsx";
 import { photonEventLabel, photonEventTableTypeFilterList } from "../../../shared/constants/photon";
-import { lookupUser } from "../../../coordinators/user-coordinator";
+import { isLookupName } from "@/shared/utils/user-lookup";
 import { logFailure } from "../../../stores/log-failure";
-import { toUserRef } from "../../GameLog/columns.tsx";
 import type { PhotonEventEntry } from "../../../stores/photon-types";
 
 const emit = defineEmits<{
@@ -90,7 +88,7 @@ const photonTabs = computed(() => [
   { value: "previous", label: t("view.player_list.photon.previous") },
 ]);
 const { photonEventTableTypeFilter, photonEventTableFilter, photonEventTable, photonEventTablePrevious, photonEventIcon } = storeToRefs(photonStore);
-const { photonEventTableFilterChange, showUserFromPhotonId } = photonStore;
+const { photonEventTableFilterChange } = photonStore;
 
 const { stringComparer } = storeToRefs(useSearchStore());
 
@@ -149,50 +147,27 @@ const previousRows = computed(() => filterRows(photonEventTablePrevious.value.da
 const currentTotal = computed(() => currentRows.value.length);
 const previousTotal = computed(() => previousRows.value.length);
 
-const showAvatarFromPhotonEvent = (avatarId: string | undefined) => {
-  if (avatarId) showAvatarDialog(avatarId);
-};
-
-const showGroupFromPhotonEvent = (groupId: string | undefined) => {
-  if (groupId) showGroupDialog(groupId);
-};
-
-const showWorldFromPhotonEvent = (location: string | undefined, shortName: string | undefined) => {
-  if (location) showWorldDialog(location, shortName);
-};
-
-const showImageFromPhotonEvent = (imageUrl: string) => {
-  showFullscreenImageDialog(imageUrl, "");
-};
-
-const currentColumns = computed(() =>
-  createColumns({
-    isPrevious: false,
-    onShowUser: (row) => showUserFromPhotonId(row.photonId),
-    onShowAvatar: showAvatarFromPhotonEvent,
-    onShowGroup: showGroupFromPhotonEvent,
-    onShowWorld: showWorldFromPhotonEvent,
-    onShowImage: showImageFromPhotonEvent,
-  })
-);
-
-const previousColumns = computed(() =>
-  createColumns({
-    isPrevious: true,
-    onShowUser: (row) => void lookupUser(toUserRef(row)).catch(logFailure("Failed to look up user:")),
-    onShowAvatar: showAvatarFromPhotonEvent,
-    onShowGroup: showGroupFromPhotonEvent,
-    onShowWorld: showWorldFromPhotonEvent,
-    onShowImage: showImageFromPhotonEvent,
-  })
-);
+function eventColumns(isPrevious: boolean) {
+  return createColumns({
+    isPrevious,
+    resolveUser(row) {
+      if (isPrevious || row.userId || row.photonId === undefined) return row;
+      const user = photonStore.photonLobby.get(row.photonId);
+      if (!user || (isLookupName(row.displayName) && row.displayName !== user.displayName)) return row;
+      return { userId: user.id, displayName: user.displayName };
+    },
+    onShowAvatar: showAvatarDialog,
+    onShowGroup: showGroupDialog,
+    onShowImage: (imageUrl) => showFullscreenImageDialog(imageUrl, ""),
+  });
+}
 
 const { table: currentTable } = useVrcxVueTable({
   persistKey: "photonEventTable:current",
   get data() {
     return currentRows.value;
   },
-  columns: currentColumns.value,
+  columns: eventColumns(false),
   getRowId: createTableRowIds(),
   initialSorting: [{ id: "created_at", desc: true }],
   initialPagination: { pageIndex: 0, pageSize: photonEventTable.value.pageSize },
@@ -203,7 +178,7 @@ const { table: previousTable } = useVrcxVueTable({
   get data() {
     return previousRows.value;
   },
-  columns: previousColumns.value,
+  columns: eventColumns(true),
   getRowId: createTableRowIds(),
   initialSorting: [{ id: "created_at", desc: true }],
   initialPagination: { pageIndex: 0, pageSize: photonEventTablePrevious.value.pageSize },
@@ -212,14 +187,6 @@ const { table: previousTable } = useVrcxVueTable({
 watch([filters, q, range], () => {
   currentTable.setPageIndex(0);
   previousTable.setPageIndex(0);
-});
-
-watch(currentColumns, (next) => {
-  currentTable.setOptions((prev) => ({ ...prev, columns: next }));
-});
-
-watch(previousColumns, (next) => {
-  previousTable.setOptions((prev) => ({ ...prev, columns: next }));
 });
 
 function emitShowChatboxBlacklist() {

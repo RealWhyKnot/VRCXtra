@@ -4,9 +4,10 @@ import TooltipWrapper from "../../components/ui/tooltip/TooltipWrapper.vue";
 import { Apple, ArrowUpDown, IdCard, User, Monitor, Smartphone } from "lucide-vue-next";
 import type { Ref } from "vue";
 
-import { getFaviconUrl } from "../../shared/utils/url-utils";
+import ProfileLink from "@/components/ProfileLink.vue";
 import { languageClass, statusClass } from "../../shared/utils/user";
-import { openExternalLink } from "../../shared/utils/app-actions";
+import { userLookupLabel } from "@/shared/utils/user-lookup";
+import DataTableRowTitle from "@/components/ui/data-table/DataTableRowTitle.vue";
 import { i18n } from "../../plugins/i18n";
 import type { InstanceUserEntry, PlayerRef } from "../../stores/instance-types";
 import type { useVrcxVueTable } from "../../lib/table/use-vrcx-vue-table";
@@ -149,6 +150,7 @@ export const createColumns = ({
     },
     {
       id: "displayName",
+      enableHiding: false,
       accessorFn: (row) => row.displayName,
       header: ({ column }) =>
         sortButton({
@@ -160,8 +162,9 @@ export const createColumns = ({
       sortFn: (rowA, rowB) => sortAlphabetically(rowA.original.displayName, rowB.original.displayName),
       cell: ({ row }) => {
         const userRef = row.original.ref;
-        const style = randomUserColours.value ? { color: userRef.$userColour } : null;
-        return <span style={style}>{[userRef.displayName, userRef.id].find((value) => value) ?? ""}</span>;
+        const style = randomUserColours.value ? { "--user-colour": userRef.$userColour } : null;
+        const label = userLookupLabel(userRef.id, userRef.displayName);
+        return label ? <DataTableRowTitle class="x-user-colour" style={style} label={label} /> : userRef.displayName;
       },
     },
     {
@@ -381,22 +384,7 @@ export const createColumns = ({
         return (
           <div class="flex items-center">
             {links.map((link, index) => (
-              <TooltipWrapper
-                key={index}
-                v-slots={{
-                  content: () => <span>{link}</span>,
-                }}
-              >
-                <img
-                  src={getFaviconUrl(link)}
-                  class="h-4 w-4 mr-1 align-middle cursor-pointer"
-                  loading="lazy"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openExternalLink(link);
-                  }}
-                />
-              </TooltipWrapper>
+              <ProfileLink key={index} url={link} />
             ))}
           </div>
         );

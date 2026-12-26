@@ -1,5 +1,6 @@
-import { ArrowRight, Download } from "lucide-vue-next";
+import { ArrowRight, Download, ZoomIn } from "lucide-vue-next";
 
+import UserLookupLink from "@/components/UserLookupLink.vue";
 import Location from "@/components/Location.vue";
 import TooltipWrapper from "@/components/ui/tooltip/TooltipWrapper.vue";
 import { photonEventLabel } from "@/shared/constants/photon";
@@ -14,17 +15,13 @@ type PhotonEventColumn = Extract<PhotonEventTableOptions["columns"], unknown[]>[
 
 type PhotonEventColumnsOptions = {
   isPrevious: boolean;
-  onShowUser: (row: PhotonEventEntry) => void;
-  onShowAvatar: (avatarId: string | undefined) => void;
-  onShowGroup: (groupId: string | undefined) => void;
-  onShowWorld: (location: string | undefined, shortName: string | undefined) => void;
+  resolveUser: (row: PhotonEventEntry) => Pick<PhotonEventEntry, "userId" | "displayName">;
+  onShowAvatar: (avatarId: string) => void;
+  onShowGroup: (groupId: string) => void;
   onShowImage: (imageUrl: string) => void;
 };
 
-type DetailCellProps = Omit<PhotonEventColumnsOptions, "onShowUser" | "isPrevious"> & {
-  row: PhotonEventEntry | undefined;
-  isPrevious: boolean;
-};
+type DetailCellProps = Omit<PhotonEventColumnsOptions, "resolveUser"> & { row: PhotonEventEntry };
 
 const { t } = i18n.global;
 
@@ -40,37 +37,33 @@ const avatarStatusClass = (status: string | undefined) => {
   return null;
 };
 
-function DetailCell({ row, isPrevious, onShowAvatar, onShowGroup, onShowWorld, onShowImage }: DetailCellProps) {
-  const r = row;
-  if (!r) return null;
+function detailLink(id: string | undefined, name: string | undefined, open: (id: string) => void) {
+  if (!id?.trim()) return name ? <span>{name}</span> : null;
+  const label = name?.trim() ? name : id;
+  return (
+    <button type="button" class="x-text-link" title={label} aria-haspopup="dialog" onClick={() => open(id)}>
+      {label}
+    </button>
+  );
+}
 
-  if (r.type === "ChangeAvatar") {
+function DetailCell({ row: r, isPrevious, onShowAvatar, onShowGroup, onShowImage }: DetailCellProps) {
+  if (r.type === "ChangeAvatar" || r.type === "OnPlayerJoined") {
+    const avatar = r.avatar;
+    const platform = r.type === "OnPlayerJoined" ? r.platform : undefined;
+    const description = isPrevious && r.type === "ChangeAvatar" && avatar?.description !== avatar?.name ? avatar?.description : undefined;
     return (
-      <>
-        <span
-          class="cursor-pointer"
-          onClick={(e) => {
-            e.stopPropagation();
-            onShowAvatar(r.avatar?.id);
-          }}
-        >
-          {r.avatar?.name}
-        </span>
-        &nbsp;
-        {!r.inCache ? (
-          <span style="color: #aaa">
-            <Download />
-            &nbsp;
+      <span class="inline-flex max-w-full items-center gap-1.5 align-middle">
+        {platform ? <span>{platform === "Quest" ? "Android" : platform}</span> : null}
+        {detailLink(avatar?.id, avatar?.name, onShowAvatar)}
+        {avatar && !r.inCache ? <Download class="size-3.5 shrink-0 text-muted-foreground" /> : null}
+        {avatar?.releaseStatus ? <span class={avatarStatusClass(avatar.releaseStatus)}>{avatarStatusLabel(avatar.releaseStatus)}</span> : null}
+        {description ? (
+          <span class="min-w-0 truncate text-muted-foreground" title={description}>
+            {description}
           </span>
         ) : null}
-        {r.avatar?.releaseStatus ? <span class={avatarStatusClass(r.avatar.releaseStatus)}>{avatarStatusLabel(r.avatar.releaseStatus)}</span> : null}
-        {isPrevious && r.avatar?.description && r.avatar.name !== r.avatar.description ? (
-          <>
-            {" | - "}
-            {r.avatar.description}
-          </>
-        ) : null}
-      </>
+      </span>
     );
   }
 
@@ -106,108 +99,45 @@ function DetailCell({ row, isPrevious, onShowAvatar, onShowGroup, onShowWorld, o
   }
 
   if (r.type === "ChangeGroup") {
+    const previous = detailLink(r.previousGroupId, r.previousGroupName, onShowGroup);
+    const current = detailLink(r.groupId, r.groupName, onShowGroup);
     return (
-      <>
-        <span
-          class="cursor-pointer"
-          style="margin-right: 5px"
-          onClick={(e) => {
-            e.stopPropagation();
-            onShowGroup(r.previousGroupId);
-          }}
-        >
-          {firstNonEmpty(r.previousGroupName, r.previousGroupId)}
-        </span>
-        <span>
-          <ArrowRight />
-        </span>
-        <span
-          class="cursor-pointer"
-          style="margin-left: 5px"
-          onClick={(e) => {
-            e.stopPropagation();
-            onShowGroup(r.groupId);
-          }}
-        >
-          {firstNonEmpty(r.groupName, r.groupId)}
-        </span>
-      </>
+      <span class="inline-flex max-w-full items-center gap-1.5 align-middle">
+        {previous}
+        {previous && current ? <ArrowRight class="size-3.5 shrink-0 text-muted-foreground" /> : null}
+        {current}
+      </span>
     );
   }
 
   if (r.type === "PortalSpawn") {
-    return (
-      <span
-        class="cursor-pointer"
-        onClick={(e) => {
-          e.stopPropagation();
-          onShowWorld(r.location, r.shortName);
-        }}
-      >
-        <Location location={r.location ?? ""} hint={r.worldName ?? ""} grouphint={r.groupName ?? ""} link={false} />
-      </span>
-    );
+    return <Location location={r.location} shortName={r.shortName} hint={r.worldName} grouphint={r.groupName ?? ""} />;
   }
 
   if (r.type === "ChatBoxMessage") {
     return <span>{r.text}</span>;
   }
 
-  if (r.type === "OnPlayerJoined") {
-    return (
-      <>
-        {r.platform === "Desktop" ? (
-          <span>Desktop&nbsp;</span>
-        ) : r.platform === "VR" ? (
-          <span>VR&nbsp;</span>
-        ) : r.platform === "Quest" ? (
-          <span>Android&nbsp;</span>
-        ) : null}
-        <span
-          class="cursor-pointer"
-          onClick={(e) => {
-            e.stopPropagation();
-            onShowAvatar(r.avatar?.id);
-          }}
-        >
-          {r.avatar?.name}
-        </span>
-        &nbsp;
-        {!r.inCache ? (
-          <span style="color: #aaa">
-            <Download />
-            &nbsp;
-          </span>
-        ) : null}
-        {r.avatar?.releaseStatus ? <span class={avatarStatusClass(r.avatar.releaseStatus)}>{avatarStatusLabel(r.avatar.releaseStatus)}</span> : null}
-      </>
-    );
-  }
-
   if (r.type === "SpawnEmoji") {
     const imageUrl = r.imageUrl;
-    return imageUrl ? (
+    if (!imageUrl) return <span>{r.text}</span>;
+    const label = r.fileId ?? r.text ?? t("dialog.image_crop.zoom_in");
+    return (
       <TooltipWrapper
         side="right"
-        v-slots={{
-          content: () => (
-            <img
-              src={imageUrl}
-              class="friends-list-avatar"
-              style="height: 500px; cursor: pointer"
-              loading="lazy"
-              onClick={(e) => {
-                e.stopPropagation();
-                onShowImage(imageUrl);
-              }}
-            />
-          ),
-        }}
+        v-slots={{ content: () => <img src={imageUrl} class="max-h-[min(50vh,320px)] max-w-[min(50vw,320px)] object-contain" alt="" loading="lazy" /> }}
       >
-        <span>{r.fileId}</span>
+        <button
+          type="button"
+          class="x-link inline-flex min-h-6 max-w-full items-center gap-1 rounded-sm"
+          aria-label={`${t("dialog.image_crop.zoom_in")} · ${label}`}
+          aria-haspopup="dialog"
+          onClick={() => onShowImage(imageUrl)}
+        >
+          <ZoomIn class="size-3.5 shrink-0" aria-hidden="true" />
+          <span class="truncate">{label}</span>
+        </button>
       </TooltipWrapper>
-    ) : (
-      <span>{r.text}</span>
     );
   }
 
@@ -218,27 +148,13 @@ function DetailCell({ row, isPrevious, onShowAvatar, onShowGroup, onShowWorld, o
   return <span>{r.text}</span>;
 }
 
-function firstNonEmpty(...values: (string | null | undefined)[]): string {
-  for (const value of values) {
-    if (value) return value;
-  }
-  return "";
-}
-
 function createdAtText(value: string | number | undefined): string | undefined {
   if (typeof value !== "number") return value;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
-export const createColumns = ({
-  isPrevious,
-  onShowUser,
-  onShowAvatar,
-  onShowGroup,
-  onShowWorld,
-  onShowImage,
-}: PhotonEventColumnsOptions): PhotonEventColumn[] => [
+export const createColumns = ({ isPrevious, resolveUser, onShowAvatar, onShowGroup, onShowImage }: PhotonEventColumnsOptions): PhotonEventColumn[] => [
   {
     id: "created_at",
     accessorFn: (row) => Date.parse(createdAtText(row.created_at) ?? "") || 0,
@@ -260,19 +176,10 @@ export const createColumns = ({
     header: () => t("table.playerList.user"),
     size: 160,
     enableSorting: false,
-    cell: ({ row }) =>
-      row.original.displayName ? (
-        <button
-          type="button"
-          class="cursor-pointer max-w-full truncate pr-2.5 text-left hover:underline"
-          onClick={(e) => {
-            e.stopPropagation();
-            onShowUser(row.original);
-          }}
-        >
-          {row.original.displayName}
-        </button>
-      ) : null,
+    cell: ({ row }) => {
+      const { userId, displayName } = resolveUser(row.original);
+      return <UserLookupLink userId={userId} displayName={displayName} />;
+    },
   },
   {
     id: "type",
@@ -290,14 +197,7 @@ export const createColumns = ({
       stretch: true,
     },
     cell: ({ row }) => (
-      <DetailCell
-        row={row.original}
-        isPrevious={isPrevious}
-        onShowAvatar={onShowAvatar}
-        onShowGroup={onShowGroup}
-        onShowWorld={onShowWorld}
-        onShowImage={onShowImage}
-      />
+      <DetailCell row={row.original} isPrevious={isPrevious} onShowAvatar={onShowAvatar} onShowGroup={onShowGroup} onShowImage={onShowImage} />
     ),
   },
 ];

@@ -16,9 +16,9 @@ import { formatDateFilter } from "../../coordinators/date-coordinator";
 import { i18n } from "../../plugins/i18n";
 import { useInstanceStore } from "../../stores/instance";
 import { useUiStore } from "../../stores/ui";
-import { lookupUser } from "../../coordinators/user-coordinator";
+import UserLookupLink from "@/components/UserLookupLink.vue";
 import { showWorldDialog } from "../../coordinators/world-coordinator";
-import { logFailure } from "../../stores/log-failure";
+import ExternalTextLink from "@/components/ExternalTextLink.vue";
 import type { GameLogEntry } from "../../stores/gameLog/types";
 import type { useVrcxVueTable } from "../../lib/table/use-vrcx-vue-table";
 
@@ -44,16 +44,6 @@ function firstNonEmpty(...values: (string | null | undefined)[]): string {
 
 function getInstanceId(entry: GameLogEntry): string {
   return "instanceId" in entry && typeof entry.instanceId === "string" ? entry.instanceId : "";
-}
-
-export function toUserRef(entry: { userId?: string | null | undefined; displayName?: string | null | undefined }): {
-  userId?: string;
-  displayName?: string;
-} {
-  const userRef: { userId?: string; displayName?: string } = {};
-  if (entry.userId) userRef.userId = entry.userId;
-  if (entry.displayName) userRef.displayName = entry.displayName;
-  return userRef;
 }
 
 export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLogColumnsOptions): GameLogColumn[] => {
@@ -100,7 +90,7 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
             </span>
           );
         return (
-          <button type="button" class="x-text-link text-muted-foreground" title={label} onClick={() => showWorldDialog(location)}>
+          <button type="button" class="x-text-link text-muted-foreground" aria-haspopup="dialog" title={label} onClick={() => showWorldDialog(location)}>
             {label}
           </button>
         );
@@ -117,16 +107,7 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
         const isFavorite = original.isFavorite;
         return (
           <span class="flex min-w-0 items-center gap-1">
-            {original.displayName ? (
-              <button
-                type="button"
-                class="x-text-link min-w-0"
-                title={original.displayName}
-                onClick={() => void lookupUser(toUserRef(original)).catch(logFailure("Failed to look up user:"))}
-              >
-                {original.displayName}
-              </button>
-            ) : null}
+            <UserLookupLink userId={original.userId} displayName={original.displayName} />
             {isFriend ? <span>{isFavorite ? "⭐" : "💚"}</span> : null}
           </span>
         );
@@ -191,29 +172,23 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
         }
 
         if (original.type === "VideoPlay") {
-          const hasVideoLink = original.videoId !== "PopcornPalace" && !!original.videoUrl;
+          const videoUrl = original.videoId !== "PopcornPalace" ? original.videoUrl?.trim() : undefined;
           const label = firstNonEmpty(original.videoName, original.videoUrl);
           const tooltipText = original.videoId ? `${original.videoId}: ${label}` : label;
           return (
             <ContextMenu>
               <ContextMenuTrigger asChild>
                 <TooltipWrapper content={tooltipText} side="bottom">
-                  <span class="block w-full min-w-0 truncate cursor-pointer">
+                  <span class="flex w-full min-w-0 items-center truncate">
                     {original.videoId ? <span class="mr-1.5">{original.videoId}:</span> : null}
-                    {hasVideoLink ? (
-                      <span class="cursor-pointer" onClick={() => openExternalLink(original.videoUrl ?? "")}>
-                        {label}
-                      </span>
-                    ) : (
-                      <span>{original.videoName}</span>
-                    )}
+                    {videoUrl ? <ExternalTextLink url={videoUrl} label={label} /> : <span>{label}</span>}
                   </span>
                 </TooltipWrapper>
               </ContextMenuTrigger>
               <ContextMenuContent>
-                {hasVideoLink ? (
+                {videoUrl ? (
                   <>
-                    <ContextMenuItem onClick={() => openExternalLink(original.videoUrl ?? "")}>
+                    <ContextMenuItem onClick={() => openExternalLink(videoUrl)}>
                       <ExternalLink class="size-4" />
                       {t("common.actions.open_link")}
                     </ContextMenuItem>
@@ -230,24 +205,24 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
         }
 
         if (original.type === "ImageLoad" || original.type === "StringLoad") {
+          const resourceUrl = original.resourceUrl?.trim();
+          if (!resourceUrl) return null;
           return (
             <ContextMenu>
               <ContextMenuTrigger asChild>
-                <TooltipWrapper content={original.resourceUrl ?? ""} side="bottom">
-                  <span class="block w-full min-w-0 truncate cursor-pointer">
-                    <span class="cursor-pointer" onClick={() => openExternalLink(original.resourceUrl ?? "")}>
-                      {original.resourceUrl}
-                    </span>
+                <TooltipWrapper content={resourceUrl} side="bottom">
+                  <span class="flex w-full min-w-0 items-center truncate">
+                    <ExternalTextLink url={resourceUrl} />
                   </span>
                 </TooltipWrapper>
               </ContextMenuTrigger>
               <ContextMenuContent>
-                <ContextMenuItem onClick={() => openExternalLink(original.resourceUrl ?? "")}>
+                <ContextMenuItem onClick={() => openExternalLink(resourceUrl)}>
                   <ExternalLink class="size-4" />
                   {t("common.actions.open_link")}
                 </ContextMenuItem>
                 <ContextMenuSeparator />
-                <ContextMenuItem onClick={() => copyToClipboard(original.resourceUrl ?? "")}>
+                <ContextMenuItem onClick={() => copyToClipboard(resourceUrl)}>
                   <Copy class="size-4" />
                   {t("common.actions.copy")}
                 </ContextMenuItem>

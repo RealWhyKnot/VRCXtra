@@ -2,33 +2,37 @@
   <div ref="playerListRef" class="x-container x-container-auto-height">
     <div class="flex h-full min-h-0 flex-col overflow-y-auto overflow-x-hidden">
       <div v-if="currentInstanceWorld.ref.id" ref="playerListHeaderRef" class="mb-7 flex min-h-[120px]">
-        <img
-          v-if="!worldImageError"
-          :src="currentInstanceWorld.ref.thumbnailImageUrl"
-          class="cursor-pointer flex-none w-[160px] h-[120px] rounded-(--radius-md)"
-          loading="lazy"
+        <ImagePreviewButton
+          v-if="!worldImageError && currentInstanceWorld.ref.thumbnailImageUrl"
+          :label="currentInstanceWorld.ref.name || currentInstanceWorld.ref.id"
+          class="aspect-4/3 w-[min(28%,10rem)] self-start overflow-hidden"
           @click="showCurrentWorldImage"
-          @error="worldImageError = true"
-        />
-        <div v-else class="flex items-center justify-center bg-muted flex-none w-[160px] h-[120px] rounded-(--radius-md)">
+        >
+          <img :src="currentInstanceWorld.ref.thumbnailImageUrl" class="size-full object-cover" alt="" loading="lazy" @error="worldImageError = true" />
+        </ImagePreviewButton>
+        <div v-else class="flex aspect-4/3 w-[min(28%,10rem)] shrink-0 items-center justify-center self-start rounded-md bg-muted">
           <Image class="size-8 text-muted-foreground" />
         </div>
-        <div class="ml-2 flex flex-col min-w-[320px] w-full">
-          <div class="flex items-center">
-            <span
-              class="cursor-pointer overflow-hidden text-ellipsis [font-weight:bold] [display:-webkit-box] [-webkit-box-orient:vertical] [line-clamp:1]"
+        <div class="ml-2 flex min-w-0 flex-1 flex-col">
+          <div>
+            <button
+              type="button"
+              class="x-text-link font-bold!"
+              :title="currentInstanceWorld.ref.name || currentInstanceWorld.ref.id"
               @click="showCurrentWorldDialog"
             >
-              <Home v-if="currentUser.$homeLocation && currentUser.$homeLocation.worldId === currentInstanceWorld.ref.id" class="inline-block" />
+              <Home v-if="currentUser.$homeLocation?.worldId === currentInstanceWorld.ref.id" class="inline-block" />
               {{ currentInstanceWorld.ref.name || currentInstanceWorld.ref.id }}
-            </span>
+            </button>
           </div>
           <div>
-            <span
-              class="cursor-pointer x-grey font-mono"
+            <button
+              type="button"
+              class="x-text-link x-grey font-mono"
+              :disabled="!currentInstanceWorld.ref.authorId"
               @click="showUserDialog(currentInstanceWorld.ref.authorId)"
               v-text="currentInstanceWorld.ref.authorName || currentInstanceWorld.ref.authorId"
-            ></span>
+            ></button>
           </div>
           <div class="mt-1.5">
             <Badge v-if="currentInstanceWorld.ref.$isLabs" class="mr-1.5" variant="outline">
@@ -124,6 +128,7 @@
           :loading="false"
           :show-pagination="false"
           :on-row-click="handlePlayerListRowClick"
+          :row-details-label="(row) => userLookupLabel(row.original.ref.id, row.original.ref.displayName)"
         >
           <template #toolbar>
             <div v-if="currentInstanceUsersData.length || search || hasSelection(filters)" class="flex min-w-0 flex-wrap items-center gap-2">
@@ -150,6 +155,7 @@
 </template>
 
 <script setup lang="ts">
+import ImagePreviewButton from "@/components/ImagePreviewButton.vue";
 import { computed, onActivated, onMounted, ref, watch } from "vue";
 import { Apple, Home, Image, Monitor, Smartphone } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
@@ -178,7 +184,7 @@ import ChatboxBlacklistDialog from "./dialogs/ChatboxBlacklistDialog.vue";
 import Timer from "../../components/Timer.vue";
 import { showUserDialog, lookupUser } from "../../coordinators/user-coordinator";
 import { showWorldDialog } from "../../coordinators/world-coordinator";
-import { toUserRef } from "../GameLog/columns.tsx";
+import { userLookupLabel } from "@/shared/utils/user-lookup";
 
 import PhotonEventTable from "./components/PhotonEventTable.vue";
 import { useUserDisplay } from "../../composables/use-user-display";
@@ -230,8 +236,9 @@ function readFileCreatedAt(platform: string): string | undefined {
 }
 
 function showCurrentWorldImage() {
-  const imageUrl = currentInstanceWorld.value.ref.imageUrl;
-  if (imageUrl) showFullscreenImageDialog(imageUrl, "");
+  const { imageUrl, thumbnailImageUrl } = currentInstanceWorld.value.ref;
+  const source = imageUrl?.trim() ? imageUrl : thumbnailImageUrl;
+  if (source) showFullscreenImageDialog(source, "");
 }
 
 function showCurrentWorldDialog() {
@@ -256,7 +263,7 @@ function selectCurrentInstanceRow(row: InstanceUserEntry | null) {
   if (userRef.id) {
     showUserDialog(userRef.id);
   } else {
-    void lookupUser(toUserRef({ userId: userRef.id, displayName: userRef.displayName })).catch(logFailure("Failed to look up user:"));
+    void lookupUser({ displayName: userRef.displayName }).catch(logFailure("Failed to look up user:"));
   }
 }
 
