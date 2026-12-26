@@ -1,11 +1,13 @@
 import { Ban, BellOff, Check, Link, MessageCircle, Reply, ShieldUser, Tag, Trash2, X } from "lucide-vue-next";
+import { notificationTarget } from "@/shared/utils/notification-target";
 import Tooltip from "../../components/ui/tooltip/Tooltip.vue";
 import TooltipContent from "../../components/ui/tooltip/TooltipContent.vue";
 import TooltipTrigger from "../../components/ui/tooltip/TooltipTrigger.vue";
 import { showGroupMemberModerationDialog } from "../../coordinators/group-dialog-coordinator";
 import type { NotificationResponse } from "../../stores/notification/types";
 import type { VrcxColumn } from "../FriendList/vrcx-column";
-import { isGroupId, t, textOf } from "./notification-column-helpers";
+import { notificationParties } from "@/shared/utils/notification-parties";
+import { t } from "./notification-column-helpers";
 import type { NotificationColumnDeps, NotificationRow } from "./notification-column-types";
 
 const getResponseIcon = (response: NotificationResponse, notificationType: string) => {
@@ -73,7 +75,7 @@ export const createActionColumn = ({
       original.$friendRequestOutcome === undefined
         ? original.type !== "friendRequest" && original.type !== "ignoredFriendRequest"
         : isNotificationExpired(original);
-    const groupId = isGroupId(original.senderUserId) ? original.senderUserId : (textOf(original.data, "groupId") ?? textOf(original.details, "groupId") ?? "");
+    const groupId = original.type === "group.joinRequest" ? notificationParties(original).groupId : "";
 
     return (
       <div class="flex items-center justify-end gap-2">
@@ -153,6 +155,7 @@ export const createActionColumn = ({
             ) : null}
 
             {responses.map((response) => {
+              if (response.type === "link" && !notificationTarget(response.data)) return null;
               const onClick = () => {
                 if (response.type === "link") {
                   openNotificationLink(response.data);

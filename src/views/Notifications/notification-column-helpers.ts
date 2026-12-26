@@ -24,5 +24,3 @@ export function firstNonEmpty(...values: (string | undefined)[]): string | undef
   }
   return undefined;
 }
-
-export const isGroupId = (id: string | undefined) => typeof id === "string" && id.startsWith("grp_");

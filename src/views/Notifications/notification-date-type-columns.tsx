@@ -1,3 +1,5 @@
+import { parseLocation } from "@/shared/utils/location-parser";
+import { notificationTarget } from "@/shared/utils/notification-target";
 import { ArrowUpDown } from "lucide-vue-next";
 import Badge from "../../components/ui/badge/Badge.vue";
 import Button from "../../components/ui/button/Button.vue";
@@ -61,54 +63,40 @@ export const createTypeColumn = ({ openNotificationLink }: NotificationColumnDep
     const typeKey = `view.notification.filters.${original.type}`;
     const label = te(typeKey) ? t(typeKey) : original.type;
 
-    if (original.type === "invite") {
+    const location = original.location;
+    const isWorld = original.type === "group.queueReady" || original.type === "instance.closed";
+    const canOpenWorld = isWorld && location && parseLocation(location).worldId;
+    const open = canOpenWorld
+      ? () => showWorldDialog(location)
+      : original.type !== "invite" && notificationTarget(original.link)
+        ? () => openNotificationLink(original.link)
+        : null;
+    if (!open)
       return (
         <Badge variant="outline" class="text-muted-foreground">
           {label}
         </Badge>
       );
-    }
 
-    if (original.type === "group.queueReady" || original.type === "instance.closed") {
-      return (
-        <Badge variant="outline" class="text-muted-foreground">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span class="cursor-pointer" onClick={() => showWorldDialog(original.location ?? "")}>
-                {label}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              {original.location ? (
-                <Location location={original.location} hint={original.worldName ?? ""} grouphint={original.groupName ?? ""} link={true} />
-              ) : null}
-            </TooltipContent>
-          </Tooltip>
-        </Badge>
-      );
-    }
-
-    if (original.link) {
-      return (
-        <Badge variant="outline" class="text-muted-foreground">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span class="cursor-pointer" onClick={() => openNotificationLink(original.link)}>
-                {label}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              <span>{original.linkText}</span>
-            </TooltipContent>
-          </Tooltip>
-        </Badge>
-      );
-    }
-
-    return (
-      <Badge variant="outline" class="text-muted-foreground">
-        {label}
+    const badge = (
+      <Badge asChild variant="outline" class="x-link min-h-6 max-w-full hover:bg-accent">
+        <button type="button" aria-haspopup="dialog" onClick={open}>
+          <span class="truncate">{label}</span>
+        </button>
       </Badge>
+    );
+    if (!canOpenWorld && !original.linkText) return badge;
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>{badge}</TooltipTrigger>
+        <TooltipContent side="top">
+          {canOpenWorld ? (
+            <Location location={location} hint={original.worldName ?? ""} grouphint={original.groupName ?? ""} link={false} />
+          ) : (
+            <span>{original.linkText}</span>
+          )}
+        </TooltipContent>
+      </Tooltip>
     );
   },
 });

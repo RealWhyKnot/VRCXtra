@@ -2,18 +2,35 @@
   <HoverCard :open-delay="400" :close-delay="100">
     <HoverCardTrigger as-child>
       <Item size="sm" variant="muted" class="mb-1.5">
-        <ItemMedia variant="image" class="cursor-pointer" @click.stop="openSender">
+        <component
+          :is="avatarAction ? 'button' : 'span'"
+          :type="avatarAction ? 'button' : undefined"
+          :aria-haspopup="avatarAction ? 'dialog' : undefined"
+          :aria-label="avatarAction ? `${t('common.actions.open')} ${avatarLabel}` : undefined"
+          class="size-10 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+          :class="{ 'cursor-pointer': avatarAction }"
+          @click.stop="avatarAction?.()"
+        >
           <Avatar class="size-full">
             <AvatarImage v-if="avatarUrl" :src="avatarUrl" />
             <AvatarFallback class="text-muted-foreground">
               <component :is="typeIcon" class="size-4" />
             </AvatarFallback>
           </Avatar>
-        </ItemMedia>
+        </component>
         <ItemContent class="min-w-0">
           <ItemTitle class="min-w-0 w-full">
-            <span v-if="groupInviter" class="min-w-0 flex-1 truncate" :title="groupInviter">{{ groupInviter }}</span>
-            <span v-else class="min-w-0 flex-1 truncate cursor-pointer" :title="senderName" @click.stop="openSender">{{ senderName }}</span>
+            <button
+              v-if="senderAction && senderName"
+              type="button"
+              aria-haspopup="dialog"
+              class="x-text-link min-w-0 flex-1"
+              :title="senderName"
+              @click.stop="senderAction"
+            >
+              {{ senderName }}
+            </button>
+            <span v-else class="min-w-0 flex-1 truncate" :title="senderName">{{ senderName }}</span>
             <Badge variant="secondary" class="shrink-0 text-muted-foreground text-[10px]">
               {{ typeLabel }}
             </Badge>
@@ -93,8 +110,8 @@
                 </TooltipWrapper>
               </template>
 
-              <template v-if="responses.length">
-                <TooltipWrapper v-for="response in responses" :key="`${response.text}:${response.type}`" side="top" :content="response.text">
+              <template v-if="visibleResponses.length">
+                <TooltipWrapper v-for="response in visibleResponses" :key="`${response.text}:${response.type}`" side="top" :content="response.text">
                   <button
                     type="button"
                     class="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
@@ -221,7 +238,7 @@ import { Ban, Bell, BellOff, CalendarDays, Check, Link, Mail, MessageCircle, Rep
 import Item from "@/components/ui/item/Item.vue";
 import ItemContent from "@/components/ui/item/ItemContent.vue";
 import ItemDescription from "@/components/ui/item/ItemDescription.vue";
-import ItemMedia from "@/components/ui/item/ItemMedia.vue";
+import { notificationTarget } from "@/shared/utils/notification-target";
 import ItemTitle from "@/components/ui/item/ItemTitle.vue";
 import Avatar from "@/components/ui/avatar/Avatar.vue";
 import AvatarFallback from "@/components/ui/avatar/AvatarFallback.vue";
@@ -244,7 +261,8 @@ import { useLocationStore } from "../../../stores/location";
 import { useNotificationStore } from "../../../stores/notification";
 import { useUserStore } from "../../../stores/user";
 import type { NotificationEntry } from "../../../stores/notification/types";
-import { getNotificationMessage, hasNamedNotification, notificationName } from "@/shared/utils/notification-message";
+import { notificationParties } from "@/shared/utils/notification-parties";
+import { getNotificationMessage, hasNamedNotification } from "@/shared/utils/notification-message";
 import { isInviteReply } from "../../../stores/notification/invite-reply-history";
 import { showGroupDialog, showGroupMemberModerationDialog } from "../../../coordinators/group-dialog-coordinator";
 import { showUserDialog } from "../../../coordinators/user-coordinator";
@@ -324,27 +342,11 @@ const responses = computed<NotificationResponseItem[]>(() => {
   }));
 });
 
-const groupInviter = computed(() => (props.notification.type === "group.invite" ? notificationName(props.notification, "managerUserDisplayName") : undefined));
-
-const groupId = computed(() => {
-  const n = props.notification;
-  const userId = typeof n.senderUserId === "string" ? n.senderUserId : "";
-  return userId.startsWith("grp_") ? userId : firstText(textAt(n.data, "groupId"), textAt(n.details, "groupId"));
-});
-
-const senderName = computed(() => {
-  const n = props.notification;
-  const boopSender = n.type === "boop" ? notificationName(n, "boopingUserDisplayName") : undefined;
-  return firstText(
-    groupInviter.value,
-    boopSender,
-    n.title,
-    n.senderUsername,
-    textAt(n.data, "groupName"),
-    textAt(n, "groupName"),
-    textAt(n.details, "groupName")
-  );
-});
+const visibleResponses = computed(() => responses.value.filter((response) => response.type !== "link" || notificationTarget(response.data)));
+const parties = computed(() => notificationParties(props.notification));
+const groupInviter = computed(() => parties.value.inviter);
+const groupId = computed(() => parties.value.groupId);
+const senderName = computed(() => firstText(parties.value.userName, parties.value.groupName, props.notification.title));
 
 const avatarUrl = computed(() => {
   const n = props.notification;
@@ -466,7 +468,7 @@ const isFriendType = computed(() => {
 
 const groupDisplayName = computed(() => {
   const n = props.notification;
-  return firstText(n.title, textAt(n.data, "groupName"), textAt(n, "groupName"), textAt(n.details, "groupName"), n.senderUsername);
+  return firstText(parties.value.groupName, n.title, n.senderUsername, typeLabel.value);
 });
 
 const hoverTitle = computed(() => {
@@ -531,27 +533,18 @@ function handleResponse(response: NotificationResponseItem) {
   notificationStore.sendNotificationResponse(id, responses.value, response.type);
 }
 
-function openSender() {
-  const n = props.notification;
-  const userId = typeof n.senderUserId === "string" ? n.senderUserId : "";
+const senderAction = computed(() => {
+  const { userId, userName, groupId: group } = parties.value;
+  if (!userName && group) return () => showGroupDialog(group);
+  return userId ? () => showUserDialog(userId) : undefined;
+});
 
-  if (userId.startsWith("grp_") || n.type.startsWith("group.") || n.type === "groupChange") {
-    if (groupId.value) {
-      showGroupDialog(groupId.value);
-      return;
-    }
-  }
-
-  if (userId) {
-    showUserDialog(userId);
-    return;
-  }
-
-  const link = textAt(n, "link");
-  if (link) {
-    openNotificationLink(link);
-  }
-}
+const groupAvatar = computed(() => (isGroupType.value || !parties.value.userName) && groupId.value);
+const avatarAction = computed(() => {
+  const group = groupAvatar.value;
+  return group ? () => showGroupDialog(group) : senderAction.value;
+});
+const avatarLabel = computed(() => (groupAvatar.value ? groupDisplayName.value : firstText(senderName.value, typeLabel.value)));
 
 onBeforeUnmount(() => {
   const id = props.notification.id;

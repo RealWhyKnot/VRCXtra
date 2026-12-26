@@ -1,3 +1,4 @@
+import ImagePreviewButton from "@/components/ImagePreviewButton.vue";
 import { notificationImage } from "./notification-filters";
 import BadgeEventLabel from "@/components/history/BadgeEventLabel.vue";
 import { Image } from "lucide-vue-next";
@@ -23,18 +24,19 @@ export const createPhotoColumn = ({ showFullscreenImageDialog, getSmallThumbnail
     const original = row.original;
     const imageUrl = notificationImage(original);
     if (!imageUrl) return null;
-    if (original.type === "boop") {
-      return (
-        <Emoji class="cursor-pointer h-7.5 w-7.5 rounded object-cover" onClick={() => showFullscreenImageDialog(imageUrl)} imageUrl={imageUrl} size={30} />
-      );
-    }
     return (
-      <Avatar class="cursor-pointer size-7.5 rounded" onClick={() => showFullscreenImageDialog(imageUrl)}>
-        <AvatarImage src={getSmallThumbnailUrl(imageUrl)} class="object-cover" />
-        <AvatarFallback class="rounded">
-          <Image class="size-4 text-muted-foreground" />
-        </AvatarFallback>
-      </Avatar>
+      <ImagePreviewButton small label={t("table.notification.photo")} class="block size-7.5" onClick={() => showFullscreenImageDialog(imageUrl)}>
+        {original.type === "boop" ? (
+          <Emoji class="size-7.5 rounded object-cover" imageUrl={imageUrl} size={30} />
+        ) : (
+          <Avatar class="size-7.5 rounded">
+            <AvatarImage src={getSmallThumbnailUrl(imageUrl)} class="object-cover" />
+            <AvatarFallback class="rounded">
+              <Image class="size-4 text-muted-foreground" />
+            </AvatarFallback>
+          </Avatar>
+        )}
+      </ImagePreviewButton>
     );
   },
 });
