@@ -1,5 +1,5 @@
 <template>
-  <div class="flex-1 min-h-0 min-w-0 flex flex-row">
+  <div class="x-dialog-columns">
     <DialogHeader class="sr-only">
       <DialogTitle>{{ avatarDialog.ref?.name || avatarDialog.id || t("dialog.avatar.info.header") }}</DialogTitle>
       <DialogDescription>
@@ -8,7 +8,7 @@
     </DialogHeader>
     <div class="contents">
       <AvatarDialogSidebar @command="avatarDialogCommand" />
-      <div class="flex-1 min-w-0 flex flex-col min-h-0 pl-4">
+      <div class="x-dialog-tabs">
         <TabsUnderline
           v-model="avatarDialog.activeTab"
           :background="true"
@@ -17,6 +17,7 @@
           fill
           @update:model-value="(tabName) => avatarDialogTabClick(String(tabName))"
         >
+          <template #header-end><DialogCloseButton /></template>
           <template #Info>
             <AvatarDialogInfoPanel v-model:memo="memo" @memo-change="onAvatarMemoChange" />
           </template>
@@ -49,6 +50,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import DialogCloseButton from "@/components/ui/dialog/DialogCloseButton.vue";
 import { computed, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";

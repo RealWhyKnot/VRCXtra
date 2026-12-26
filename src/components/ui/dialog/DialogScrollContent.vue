@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui";
 import type { ClassValue } from "clsx";
-import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, useForwardPropsEmits, VisuallyHidden } from "reka-ui";
+import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, useForwardPropsEmits, VisuallyHidden } from "reka-ui";
 import type { DialogContentEmits } from "reka-ui";
 import { inject, onBeforeUnmount, ref, watch } from "vue";
-import { X } from "lucide-vue-next";
+import DialogCloseButton from "./DialogCloseButton.vue";
 import { acquireModalPortalLayer } from "@/lib/modal-portal-layers";
 import { cn } from "@/lib/utils";
 import { reactiveOmit } from "@vueuse/core";
@@ -85,10 +85,7 @@ onBeforeUnmount(() => {
           <DialogDescription />
         </VisuallyHidden>
 
-        <DialogClose class="absolute top-4 right-4 p-0.5 transition-colors rounded-md hover:bg-secondary">
-          <X class="w-4 h-4" />
-          <span class="sr-only">Close</span>
-        </DialogClose>
+        <DialogCloseButton class="absolute top-4 right-4" />
       </DialogContent>
     </DialogOverlay>
   </DialogPortal>

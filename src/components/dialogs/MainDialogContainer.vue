@@ -24,6 +24,7 @@ import Button from "@/components/ui/button/Button.vue";
 import TooltipWrapper from "@/components/ui/tooltip/TooltipWrapper.vue";
 import { computed, defineAsyncComponent, ref } from "vue";
 import { storeToRefs } from "pinia";
+import { useMediaQuery } from "@vueuse/core";
 
 import { getReadableProfileThemeColor } from "@/shared/utils/user";
 import { profileBackgrounds } from "@/shared/constants/backgrounds";
@@ -69,7 +70,7 @@ function updateUserPreviousId(key: keyof UserDialogPreviousIds, value: string | 
   previousIds.value.userDialog[key] = value;
 }
 
-const dialogCrumbs = computed(() => uiStore.dialogCrumbs);
+const dialogCrumbs = computed(() => uiStore.dialogCrumbs.map((crumb, index) => ({ index, label: crumb.label?.trim() ? crumb.label : crumb.id })));
 const activeType = computed(() => {
   const type = (() => {
     if (previousInstancesInfoDialog.value.visible) {
@@ -157,7 +158,7 @@ const dialogClass = computed(() => {
     case "group":
     case "world":
     case "avatar":
-      return "x-dialog translate-y-0 sm:max-w-270 overflow-hidden flex flex-col";
+      return "x-dialog top-1/2 w-[calc(100%-1.5rem)] sm:max-w-270 max-h-[min(90dvh,56rem)] overflow-hidden flex flex-col gap-2 p-3 sm:p-4";
     case "group-member-moderation":
     case "group-roles":
       return "x-dialog translate-y-0 max-w-none flex flex-col sm:min-w-[90vw] sm:max-w-[90vw] sm:min-h-[80vh] sm:max-h-[80vh]";
@@ -172,27 +173,15 @@ const dialogClass = computed(() => {
   }
 });
 
-const shouldShowBreadcrumbs = computed(() => dialogCrumbs.value.length > 1);
-const shouldCollapseBreadcrumbs = computed(() => dialogCrumbs.value.length > 5);
-const middleBreadcrumbs = computed(() => {
-  if (!shouldCollapseBreadcrumbs.value) {
-    return [];
-  }
-  return dialogCrumbs.value.slice(1, -2);
+const compactTrail = useMediaQuery("(width < 40rem)");
+const breadcrumbItems = computed(() => {
+  const entries = dialogCrumbs.value;
+  if (entries.length <= (compactTrail.value ? 2 : 5)) return entries;
+  const start = compactTrail.value ? 0 : 1;
+  return [...entries.slice(0, start), { menu: entries.slice(start, -2) }, ...entries.slice(-2)];
 });
-function crumbLabel(crumb: { label?: string | undefined; id?: string | undefined } | undefined) {
-  if (crumb?.label) {
-    return crumb.label;
-  }
-  return crumb?.id ?? "";
-}
 
-const backCrumbLabel = computed(() => {
-  if (dialogCrumbs.value.length < 2) {
-    return "";
-  }
-  return crumbLabel(dialogCrumbs.value[dialogCrumbs.value.length - 2]);
-});
+const backCrumbLabel = computed(() => dialogCrumbs.value.at(-2)?.label ?? "");
 
 function handleBreadcrumbClick(index: number) {
   uiStore.handleBreadcrumbClick(index);
@@ -246,78 +235,38 @@ const dialogStyle = computed(() => {
 <template>
   <Dialog v-if="isOpen" v-model:open="isOpen">
     <DialogContent class="top-[10vh]" :class="dialogClass" :show-close-button="false" :style="dialogStyle">
-      <Breadcrumb v-if="shouldShowBreadcrumbs" class="mb-2 flex-shrink-0 rounded-xl bg-(--profile-card) w-fit pr-4">
-        <BreadcrumbList>
+      <Breadcrumb v-if="dialogCrumbs.length > 1" class="max-w-full shrink-0 rounded-lg bg-(--profile-card) w-fit pr-2">
+        <BreadcrumbList class="flex-nowrap">
           <TooltipWrapper :content="backCrumbLabel" :disabled="!backCrumbLabel" :delay-duration="500">
             <Button variant="ghost" size="icon-sm" @click="handleBreadcrumbClick(dialogCrumbs.length - 2)">
               <ArrowLeft />
               <span class="sr-only">{{ backCrumbLabel }}</span>
             </Button>
           </TooltipWrapper>
-          <template v-if="shouldCollapseBreadcrumbs">
-            <BreadcrumbItem>
-              <TooltipWrapper :content="dialogCrumbs[0]?.label || dialogCrumbs[0]?.id" :delay-duration="500">
-                <BreadcrumbLink as-child>
-                  <Button type="button" variant="ghost" size="sm" class="max-w-40 justify-start text-left" @click="handleBreadcrumbClick(0)">
-                    <span class="truncate">{{ dialogCrumbs[0]?.label || dialogCrumbs[0]?.id }}</span>
-                  </Button>
-                </BreadcrumbLink>
-              </TooltipWrapper>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
+          <template v-for="(item, position) in breadcrumbItems" :key="'menu' in item ? 'menu' : item.index">
+            <BreadcrumbSeparator v-if="position" />
+            <BreadcrumbItem v-if="'menu' in item" class="shrink-0">
               <DropdownMenu>
-                <DropdownMenuTrigger class="flex items-center gap-1">
-                  <BreadcrumbEllipsis class="h-4 w-4" />
+                <DropdownMenuTrigger class="flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-accent" aria-label="More">
+                  <BreadcrumbEllipsis class="size-4" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
-                  <DropdownMenuItem v-for="(crumb, index) in middleBreadcrumbs" :key="`${crumb.type}-${crumb.id}`" @click="handleBreadcrumbClick(index + 1)">
-                    {{ crumb.label || crumb.id }}
+                  <DropdownMenuItem v-for="crumb in item.menu" :key="crumb.index" @select="handleBreadcrumbClick(crumb.index)">
+                    {{ crumb.label }}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <TooltipWrapper :content="dialogCrumbs[dialogCrumbs.length - 2]?.label || dialogCrumbs[dialogCrumbs.length - 2]?.id" :delay-duration="500">
-                <BreadcrumbLink as-child>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    class="max-w-40 justify-start text-left"
-                    @click="handleBreadcrumbClick(dialogCrumbs.length - 2)"
-                  >
-                    <span class="truncate">{{ dialogCrumbs[dialogCrumbs.length - 2]?.label || dialogCrumbs[dialogCrumbs.length - 2]?.id }}</span>
+            <BreadcrumbItem v-else class="min-w-0 max-w-40">
+              <TooltipWrapper :content="item.label" :delay-duration="500">
+                <BreadcrumbLink v-if="item.index < dialogCrumbs.length - 1" as-child>
+                  <Button type="button" variant="ghost" size="sm" class="min-w-0 max-w-full justify-start text-left" @click="handleBreadcrumbClick(item.index)">
+                    <span class="truncate">{{ item.label }}</span>
                   </Button>
                 </BreadcrumbLink>
+                <BreadcrumbPage v-else class="truncate">{{ item.label }}</BreadcrumbPage>
               </TooltipWrapper>
             </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <TooltipWrapper :content="dialogCrumbs[dialogCrumbs.length - 1]?.label || dialogCrumbs[dialogCrumbs.length - 1]?.id" :delay-duration="500">
-                <BreadcrumbPage class="max-w-40 truncate">
-                  {{ dialogCrumbs[dialogCrumbs.length - 1]?.label || dialogCrumbs[dialogCrumbs.length - 1]?.id }}
-                </BreadcrumbPage>
-              </TooltipWrapper>
-            </BreadcrumbItem>
-          </template>
-          <template v-else>
-            <template v-for="(crumb, index) in dialogCrumbs" :key="`${crumb.type}-${crumb.id}`">
-              <BreadcrumbItem>
-                <TooltipWrapper :content="crumb.label || crumb.id" :delay-duration="500">
-                  <BreadcrumbLink v-if="index < dialogCrumbs.length - 1" as-child>
-                    <Button type="button" variant="ghost" size="sm" class="max-w-40 justify-start text-left" @click="handleBreadcrumbClick(index)">
-                      <span class="truncate">{{ crumb.label || crumb.id }}</span>
-                    </Button>
-                  </BreadcrumbLink>
-                  <BreadcrumbPage v-else class="max-w-40 truncate">
-                    {{ crumb.label || crumb.id }}
-                  </BreadcrumbPage>
-                </TooltipWrapper>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator v-if="index < dialogCrumbs.length - 1" />
-            </template>
           </template>
         </BreadcrumbList>
       </Breadcrumb>

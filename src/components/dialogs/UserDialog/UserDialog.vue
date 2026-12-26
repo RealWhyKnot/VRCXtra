@@ -1,11 +1,11 @@
 <template>
-  <div class="user-dialog-scrollbars flex-1 min-h-0 min-w-0 flex flex-col sm:flex-row" :style="{ '--user-dialog-scrollbar-thumb': scrollbarThumbColor }">
+  <div class="user-dialog-scrollbars x-dialog-columns" :style="{ '--user-dialog-scrollbar-thumb': scrollbarThumbColor }">
     <DialogHeader class="sr-only">
       <DialogTitle>{{ userDialog.ref?.displayName || userDialog.id || t("dialog.user.info.header") }}</DialogTitle>
       <DialogDescription>{{ getUserStateText(userDialog.ref || {}) }}</DialogDescription>
     </DialogHeader>
 
-    <div class="flex-none w-full max-h-[min(17rem,40vh)] overflow-y-auto sm:max-h-none sm:w-77">
+    <div class="x-dialog-summary">
       <UserSummaryHeader
         :get-user-state-text="getUserStateText"
         :copy-user-display-name="copyUserDisplayName"
@@ -15,7 +15,7 @@
       />
     </div>
 
-    <div class="flex-1 min-w-0 flex flex-col min-h-0 pt-2 sm:pt-0 sm:pl-2">
+    <div class="x-dialog-tabs">
       <TabsUnderline
         v-model="userDialog.activeTab"
         :items="userDialogTabs"
@@ -25,6 +25,7 @@
         :background="true"
         @update:model-value="selectUserDialogTab"
       >
+        <template #header-end><DialogCloseButton /></template>
         <template #Info>
           <UserDialogInfoTab ref="infoTabRef" />
         </template>
@@ -86,6 +87,7 @@
 </template>
 
 <script setup lang="ts">
+import DialogCloseButton from "@/components/ui/dialog/DialogCloseButton.vue";
 import { computed, ref, watch } from "vue";
 import DialogDescription from "@/components/ui/dialog/DialogDescription.vue";
 import DialogHeader from "@/components/ui/dialog/DialogHeader.vue";
@@ -107,6 +109,7 @@ import { useModerationStore } from "../../../stores/moderation";
 import { useNotificationStore } from "../../../stores/notification";
 import { useUserStore } from "../../../stores/user";
 import { copyToClipboard } from "../../../shared/utils/app-actions";
+import { userStatusKey } from "../../../shared/utils/user";
 import { logError } from "../../../stores/notification/errors";
 import { formatJsonVars } from "../../../shared/utils/base/ui";
 import { miscRequest } from "../../../api/misc";
@@ -263,29 +266,13 @@ function getUserStateText(user: { state?: string; status?: string }) {
   } else if (user.state === "offline") {
     state = t("dialog.user.status.offline");
   } else {
-    return getUserStatusText(user.status);
+    return t(userStatusKey(user.status));
   }
   if (user.status && user.status !== "active") {
-    const status = getUserStatusText(user.status);
+    const status = t(userStatusKey(user.status));
     if (status !== state) state += ` (${status})`;
   }
   return state;
-}
-
-function getUserStatusText(status: string | undefined) {
-  if (status === "active") {
-    return t("dialog.user.status.active");
-  }
-  if (status === "join me") {
-    return t("dialog.user.status.join_me");
-  }
-  if (status === "ask me") {
-    return t("dialog.user.status.ask_me");
-  }
-  if (status === "busy") {
-    return t("dialog.user.status.busy");
-  }
-  return t("dialog.user.status.offline");
 }
 
 function refreshUserDialogTreeData() {

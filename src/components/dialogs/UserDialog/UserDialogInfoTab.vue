@@ -2,11 +2,8 @@
   <template v-if="isFriendOnline(userDialog.friend) || currentUser.id === userDialog.id">
     <div class="flex flex-col gap-2.5 mb-2.5">
       <div class="rounded-xl bg-(--profile-card) p-3">
-        <div class="flex items-center justify-between mb-2 pb-1 border-b border-muted-foreground/20">
-          <span
-            class="text-[10px] font-bold uppercase tracking-wide text-[var(--theme-subtext,inherit)]"
-            :style="{ '--theme-subtext': userDialog.theme.subtextColor }"
-          >
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-[var(--theme-subtext,inherit)]" :style="{ '--theme-subtext': userDialog.theme.subtextColor }">
             {{ t("dialog.user.info.current_instance") }}
           </span>
           <span v-if="isRealInstance(userDialog.$location.tag)">
@@ -34,12 +31,14 @@
         <div class="flex flex-col">
           <div v-if="isRealInstance(userDialog.$location.tag)" class="flex items-start gap-1.5 justify-between">
             <div class="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
-              <span
-                class="text-md text-foreground cursor-pointer block truncate"
+              <button
+                type="button"
+                class="x-text-link self-start text-base"
                 :title="userDialog.instance?.ref?.world?.name || userDialog.$location.worldId"
                 @click="showWorldDialog(userDialog.$location.tag ?? '')"
-                >{{ userDialog.instance?.ref?.world?.name || userDialog.$location.worldId }}</span
               >
+                {{ userDialog.instance?.ref?.world?.name || userDialog.$location.worldId }}
+              </button>
               <div class="flex min-w-0 flex-wrap items-start gap-1.5">
                 <LocationWorld
                   class="text-sm inline-flex min-w-0 w-fit max-w-full border-muted-foreground/30"
@@ -60,13 +59,19 @@
                 />
               </div>
             </div>
-            <img
-              v-if="!userDialog.loading"
-              :src="userDialog.instance?.ref?.world?.thumbnailImageUrl"
-              class="cursor-pointer w-[80px] h-[60px] rounded-[var(--radius-xl)]"
-              loading="lazy"
-              @click="showFullscreenImageDialog(userDialog.instance?.ref?.world?.imageUrl ?? '')"
-            />
+            <button
+              v-if="!userDialog.loading && userDialog.instance?.ref?.world?.thumbnailImageUrl"
+              type="button"
+              class="h-15 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded-lg"
+              @click="showFullscreenImageDialog(userDialog.instance.ref.world.imageUrl || userDialog.instance.ref.world.thumbnailImageUrl)"
+            >
+              <img
+                :src="userDialog.instance.ref.world.thumbnailImageUrl"
+                :alt="userDialog.instance.ref.world.name || userDialog.$location.worldId"
+                class="size-full object-cover"
+                loading="lazy"
+              />
+            </button>
           </div>
           <InstancePeople
             v-if="isRealInstance(userDialog.$location.tag)"
@@ -75,9 +80,10 @@
             :instance="userDialog.instance.ref"
           />
           <div class="flex flex-wrap items-start flex-1 max-h-[150px] overflow-auto">
-            <div
+            <button
               v-if="userDialog.$location.userId"
-              class="box-border flex items-center p-1.5 text-[13px] cursor-pointer w-[167px] hover:rounded-[25px_5px_5px_25px]"
+              type="button"
+              class="flex w-42 max-w-full cursor-pointer items-center rounded-md p-1.5 text-left text-sm hover:bg-muted"
               @click="showUserDialog(userDialog.$location.userId)"
             >
               <template v-if="userDialog.$location.user">
@@ -92,7 +98,7 @@
                 </div>
                 <div class="flex-1 overflow-hidden">
                   <span
-                    class="block truncate font-medium leading-[18px] text-[var(--user-colour,inherit)]"
+                    class="block truncate font-medium leading-[18px] x-user-colour"
                     :style="{ '--user-colour': userDialog.$location.user.$userColour }"
                     v-text="userDialog.$location.user.displayName || userDialog.$location.userId"
                   ></span>
@@ -100,11 +106,12 @@
                 </div>
               </template>
               <span v-else v-text="userDialog.$location.userId"></span>
-            </div>
-            <div
-              v-for="user in userDialog.users"
+            </button>
+            <button
+              v-for="user in instanceGuests"
               :key="user.id"
-              class="box-border flex items-center p-1.5 text-[13px] cursor-pointer w-[167px] hover:rounded-[25px_5px_5px_25px]"
+              type="button"
+              class="flex w-42 max-w-full cursor-pointer items-center rounded-md p-1.5 text-left text-sm hover:bg-muted"
               @click="showUserDialog(user.id)"
             >
               <div class="relative inline-block flex-none size-9 mr-2.5" :class="userStatusClass(user)">
@@ -118,7 +125,7 @@
               </div>
               <div class="flex-1 overflow-hidden">
                 <span
-                  class="block truncate font-medium leading-[18px] text-[var(--user-colour,inherit)]"
+                  class="block truncate font-medium leading-[18px] x-user-colour"
                   :style="{ '--user-colour': user.$userColour }"
                   v-text="user.displayName || user.id"
                 ></span>
@@ -130,7 +137,7 @@
                   <Timer :epoch="user.$location_at" />
                 </span>
               </div>
-            </div>
+            </button>
           </div>
         </div>
       </div>
@@ -138,14 +145,11 @@
   </template>
 
   <div class="@container">
-    <div class="grid gap-2.5 grid-cols-1 @[560px]:grid-cols-[minmax(0,1fr)_230px] [align-items:start]">
-      <div class="flex flex-col gap-2.5">
-        <div class="rounded-xl bg-(--profile-card) p-3">
-          <div class="flex items-center justify-between mb-2 pb-2 border-b border-muted-foreground/20">
-            <span
-              class="text-[10px] font-bold uppercase tracking-wide text-[var(--theme-subtext,inherit)]"
-              :style="{ '--theme-subtext': userDialog.theme.subtextColor }"
-            >
+    <div class="grid grid-cols-1 items-start gap-2" :class="{ '@[512px]:grid-cols-[minmax(0,1fr)_230px]': showBio || personalNotes.length }">
+      <div v-if="showBio || personalNotes.length" class="flex min-w-0 flex-col gap-2">
+        <div v-if="showBio" class="rounded-xl bg-(--profile-card) p-3">
+          <div class="mb-1 flex items-center justify-between">
+            <span class="text-xs font-semibold text-[var(--theme-subtext,inherit)]" :style="{ '--theme-subtext': userDialog.theme.subtextColor }">
               {{ t("dialog.user.info.bio") }}
             </span>
             <div class="flex items-center gap-1">
@@ -172,61 +176,52 @@
               </Button>
             </div>
           </div>
-          <pre class="text-xs font-[inherit] whitespace-pre-wrap wrap-anywhere max-h-[210px] overflow-y-auto">{{
-            bioCache.translated || replaceBioSymbols(userDialog.publicProfileRef?.bio) || "\u2014"
-          }}</pre>
+          <p v-if="userDialog.publicProfileRef?.bio" class="max-h-52 overflow-y-auto text-sm whitespace-pre-wrap wrap-anywhere">
+            {{ bioCache.translated || replaceBioSymbols(userDialog.publicProfileRef.bio) }}
+          </p>
           <div v-if="userDialog.publicProfileRef?.bioLinks && userDialog.publicProfileRef?.bioLinks.length" class="flex flex-wrap items-center gap-1.5 mt-2">
             <TooltipWrapper v-for="(link, index) in userDialog.publicProfileRef?.bioLinks" :key="index">
               <template #content>
                 <span v-text="link"></span>
               </template>
-              <img :src="getFaviconUrl(link)" class="size-4 align-middle cursor-pointer" loading="lazy" @click.stop="openExternalLink(link)" />
+              <button
+                type="button"
+                class="inline-flex size-6 cursor-pointer items-center justify-center rounded-sm hover:bg-muted"
+                @click="openExternalLink(link)"
+              >
+                <img :src="getFaviconUrl(link)" class="size-4" :alt="link" loading="lazy" />
+              </button>
             </TooltipWrapper>
           </div>
         </div>
 
-        <div v-if="!hideUserNotes" class="rounded-xl bg-(--profile-card) p-3 cursor-pointer" @click="isEditNoteAndMemoDialogVisible = true">
-          <div class="flex items-center justify-between mb-2 pb-2 border-b border-muted-foreground/20">
+        <div v-if="personalNotes.length" class="divide-y divide-muted-foreground/20 rounded-xl bg-(--profile-card) px-3">
+          <button
+            v-for="field in personalNotes"
+            :key="field.key"
+            type="button"
+            class="group block w-full cursor-pointer py-2 text-left"
+            :aria-label="`${t('dialog.user.actions.edit_note_memo')} (${field.label})`"
+            @click="showEditNoteAndMemoDialog"
+          >
             <span
-              class="text-[10px] font-bold uppercase tracking-wide text-[var(--theme-subtext,inherit)]"
+              class="flex min-h-6 items-center justify-between text-xs font-semibold text-[var(--theme-subtext,inherit)]"
               :style="{ '--theme-subtext': userDialog.theme.subtextColor }"
             >
-              {{ t("dialog.user.info.note") }}
+              {{ field.label }}
+              <Pencil class="size-3.5 group-hover:text-foreground" />
             </span>
-            <Button class="size-6" size="icon-sm" variant="ghost" :aria-label="t('dialog.user.actions.edit_note_memo')">
-              <Pencil class="h-3 w-3 text-[var(--theme-icon,inherit)]" :style="{ '--theme-icon': userDialog.theme.iconColor }" />
-            </Button>
-          </div>
-          <pre v-if="userDialog.note" class="text-xs font-[inherit] whitespace-pre-wrap wrap-anywhere max-h-[210px] overflow-y-auto">{{ userDialog.note }}</pre>
-          <pre v-else class="text-xs font-[inherit] text-muted-foreground">&mdash;</pre>
-        </div>
-
-        <div v-if="!hideUserMemos" class="rounded-xl bg-(--profile-card) p-3 cursor-pointer" @click="isEditNoteAndMemoDialogVisible = true">
-          <div class="flex items-center justify-between mb-2 pb-2 border-b border-muted-foreground/20">
-            <span
-              class="text-[10px] font-bold uppercase tracking-wide text-[var(--theme-subtext,inherit)]"
-              :style="{ '--theme-subtext': userDialog.theme.subtextColor }"
-            >
-              {{ t("dialog.user.info.memo") }}
-            </span>
-            <Button class="size-6" size="icon-sm" variant="ghost" :aria-label="t('dialog.user.actions.edit_note_memo')">
-              <Pencil class="h-3 w-3 text-[var(--theme-icon,inherit)]" :style="{ '--theme-icon': userDialog.theme.iconColor }" />
-            </Button>
-          </div>
-          <pre v-if="userDialog.memo" class="text-xs font-[inherit] whitespace-pre-wrap wrap-anywhere max-h-[210px] overflow-y-auto">{{ userDialog.memo }}</pre>
-          <pre v-else class="text-xs font-[inherit] text-muted-foreground">&mdash;</pre>
+            <span v-if="field.text" class="block max-h-52 overflow-y-auto pb-1 text-sm whitespace-pre-wrap wrap-anywhere">{{ field.text }}</span>
+          </button>
         </div>
       </div>
 
       <div class="flex flex-col gap-2.5">
         <div class="rounded-xl bg-(--profile-card) p-3">
-          <div class="flex items-center justify-between mb-2 pb-2 border-b border-muted-foreground/20">
-            <span
-              class="text-[10px] font-bold uppercase tracking-wide text-[var(--theme-subtext,inherit)]"
-              :style="{ '--theme-subtext': userDialog.theme.subtextColor }"
-            >
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-[var(--theme-subtext,inherit)]" :style="{ '--theme-subtext': userDialog.theme.subtextColor }">
               {{ t("dialog.user.info.vrcx_info") }}
-              <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+              <span class="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
                 <TooltipWrapper side="right" :content="t('dialog.user.info.vrcx_info_tooltip')">
                   <Info class="h-3 w-3 shrink-0 text-[var(--theme-icon,inherit)]" :style="{ '--theme-icon': userDialog.theme.iconColor }" />
                 </TooltipWrapper>
@@ -234,30 +229,23 @@
             </span>
           </div>
           <div class="flex flex-col gap-1.5">
-            <TooltipWrapper
-              side="right"
-              :content="formatDateFilter(userOnlineForTimestamp(userDialog), 'long')"
-              :disabled="!userOnlineForTimestamp(userDialog)"
-            >
-              <template #content>
-                <span>{{ formatDateFilter(userOnlineForTimestamp(userDialog), "long") }}</span>
-              </template>
+            <TooltipWrapper v-if="onlineTimestamp" side="right" :content="formatDateFilter(onlineTimestamp, 'long')">
               <div class="flex justify-between items-start gap-2 text-xs">
                 <span class="text-muted-foreground shrink-0">
                   {{ userDialog.ref.state === "online" && userDialog.ref.$online_for ? t("dialog.user.info.online_for") : t("dialog.user.info.offline_for") }}
                 </span>
-                <span class="text-right text-muted-foreground">{{ timeAgo(userOnlineForTimestamp(userDialog)) }}</span>
+                <span class="text-right text-muted-foreground">{{ timeAgo(onlineTimestamp) }}</span>
               </div>
             </TooltipWrapper>
 
             <template v-if="currentUser.id !== userDialog.id">
-              <TooltipWrapper side="right" :disabled="!userDialog.lastSeen" :content="formatDateFilter(userDialog.lastSeen, 'long')">
+              <TooltipWrapper v-if="userDialog.lastSeen" side="right" :content="formatDateFilter(userDialog.lastSeen, 'long')">
                 <div class="flex justify-between items-start gap-2 text-xs">
                   <span class="text-muted-foreground shrink-0">{{ t("dialog.user.info.last_seen") }}</span>
                   <span class="text-right text-muted-foreground">{{ timeAgo(userDialog.lastSeen) }}</span>
                 </div>
               </TooltipWrapper>
-              <TooltipWrapper side="right" :disabled="userDialog.dateFriendedInfo.length === 0">
+              <TooltipWrapper v-if="userDialog.dateFriended" side="right" :disabled="userDialog.dateFriendedInfo.length === 0">
                 <template #content>
                   <template v-if="userDialog.dateFriendedInfo.length === 1">
                     {{ formatDateFilter(userDialog.dateFriended, "long") }}
@@ -277,59 +265,49 @@
                 </div>
               </TooltipWrapper>
               <UserDialogHistoryRows :first-met="userDialog.firstMet" :sightings="userDialog.sightings" :trust-history="userDialog.trustHistory" />
-              <TooltipWrapper side="right" :content="timeToText(userDialog.timeSpent, true)" :disabled="!userDialog.timeSpent">
+              <TooltipWrapper v-if="userDialog.timeSpent > 0" side="right" :content="timeToText(userDialog.timeSpent, true)">
                 <div class="flex justify-between items-start gap-2 text-xs">
                   <span class="text-muted-foreground shrink-0">{{ t("dialog.user.info.time_together") }}</span>
                   <span class="text-right text-muted-foreground">{{ timeAgo(Date.now() - userDialog.timeSpent) }}</span>
                 </div>
               </TooltipWrapper>
-              <TooltipWrapper side="right" :content="t('dialog.user.info.open_previous_instance')">
-                <div
-                  class="flex justify-between items-start gap-2 text-xs cursor-pointer hover:text-foreground"
-                  @click="showPreviousInstancesListDialog(userDialog.ref)"
-                >
-                  <span class="text-muted-foreground shrink-0">{{ t("dialog.user.info.join_count") }}</span>
-                  <span class="text-right text-muted-foreground">{{ userDialog.joinCount || "\u2014" }}</span>
-                </div>
-              </TooltipWrapper>
             </template>
-            <template v-else>
-              <TooltipWrapper side="right" :content="t('dialog.user.info.open_previous_instance')">
-                <div
-                  class="flex justify-between items-start gap-2 text-xs cursor-pointer hover:text-foreground"
-                  @click="showPreviousInstancesListDialog(userDialog.ref)"
-                >
-                  <span class="text-muted-foreground shrink-0">{{ t("dialog.user.info.play_time") }}</span>
-                  <span class="text-right text-muted-foreground">{{ timeAgo(Date.now() - userDialog.timeSpent) }}</span>
-                </div>
-              </TooltipWrapper>
-            </template>
+            <TooltipWrapper side="right" :content="t('dialog.user.info.open_previous_instance')">
+              <button
+                type="button"
+                class="flex min-h-6 w-full cursor-pointer items-center justify-between gap-2 rounded-sm text-left text-xs text-muted-foreground hover:text-foreground"
+                @click="showPreviousInstancesListDialog(userDialog.ref)"
+              >
+                <span>{{ currentUser.id === userDialog.id ? t("dialog.user.info.play_time") : t("dialog.user.info.join_count") }}</span>
+                <span class="text-right tabular-nums">{{ currentUser.id === userDialog.id ? timeToText(userDialog.timeSpent) : userDialog.joinCount }}</span>
+              </button>
+            </TooltipWrapper>
           </div>
         </div>
 
         <div class="rounded-xl bg-(--profile-card) p-3">
-          <div
-            class="text-[10px] font-bold uppercase tracking-wide mb-2 pb-2 border-b border-muted-foreground/20 text-[var(--theme-subtext,inherit)]"
-            :style="{ '--theme-subtext': userDialog.theme.subtextColor }"
-          >
+          <div class="text-xs font-semibold mb-2 text-[var(--theme-subtext,inherit)]" :style="{ '--theme-subtext': userDialog.theme.subtextColor }">
             {{ t("dialog.user.info.header") }}
           </div>
           <div class="flex flex-col gap-1.5">
-            <TooltipWrapper side="right">
+            <TooltipWrapper v-if="userDialog.ref.last_activity || userDialog.ref.last_login" side="right">
               <template #content>
-                <span>{{ t("dialog.user.info.last_login") }} {{ formatDateFilter(userDialog.ref.last_login, "long") }}</span>
-                <br />
-                <span>{{ t("dialog.user.info.last_activity") }} {{ formatDateFilter(userDialog.ref.last_activity, "long") }}</span>
+                <div v-if="userDialog.ref.last_login">{{ t("dialog.user.info.last_login") }} {{ formatDateFilter(userDialog.ref.last_login, "long") }}</div>
+                <div v-if="userDialog.ref.last_activity">
+                  {{ t("dialog.user.info.last_activity") }} {{ formatDateFilter(userDialog.ref.last_activity, "long") }}
+                </div>
               </template>
               <div class="flex justify-between items-start gap-2 text-xs">
-                <span class="text-muted-foreground shrink-0">{{ t("dialog.user.info.last_activity") }}</span>
+                <span class="text-muted-foreground shrink-0">{{
+                  userDialog.ref.last_activity ? t("dialog.user.info.last_activity") : t("dialog.user.info.last_login")
+                }}</span>
                 <span class="text-right text-muted-foreground">
-                  {{ timeAgo(userDialog.ref.last_activity) }}
+                  {{ timeAgo(userDialog.ref.last_activity || userDialog.ref.last_login) }}
                 </span>
               </div>
             </TooltipWrapper>
 
-            <TooltipWrapper side="right" :content="formatDateFilter(userDialog.ref.date_joined, 'date')" :disabled="!userDialog.ref.date_joined">
+            <TooltipWrapper v-if="userDialog.ref.date_joined" side="right" :content="formatDateFilter(userDialog.ref.date_joined, 'date')">
               <div class="flex justify-between items-start gap-2 text-xs">
                 <span class="text-muted-foreground shrink-0">{{ t("dialog.user.info.date_joined") }}</span>
                 <span class="text-right text-muted-foreground" v-text="timeAgo(userDialog.ref.date_joined)"></span>
@@ -341,10 +319,14 @@
                 <template #content>
                   <span>{{ t("view.profile.profile.refresh") }}</span>
                 </template>
-                <div class="flex justify-between items-start gap-2 text-xs cursor-pointer hover:text-foreground" @click="getVRChatCredits()">
-                  <span class="text-muted-foreground shrink-0">{{ t("view.profile.profile.vrchat_credits") }}</span>
-                  <span class="text-right text-muted-foreground">{{ currentUserCredits ?? t("view.profile.profile.refresh") }}</span>
-                </div>
+                <button
+                  type="button"
+                  class="flex min-h-6 w-full cursor-pointer items-center justify-between gap-2 rounded-sm text-left text-xs text-muted-foreground hover:text-foreground"
+                  @click="getVRChatCredits()"
+                >
+                  <span>{{ t("view.profile.profile.vrchat_credits") }}</span>
+                  <span class="text-right tabular-nums">{{ currentUserCredits ?? t("view.profile.profile.refresh") }}</span>
+                </button>
               </TooltipWrapper>
             </template>
 
@@ -358,7 +340,7 @@
             <div class="flex justify-between items-center gap-2 text-xs">
               <span class="text-muted-foreground">{{ t("dialog.user.info.id") }}</span>
               <Button
-                class="-mr-1.5 h-5 gap-1 px-1.5 text-xs font-normal text-muted-foreground has-[>svg]:px-1.5"
+                class="-mr-1.5 h-6 gap-1 px-1.5 text-xs font-normal text-muted-foreground has-[>svg]:px-1.5"
                 size="sm"
                 variant="ghost"
                 @click="copyToClipboard(userDialog.id, t('message.user.id_copied'))"
@@ -371,21 +353,14 @@
         </div>
 
         <div v-if="userDialog.ref.id === currentUser.id && currentUser.homeLocation" class="rounded-xl bg-(--profile-card) p-3">
-          <div
-            class="text-[10px] font-bold uppercase tracking-wide mb-2 pb-2 border-b border-muted-foreground/20 text-[var(--theme-subtext,inherit)]"
-            :style="{ '--theme-subtext': userDialog.theme.subtextColor }"
-          >
+          <div class="text-xs font-semibold mb-2 text-[var(--theme-subtext,inherit)]" :style="{ '--theme-subtext': userDialog.theme.subtextColor }">
             {{ t("dialog.user.info.home_location") }}
           </div>
-          <div class="flex items-center justify-between gap-2 text-xs cursor-pointer" @click="showWorldDialog(currentUser.homeLocation)">
-            <span class="truncate" v-text="userDialog.$homeLocationName"></span>
-            <Button
-              class="rounded-full size-6 flex-none"
-              size="icon-sm"
-              variant="ghost"
-              :aria-label="t('dialog.user.actions.reset_home')"
-              @click.stop="resetHome()"
-            >
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <button type="button" class="x-text-link" @click="showWorldDialog(currentUser.homeLocation)">
+              {{ userDialog.$homeLocationName || currentUser.homeLocation }}
+            </button>
+            <Button class="rounded-full size-6 flex-none" size="icon-sm" variant="ghost" :aria-label="t('dialog.user.actions.reset_home')" @click="resetHome()">
               <Trash2 class="h-3 w-3 text-[var(--theme-icon,inherit)]" :style="{ '--theme-icon': userDialog.theme.iconColor }" />
             </Button>
           </div>
@@ -403,7 +378,7 @@ import Avatar from "@/components/ui/avatar/Avatar.vue";
 import AvatarFallback from "@/components/ui/avatar/AvatarFallback.vue";
 import AvatarImage from "@/components/ui/avatar/AvatarImage.vue";
 import IconFrame from "@/components/IconFrame.vue";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import Button from "@/components/ui/button/Button.vue";
 import Spinner from "@/components/ui/spinner/Spinner.vue";
 import { storeToRefs } from "pinia";
@@ -460,6 +435,18 @@ const bioCache = ref<{ userId: string | null; translated: string | null }>({
 });
 
 const isEditNoteAndMemoDialogVisible = ref(false);
+const onlineTimestamp = computed(() => userOnlineForTimestamp(userDialog.value));
+const instanceGuests = computed(() => userDialog.value.users.filter((user) => user.id !== userDialog.value.$location.userId));
+const showBio = computed(() => {
+  const profile = userDialog.value.publicProfileRef;
+  return currentUser.value.id === userDialog.value.id || Boolean(profile?.bio) || Boolean(profile?.bioLinks?.length);
+});
+const personalNotes = computed(() => {
+  const fields = [];
+  if (!hideUserNotes.value) fields.push({ key: "note", label: t("dialog.user.info.note"), text: userDialog.value.note });
+  if (!hideUserMemos.value) fields.push({ key: "memo", label: t("dialog.user.info.memo"), text: userDialog.value.memo });
+  return fields;
+});
 const translateLoading = ref(false);
 
 watch(

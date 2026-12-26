@@ -1,12 +1,12 @@
 <template>
-  <div class="rounded-b-lg rounded-t-[15px] bg-(--profile-card) overflow-hidden flex flex-col relative">
+  <div class="rounded-xl bg-(--profile-card) overflow-hidden flex flex-col relative">
     <ProfileEffect :profile-effect="userDialog.ref.profileEffect ?? ''" class="z-1" />
-    <div class="relative h-12 sm:h-auto sm:aspect-17/6">
+    <div class="relative h-12 sm:h-auto sm:aspect-17/6" :class="{ 'sm:max-h-12': !userDialog.ref.bannerUrl && !userDialog.ref.nameplateEffect }">
       <div
         v-if="userDialog.loading || profileImageError || userDialog.ref.bannerType === 'color' || !userDialog.ref.bannerUrl"
         class="absolute inset-0 bg-[var(--banner-colour)]"
         :style="{
-          '--banner-colour': userDialog.ref.bannerColor ? `#${userDialog.ref.bannerColor}` : 'hsl(var(--muted))',
+          '--banner-colour': userDialog.ref.bannerColor ? `#${userDialog.ref.bannerColor}` : 'var(--muted)',
         }"
       ></div>
       <button
@@ -40,11 +40,11 @@
           <Hand class="h-6 w-6 text-red-400" />
         </TooltipWrapper>
       </div>
-      <div class="absolute bottom-0 left-3 z-20 size-14 sm:size-24 translate-y-1/2">
+      <div class="absolute bottom-0 left-3 z-20 size-14 sm:size-20 translate-y-1/2">
         <div class="w-full h-full overflow-hidden rounded-full avatar-shadow">
-          <Image
+          <User
             v-if="userDialog.loading || userIconError || !userDialog.publicProfileRef?.iconUrl"
-            class="w-full! h-full! object-cover text-muted-foreground bg-accent"
+            class="size-full! bg-muted p-3 text-muted-foreground sm:p-5"
           />
           <button
             v-else
@@ -62,12 +62,15 @@
           </button>
         </div>
         <IconFrame :icon-frame="userDialog.ref.iconFrame ?? ''" class="z-2" />
+        <TooltipWrapper v-if="userDialog.publicProfileRef?.iconUrl && !avatarImageUrl" :content="t('dialog.user.info.icon_hides_avatar')">
+          <Info class="absolute right-0 bottom-0 size-4 rounded-full bg-background text-muted-foreground" />
+        </TooltipWrapper>
       </div>
     </div>
 
     <NameplateEffect :nameplate-effect="userDialog.ref.nameplateEffect ?? ''" class="max-sm:top-12! max-sm:h-7!" />
 
-    <div class="relative isolate flex flex-col gap-2 px-3 pb-3 pt-9 sm:pt-15 z-40 pointer-events-none *:pointer-events-auto">
+    <div class="relative isolate flex flex-col gap-2 px-3 pb-3 pt-9 sm:pt-12 z-40 pointer-events-none *:pointer-events-auto">
       <div class="flex gap-1.5 items-center">
         <div class="flex-1 min-w-0">
           <div class="flex flex-wrap items-center gap-x-1 leading-snug">
@@ -304,92 +307,64 @@
     </div>
   </div>
 
-  <div class="rounded-xl bg-(--profile-card) p-3 flex flex-col mt-2">
-    <div
-      class="text-[10px] font-bold uppercase tracking-wide mb-2 pb-2 border-b border-muted-foreground/20 text-[var(--theme-subtext,inherit)]"
-      :style="{ '--theme-subtext': userDialog.theme.subtextColor }"
-    >
+  <div v-if="avatarImageUrl" class="mt-2 rounded-xl bg-(--profile-card) p-3">
+    <h3 class="mb-1 text-xs font-semibold text-[var(--theme-subtext,inherit)]" :style="{ '--theme-subtext': userDialog.theme.subtextColor }">
       {{ t("dialog.user.info.avatar_info") }}
-      <span class="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-        <TooltipWrapper v-if="!hasAvatarSet" side="right" :content="t('dialog.user.info.icon_hides_avatar')">
-          <Info class="inline-block h-3 w-3 align-middle text-[var(--theme-icon,inherit)]" :style="{ '--theme-icon': userDialog.theme.iconColor }" />
-        </TooltipWrapper>
-      </span>
-    </div>
-    <div class="text-xs flex justify-between gap-2">
-      <template v-if="avatarImageUrl">
-        <AvatarInfo
-          :key="avatarImageUrl"
-          :imageurl="avatarImageUrl"
-          :userid="userDialog.id"
-          :avatartags="userDialog.ref.currentAvatarTags"
-          class="inline-block"
-        />
-        <button
-          type="button"
-          class="h-12 w-16 flex-none rounded-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
-          @click="showFullscreenImageDialog(avatarImageUrl)"
-        >
-          <img class="size-full rounded-lg object-cover" :src="avatarImageUrl" :alt="t('dialog.user.info.avatar_info')" loading="lazy" />
-        </button>
-      </template>
-      <template v-else>
-        <div class="text-xs text-muted-foreground">&mdash;</div>
-      </template>
+    </h3>
+    <div class="flex items-center justify-between gap-2 text-sm">
+      <AvatarInfo :imageurl="avatarImageUrl" :userid="userDialog.id" :avatartags="userDialog.ref.currentAvatarTags" />
+      <button
+        type="button"
+        class="h-12 w-16 shrink-0 cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+        @click="showFullscreenImageDialog(avatarImageUrl)"
+      >
+        <img class="size-full rounded-md object-cover" :src="avatarImageUrl" :alt="t('dialog.user.info.avatar_info')" loading="lazy" />
+      </button>
     </div>
   </div>
 
-  <div class="rounded-xl bg-(--profile-card) p-3 flex flex-col mt-2">
-    <div
-      class="text-[10px] font-bold uppercase tracking-wide mb-2 pb-2 border-b border-muted-foreground/20 text-[var(--theme-subtext,inherit)]"
-      :style="{ '--theme-subtext': userDialog.theme.subtextColor }"
-    >
+  <div v-if="userDialog.representedGroup.isRepresenting && userDialog.representedGroup.groupId" class="mt-2 rounded-xl bg-(--profile-card) p-3">
+    <h3 class="mb-1 text-xs font-semibold text-[var(--theme-subtext,inherit)]" :style="{ '--theme-subtext': userDialog.theme.subtextColor }">
       {{ t("dialog.user.info.represented_group") }}
-    </div>
-    <div
-      v-if="userDialog.isRepresentedGroupLoading || (userDialog.representedGroup && userDialog.representedGroup.isRepresenting)"
-      class="flex items-center gap-2.5 cursor-pointer"
-      @click="showGroupDialog(userDialog.representedGroup.groupId)"
-    >
-      <div class="flex-1 min-w-0">
-        <div class="text-xs font-medium truncate">
+    </h3>
+    <div class="flex items-center gap-2">
+      <button type="button" class="min-w-0 flex-1 cursor-pointer text-left" @click="showGroupDialog(userDialog.representedGroup.groupId)">
+        <span class="block truncate text-sm font-medium">
           <span v-if="userDialog.representedGroup.ownerId === userDialog.id" class="mr-1">👑</span>
-          <span v-text="userDialog.representedGroup.name"></span>
-        </div>
-        <div class="text-xs text-muted-foreground">({{ userDialog.representedGroup.memberCount }})</div>
-      </div>
-      <div class="inline-block flex-none mr-0">
-        <Avatar
-          class="cursor-pointer size-10! rounded-lg! [background:var(--group-icon-background)]"
-          :style="{ '--group-icon-background': userDialog.isRepresentedGroupLoading ? 'var(--muted)' : '' }"
-          @click.stop="showFullscreenImageDialog(userDialog.representedGroup.iconUrl)"
-        >
+          {{ userDialog.representedGroup.name }}
+        </span>
+        <span class="text-xs text-muted-foreground">{{ userDialog.representedGroup.memberCount }}</span>
+      </button>
+      <button
+        v-if="userDialog.representedGroup.iconUrl"
+        type="button"
+        class="shrink-0 cursor-zoom-in rounded-lg"
+        :aria-label="userDialog.representedGroup.name"
+        @click="showFullscreenImageDialog(userDialog.representedGroup.iconUrl)"
+      >
+        <Avatar class="size-10! rounded-lg!">
           <AvatarImage
             :src="userDialog.representedGroup.$thumbnailUrl"
             @load="userDialog.isRepresentedGroupLoading = false"
             @error="userDialog.isRepresentedGroupLoading = false"
           />
-          <AvatarFallback class="rounded-lg!">
-            <Image class="size-4 text-muted-foreground" />
-          </AvatarFallback>
+          <AvatarFallback class="rounded-lg!"><Image class="size-4 text-muted-foreground" /></AvatarFallback>
         </Avatar>
-      </div>
+      </button>
     </div>
-    <div v-else class="text-xs text-muted-foreground">&mdash;</div>
-
-    <div class="mt-2">
-      <img
-        v-if="userDialog.representedGroup.bannerUrl"
-        class="w-full rounded-lg object-cover cursor-pointer h-[80px] aspect-6/1"
-        :src="userDialog.representedGroup.bannerUrl"
-        loading="lazy"
-        @click="showFullscreenImageDialog(userDialog.representedGroup.bannerUrl)"
-      />
-    </div>
+    <button
+      v-if="userDialog.representedGroup.bannerUrl"
+      type="button"
+      class="mt-2 block w-full cursor-zoom-in"
+      @click="showFullscreenImageDialog(userDialog.representedGroup.bannerUrl)"
+    >
+      <img class="h-20 w-full rounded-lg object-cover" :src="userDialog.representedGroup.bannerUrl" :alt="userDialog.representedGroup.name" loading="lazy" />
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { logFailure } from "../../../stores/log-failure";
 import {
   Apple,
   BadgeCheck,
@@ -507,9 +482,10 @@ watch(
     userIconError.value = false;
     hasAvatarSet.value = false;
 
-    const avatarInfo = await getAvatarName(iconUrl ?? "");
+    if (!iconUrl) return;
+    const avatarInfo = await getAvatarName(iconUrl).catch(logFailure("Failed to identify the profile avatar:"));
     if (iconUrl === userDialog.value.publicProfileRef?.iconUrl) {
-      hasAvatarSet.value = Boolean(avatarInfo.ownerId);
+      hasAvatarSet.value = Boolean(avatarInfo?.ownerId);
     }
   },
   { immediate: true }

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex-1 min-h-0 min-w-0 flex flex-row">
+  <div class="x-dialog-columns">
     <DialogHeader class="sr-only">
       <DialogTitle>{{ groupDialog.ref?.name || groupDialog.id || t("dialog.group.info.header") }}</DialogTitle>
       <DialogDescription>
@@ -9,7 +9,7 @@
 
     <GroupDialogSidebar :show-previous-instances-list-dialog="showPreviousInstancesListDialog" :group-dialog-command="groupDialogCommand" />
 
-    <div class="flex-1 min-w-0 flex flex-col min-h-0 pl-4">
+    <div class="x-dialog-tabs">
       <TabsUnderline
         v-model="groupDialog.activeTab"
         :background="true"
@@ -18,6 +18,7 @@
         fill
         @update:model-value="(value) => groupDialogTabClick(String(value))"
       >
+        <template #header-end><DialogCloseButton /></template>
         <template #Info>
           <GroupDialogInfoTab :show-group-post-edit-dialog="showGroupPostEditDialog" :confirm-delete-group-post="confirmDeleteGroupPost" />
         </template>
@@ -51,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import DialogCloseButton from "@/components/ui/dialog/DialogCloseButton.vue";
 import { computed, reactive, ref, watch } from "vue";
 import { toast } from "vue-sonner";
 import DialogDescription from "@/components/ui/dialog/DialogDescription.vue";

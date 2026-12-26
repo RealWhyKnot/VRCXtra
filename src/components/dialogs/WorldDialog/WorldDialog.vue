@@ -1,5 +1,5 @@
 <template>
-  <div class="flex-1 min-h-0 min-w-0 flex flex-row">
+  <div class="x-dialog-columns">
     <DialogHeader class="sr-only">
       <DialogTitle>{{ worldDialog.ref?.name || worldDialog.id }}</DialogTitle>
       <DialogDescription>
@@ -7,39 +7,39 @@
       </DialogDescription>
     </DialogHeader>
 
-    <div class="flex-none w-77 pr-4 overflow-y-auto">
+    <div class="x-dialog-summary">
       <div class="rounded-xl bg-(--profile-card) overflow-hidden flex flex-col">
-        <div class="relative aspect-4/3">
-          <img
-            v-if="isWorldShown && !imageError"
+        <div class="relative aspect-16/7 sm:aspect-4/3">
+          <DialogImagePreview
+            v-if="isWorldShown"
             :src="worldDialog.ref.thumbnailImageUrl"
-            class="absolute inset-0 size-full cursor-pointer object-cover"
-            loading="lazy"
-            @click="showFullscreenImageDialog(worldDialog.ref.imageUrl ?? '')"
-            @error="imageError = true"
+            :image-url="worldDialog.ref.imageUrl"
+            :alt="worldDialog.ref.name || worldDialog.id"
           />
-          <div v-else-if="isWorldShown" class="absolute inset-0 flex items-center justify-center bg-muted">
-            <Image class="size-8 text-muted-foreground" />
-          </div>
         </div>
         <div class="flex flex-col p-3">
           <div class="flex min-w-0 flex-col">
             <div class="flex justify-between gap-2">
               <div class="min-w-0 flex-1">
-                <div class="overflow-hidden">
-                  <span class="flex flex-wrap font-bold cursor-pointer wrap-anywhere" :title="worldDialog.ref.name || worldDialog.id" @click="copyWorldName">
-                    <Home v-if="currentUser.$homeLocation && currentUser.$homeLocation.worldId === worldDialog.id" class="inline-block" />
-                    {{ worldDialog.ref.name || worldDialog.id }}
-                  </span>
-                </div>
-                <div class="flex flex-col gap-1">
-                  <div>
-                    <span
-                      class="flex flex-wrap cursor-pointer x-grey font-mono text-xs max-w-30"
-                      @click="showUserDialog(worldDialog.ref.authorId)"
-                      v-text="worldDialog.ref.authorName || worldDialog.ref.authorId"
-                    />
-                  </div>
+                <button
+                  type="button"
+                  class="min-h-6 max-w-full cursor-pointer text-left font-bold wrap-anywhere"
+                  :title="`${t('common.actions.copy')} ${worldDialog.ref.name || worldDialog.id}`"
+                  @click="copyWorldName"
+                >
+                  <Home v-if="currentUser.$homeLocation?.worldId === worldDialog.id" class="inline-block" />
+                  {{ worldDialog.ref.name || worldDialog.id }}
+                </button>
+                <div>
+                  <button
+                    type="button"
+                    class="x-text-link x-grey font-mono text-xs"
+                    :disabled="!worldDialog.ref.authorId"
+                    :title="worldDialog.ref.authorName || worldDialog.ref.authorId"
+                    @click="showUserDialog(worldDialog.ref.authorId)"
+                  >
+                    {{ worldDialog.ref.authorName || worldDialog.ref.authorId }}
+                  </button>
                 </div>
               </div>
               <div class="grid grid-cols-2 flex-none items-center justify-end gap-2 self-start">
@@ -276,7 +276,7 @@
       <WorldDialogInfo />
     </div>
 
-    <div class="flex-1 min-w-0 flex flex-col min-h-0 pl-4">
+    <div class="x-dialog-tabs">
       <TabsUnderline
         v-model="worldDialog.activeTab"
         :background="true"
@@ -308,6 +308,7 @@
               <ThumbsDown :class="{ 'fill-current text-primary': worldDialog.rating === 'dislike' }" />
             </Button>
           </TooltipWrapper>
+          <DialogCloseButton />
         </template>
         <template #Instances>
           <WorldDialogInstancesTab />
@@ -354,6 +355,7 @@
 </template>
 
 <script setup lang="ts">
+import DialogCloseButton from "@/components/ui/dialog/DialogCloseButton.vue";
 import {
   Apple,
   Copy,
@@ -416,6 +418,7 @@ import { runNewInstanceSelfInviteFlow as newInstanceSelfInvite } from "../../../
 import { useWorldDialogCommands } from "./use-world-dialog-commands";
 
 import DialogJsonTab from "../DialogJsonTab.vue";
+import DialogImagePreview from "../DialogImagePreview.vue";
 import ImageCropDialog from "../ImageCropDialog.vue";
 import WorldDialogInfo from "./WorldDialogInfo.vue";
 import WorldDialogInstancesTab from "./WorldDialogInstancesTab.vue";
@@ -488,7 +491,6 @@ const worldDialogTabs = computed(() => [
 
 const treeData = ref<Record<string, unknown>>({});
 const storeTabRef = ref<{ getWorldListings: () => Promise<void> } | null>(null);
-const imageError = ref(false);
 
 const treeDataKey = computed(() => {
   const id = treeData.value["id"];
@@ -507,13 +509,6 @@ function fileSizeOf(platform: string): string | undefined {
   const size = analysis._fileSize;
   return typeof size === "string" ? size : undefined;
 }
-
-watch(
-  () => worldDialog.value.id,
-  () => {
-    imageError.value = false;
-  }
-);
 
 const isWorldShown = computed(() => !worldDialog.value.loading || worldDialog.value.ref.id === worldDialog.value.id);
 

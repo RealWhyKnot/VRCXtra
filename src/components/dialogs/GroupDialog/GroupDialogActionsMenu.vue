@@ -7,7 +7,7 @@
         size="icon"
         :aria-label="t('nav_tooltip.manage')"
       >
-        <MoreHorizontal />
+        <Ellipsis />
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent>
@@ -159,6 +159,7 @@ import {
   Check,
   CheckCircle,
   Copy,
+  Ellipsis,
   Eye,
   LineChart,
   MessageCircle,

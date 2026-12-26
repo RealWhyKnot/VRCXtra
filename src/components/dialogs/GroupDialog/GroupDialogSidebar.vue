@@ -1,44 +1,35 @@
 <template>
-  <div class="flex-none w-77 pr-4 overflow-y-auto">
+  <div class="x-dialog-summary">
     <div class="rounded-xl bg-(--profile-card) overflow-hidden flex flex-col">
       <div class="relative aspect-17/6">
-        <img
-          v-if="!groupDialog.loading && !bannerError && groupDialog.ref.bannerUrl"
-          class="absolute inset-0 block h-full w-full cursor-pointer object-cover"
-          :src="groupDialog.ref.bannerUrl"
-          loading="lazy"
-          @click="showFullscreenImageDialog(groupDialog.ref.bannerUrl)"
-          @error="bannerError = true"
-        />
+        <DialogImagePreview v-if="!groupDialog.loading && groupDialog.ref.bannerUrl" :src="groupDialog.ref.bannerUrl" :alt="t('dialog.edit_profile.banner')" />
         <div
           class="absolute bottom-0 left-3 z-10 h-[96px] w-[96px] translate-y-1/2 overflow-hidden rounded-lg [filter:drop-shadow(0_0_1px_var(--color-shadow-strong))_drop-shadow(0_0_4px_var(--color-shadow-medium))_drop-shadow(0_2px_8px_var(--color-shadow-soft))]"
         >
-          <Image v-if="groupDialog.loading || imageError" class="w-full! h-full! object-cover text-muted-foreground bg-accent" />
-          <img
-            v-else
-            class="w-full h-full object-cover cursor-pointer"
-            :src="groupDialog.ref.iconUrl ?? undefined"
-            loading="lazy"
-            @click.stop="showFullscreenImageDialog(groupDialog.ref.iconUrl ?? '')"
-            @error="imageError = true"
-          />
+          <DialogImagePreview :src="groupDialog.loading ? null : groupDialog.ref.iconUrl" :alt="groupDialog.ref.name || groupDialog.id" />
         </div>
       </div>
 
       <div class="flex flex-col p-3 mt-10">
         <div class="flex w-full min-w-0 max-w-full items-start justify-between gap-2">
           <div class="flex min-w-0 flex-1 flex-col">
-            <span class="font-bold cursor-pointer block min-w-0" @click="copyToClipboard(groupDialog.ref.name ?? '')">
-              <span class="flex min-w-0 items-center gap-1">
-                <span v-if="groupDialog.ref.ownerId === currentUser.id" class="shrink-0">👑</span>
-                <span class="truncate" :title="groupDialog.ref.name || groupDialog.id">{{ groupDialog.ref.name || groupDialog.id }}</span>
-              </span>
-            </span>
-            <span
-              class="x-grey font-mono text-xs truncate block min-w-0 cursor-pointer"
+            <button
+              type="button"
+              class="min-h-6 max-w-full cursor-pointer text-left font-bold wrap-anywhere"
+              :title="`${t('common.actions.copy')} ${groupDialog.ref.name || groupDialog.id}`"
+              @click="copyToClipboard(groupDialog.ref.name || groupDialog.id)"
+            >
+              <span v-if="groupDialog.ref.ownerId === currentUser.id">👑 </span>{{ groupDialog.ref.name || groupDialog.id }}
+            </button>
+            <button
+              type="button"
+              class="x-text-link x-grey font-mono text-xs"
+              :disabled="!groupDialog.ref.ownerId"
+              :title="groupDialog.ownerDisplayName || groupDialog.ref.ownerId"
               @click="showUserDialog(groupDialog.ref.ownerId)"
-              v-text="groupDialog.ownerDisplayName || groupDialog.ref.ownerId"
-            ></span>
+            >
+              {{ groupDialog.ownerDisplayName || groupDialog.ref.ownerId }}
+            </button>
           </div>
           <div class="ml-2 flex shrink-0 items-center justify-end gap-2">
             <template v-if="groupDialog.inGroup && groupDialog.ref?.myMember">
@@ -335,10 +326,9 @@
 </template>
 
 <script setup lang="ts">
-import { Bookmark, BookmarkCheck, Check, Copy, Image, Info, MessageSquare, X } from "lucide-vue-next";
+import { Bookmark, BookmarkCheck, Check, Copy, Info, MessageSquare, X } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
-import { ref, watch } from "vue";
 import Button from "@/components/ui/button/Button.vue";
 import Badge from "../../ui/badge/Badge.vue";
 import GroupDialogActionsMenu from "./GroupDialogActionsMenu.vue";
@@ -348,7 +338,7 @@ import { formatDateFilter } from "../../../coordinators/date-coordinator";
 import { getFaviconUrl } from "../../../shared/utils/url-utils";
 import { languageClass } from "../../../shared/utils/user";
 import { timeAgo } from "../../../shared/utils/base/format";
-import { useGalleryStore } from "../../../stores/gallery";
+import DialogImagePreview from "../DialogImagePreview.vue";
 import { useGroupStore } from "../../../stores/group";
 import { useUserStore } from "../../../stores/user";
 import { showUserDialog } from "../../../coordinators/user-coordinator";
@@ -362,18 +352,6 @@ defineProps<{
 const { t } = useI18n();
 const { groupDialog } = storeToRefs(useGroupStore());
 const { currentUser } = storeToRefs(useUserStore());
-const { showFullscreenImageDialog } = useGalleryStore();
-
-const imageError = ref(false);
-const bannerError = ref(false);
-
-watch(
-  () => groupDialog.value.id,
-  () => {
-    imageError.value = false;
-    bannerError.value = false;
-  }
-);
 
 const { setGroupRepresentation, clearGroupRepresentation, cancelGroupRequest, joinGroup } = useGroupMembershipActions({
   t,

@@ -1,37 +1,31 @@
 <template>
-  <div class="flex-none w-77 pr-4 overflow-y-auto">
+  <div class="x-dialog-summary">
     <div class="rounded-xl bg-(--profile-card) overflow-hidden flex flex-col">
-      <div class="relative aspect-4/3">
-        <img
-          v-if="!imageError"
-          :src="avatarDialog.ref.thumbnailImageUrl"
-          class="absolute inset-0 size-full cursor-pointer object-cover"
-          loading="lazy"
-          @click="showFullscreenImageDialog(avatarDialog.ref.imageUrl ?? '')"
-          @error="imageError = true"
-        />
-        <div v-else class="absolute inset-0 flex items-center justify-center bg-muted">
-          <Image class="size-8 text-muted-foreground" />
-        </div>
+      <div class="relative aspect-16/7 sm:aspect-4/3">
+        <DialogImagePreview :src="avatarDialog.ref.thumbnailImageUrl" :image-url="avatarDialog.ref.imageUrl" :alt="avatarDialog.ref.name || avatarDialog.id" />
       </div>
       <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 p-3">
         <div class="contents">
           <div class="col-start-1 row-start-1 overflow-hidden">
-            <span
-              class="flex flex-wrap font-bold cursor-pointer wrap-anywhere"
-              :title="avatarDialog.ref.name || avatarDialog.id"
-              @click="copyToClipboard(avatarDialog.ref.name ?? '')"
-              v-text="avatarDialog.ref.name || avatarDialog.id"
-            ></span>
+            <button
+              type="button"
+              class="min-h-6 max-w-full cursor-pointer text-left font-bold wrap-anywhere"
+              :title="`${t('common.actions.copy')} ${avatarDialog.ref.name || avatarDialog.id}`"
+              @click="copyToClipboard(avatarDialog.ref.name || avatarDialog.id)"
+            >
+              {{ avatarDialog.ref.name || avatarDialog.id }}
+            </button>
           </div>
-          <div class="col-start-1 row-start-2 flex flex-col gap-1">
-            <div>
-              <span
-                class="flex flex-wrap cursor-pointer x-grey font-mono text-xs max-w-30"
-                @click="showUserDialog(avatarDialog.ref.authorId)"
-                v-text="avatarDialog.ref.authorName || avatarDialog.ref.authorId"
-              />
-            </div>
+          <div class="col-start-1 row-start-2 min-w-0">
+            <button
+              type="button"
+              class="x-text-link x-grey font-mono text-xs"
+              :disabled="!avatarDialog.ref.authorId"
+              :title="avatarDialog.ref.authorName || avatarDialog.ref.authorId"
+              @click="showUserDialog(avatarDialog.ref.authorId)"
+            >
+              {{ avatarDialog.ref.authorName || avatarDialog.ref.authorId }}
+            </button>
           </div>
           <AvatarDialogBadges />
         </div>
@@ -121,8 +115,8 @@
 </template>
 
 <script setup lang="ts">
-import { Copy, Image, Info } from "lucide-vue-next";
-import { computed, ref, watch } from "vue";
+import { Copy, Info } from "lucide-vue-next";
+import { computed } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import Button from "@/components/ui/button/Button.vue";
@@ -130,7 +124,7 @@ import AvatarDialogBadges from "./AvatarDialogBadges.vue";
 import AvatarDialogActions from "./AvatarDialogActions.vue";
 import { useAuthStore } from "../../../stores/auth";
 import { useAvatarStore } from "../../../stores/avatar";
-import { useGalleryStore } from "../../../stores/gallery";
+import DialogImagePreview from "../DialogImagePreview.vue";
 import { compareUnityVersion } from "../../../shared/utils/avatar";
 import { copyToClipboard } from "../../../shared/utils/app-actions";
 import { formatDateFilter } from "../../../coordinators/date-coordinator";
@@ -141,17 +135,7 @@ defineEmits<{ command: [command: string] }>();
 
 const { avatarDialog } = storeToRefs(useAvatarStore());
 const authStore = useAuthStore();
-const { showFullscreenImageDialog } = useGalleryStore();
 const { t } = useI18n();
-
-const imageError = ref(false);
-
-watch(
-  () => avatarDialog.value.id,
-  () => {
-    imageError.value = false;
-  }
-);
 
 const avatarTags = computed(() => {
   return avatarDialog.value.ref.tags
