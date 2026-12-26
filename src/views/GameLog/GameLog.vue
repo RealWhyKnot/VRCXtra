@@ -26,7 +26,7 @@
             </template>
             <template #filters>
               <Select multiple :model-value="Array.isArray(gameLogTable.filter) ? gameLogTable.filter : []" @update:model-value="handleGameLogFilterChange">
-                <SelectTrigger size="sm" class="min-w-28 max-w-full flex-1">
+                <SelectTrigger size="sm" class="min-w-24 max-w-full flex-1" :aria-label="t('view.game_log.filter_placeholder')">
                   <SelectValue :placeholder="t('view.game_log.filter_placeholder')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -42,7 +42,7 @@
                 :maxlength="100"
                 :placeholder="t('view.game_log.creator_placeholder')"
                 size="sm"
-                class="w-32 max-w-full min-w-0 shrink-0"
+                class="min-w-28 flex-1"
                 clearable
                 data-testid="gamelog-filter-creator"
                 @update:model-value="handleCreatorInput"
@@ -53,7 +53,7 @@
                 :maxlength="100"
                 :placeholder="t('view.game_log.participant_placeholder')"
                 size="sm"
-                class="w-32 max-w-full min-w-0 shrink-0"
+                class="min-w-28 flex-1"
                 clearable
                 data-testid="gamelog-filter-participant"
                 @update:model-value="handleParticipantInput"
@@ -68,7 +68,7 @@
               <InputGroupField
                 v-model="gameLogTable.search"
                 size="sm"
-                class="min-w-32 max-w-full flex-[0.4]"
+                class="min-w-32 flex-[1.25]"
                 :placeholder="t('view.game_log.search_placeholder')"
                 clearable
                 @keyup.enter="lookupGameLog"

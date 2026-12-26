@@ -161,8 +161,7 @@ const handleSelect = (value: DashboardPanelValue | null) => {
   justify-content: center;
 }
 
-.dashboard-panel :deep(.dt-pagination-sizes),
-.dashboard-panel :deep(.dt-pagination-spacer) {
+.dashboard-panel :deep(.dt-pagination-sizes) {
   display: none;
 }
 

@@ -10,7 +10,7 @@ import { formatDateFilter } from "../../coordinators/date-coordinator";
 import { getFaviconUrl } from "../../shared/utils/url-utils";
 import { openExternalLink } from "../../shared/utils/app-actions";
 import { replaceBioSymbols } from "../../shared/utils/base/string";
-import { statusClass } from "../../shared/utils/user";
+import { statusClass, userStatusKey } from "../../shared/utils/user";
 import { timeToText } from "../../shared/utils/base/format";
 import { i18n } from "../../plugins/i18n";
 import { useGalleryStore } from "../../stores/gallery";
@@ -33,6 +33,15 @@ const getFriendStore = (): FeedFriendStore => {
   friendStore ??= useFriendStore();
   return friendStore;
 };
+
+function statusText(status: string | null, description: string | null) {
+  return description?.trim() ? description : t(userStatusKey(status));
+}
+
+function statusIcon(status: string | null) {
+  const label = t(userStatusKey(status));
+  return <i role="img" class={["x-user-status", "shrink-0", statusClass(status ?? undefined)]} aria-label={label} title={label} />;
+}
 
 export const expandedRow = ({ row }: { row: { original: FeedRow } }) => {
   const original = row.original;
@@ -79,61 +88,38 @@ export const expandedRow = ({ row }: { row: { original: FeedRow } }) => {
   }
 
   if (original.type === "Avatar") {
+    const previous = avatarImage(original.previousCurrentAvatarThumbnailImageUrl, original.previousCurrentAvatarImageUrl);
+    const current = avatarImage(original.currentAvatarThumbnailImageUrl, original.currentAvatarImageUrl);
+    const preview = (src: string, fullUrl: string, name = "", ownerId = "") => (
+      <div class="w-40 min-w-0">
+        <button
+          type="button"
+          class="block w-full cursor-zoom-in overflow-hidden rounded-md bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label={name || t("view.feed.filters.Avatar")}
+          onClick={() => showFullscreenImageDialog(fullUrl || src, "")}
+        >
+          <img src={src} alt="" class="aspect-4/3 w-full object-cover" loading="lazy" />
+        </button>
+        <AvatarInfo imageurl={src} userid={original.userId ?? ""} hintownerid={ownerId} hintavatarname={name} />
+      </div>
+    );
     return (
-      <div class="pl-5 text-sm">
-        <div class="flex items-center">
-          <div class="inline-block align-top w-40">
-            {original.previousCurrentAvatarThumbnailImageUrl ? (
-              <>
-                <img
-                  src={original.previousCurrentAvatarThumbnailImageUrl}
-                  class="cursor-pointer h-30 w-40 rounded pointer"
-                  loading="lazy"
-                  onClick={() => showFullscreenImageDialog(original.previousCurrentAvatarImageUrl ?? "", "")}
-                />
-                <br />
-                <AvatarInfo imageurl={original.previousCurrentAvatarThumbnailImageUrl} userid={original.userId ?? ""} />
-              </>
-            ) : null}
-          </div>
-          <span class="mx-2">
-            <ArrowRight />
-          </span>
-          <div class="inline-block align-top w-40">
-            {original.currentAvatarThumbnailImageUrl ? (
-              <>
-                <img
-                  src={original.currentAvatarThumbnailImageUrl}
-                  class="cursor-pointer h-30 w-40 rounded pointer"
-                  loading="lazy"
-                  onClick={() => showFullscreenImageDialog(original.currentAvatarImageUrl ?? "", "")}
-                />
-                <br />
-                <AvatarInfo
-                  imageurl={original.currentAvatarThumbnailImageUrl}
-                  userid={original.userId ?? ""}
-                  hintownerid={original.ownerId ?? ""}
-                  hintavatarname={original.avatarName ?? ""}
-                />
-              </>
-            ) : null}
-          </div>
-        </div>
+      <div class="flex items-center gap-2 pl-5 text-sm">
+        {previous ? preview(previous, original.previousCurrentAvatarImageUrl ?? "") : null}
+        {previous && current ? <ArrowRight class="shrink-0" /> : null}
+        {current ? preview(current, original.currentAvatarImageUrl ?? "", original.avatarName ?? "", original.ownerId ?? "") : null}
       </div>
     );
   }
 
   if (original.type === "Status") {
     return (
-      <div class="flex items-center pl-5 text-sm">
-        <i class={["x-user-status", statusClass(original.previousStatus ?? undefined)]}></i>
-        <span class="ml-1">{original.previousStatusDescription}</span>
-        <br />
-        <span class="mx-2">
-          <ArrowRight />
-        </span>
-        <i class={["x-user-status", statusClass(original.status ?? undefined), "mx-1"]}></i>
-        <span>{original.statusDescription}</span>
+      <div class="flex items-center gap-2 pl-5 text-sm whitespace-normal wrap-anywhere">
+        {statusIcon(original.previousStatus)}
+        <span>{statusText(original.previousStatus, original.previousStatusDescription)}</span>
+        <ArrowRight class="shrink-0 text-muted-foreground" />
+        {statusIcon(original.status)}
+        <span>{statusText(original.status, original.statusDescription)}</span>
       </div>
     );
   }
@@ -141,22 +127,26 @@ export const expandedRow = ({ row }: { row: { original: FeedRow } }) => {
   if (!isBioRow(original)) return null;
   const links = getBioLinksDifference(toLinkList(original.previousBioLinks), toLinkList(original.bioLinks));
   return (
-    <div class="pl-5 text-sm">
-      <div class="mb-2 flex w-fit items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1 text-xs text-muted-foreground">
-        <Info class="size-3.5 shrink-0" />
+    <div class="pl-5 text-sm whitespace-normal wrap-anywhere">
+      <div class="mb-2 flex w-fit max-w-full items-start gap-1.5 rounded-md bg-muted/50 px-2 py-1 text-xs text-muted-foreground">
+        <Info class="mt-px size-3.5 shrink-0" />
         <span>{t("view.feed.bio_time_inaccurate")}</span>
       </div>
       <pre
-        class="text-xs leading-5.5 whitespace-pre-wrap font-[inherit]"
+        class="text-[13px] leading-5.5 whitespace-pre-wrap wrap-anywhere font-[inherit]"
         innerHTML={formatDifference(replaceBioSymbols(original.previousBio), replaceBioSymbols(original.bio))}
       ></pre>
       {links.length ? (
         <div class="mt-1 flex flex-col gap-0.5 text-xs">
           {links.map(({ link, className }) => (
-            <span class="flex items-center gap-1 cursor-pointer" onClick={() => openExternalLink(link)}>
-              <img src={getFaviconUrl(link)} class="size-4" loading="lazy" />
-              <span class={className}>{link}</span>
-            </span>
+            <button
+              type="button"
+              class="flex w-fit max-w-full cursor-pointer items-center gap-1 text-left hover:underline"
+              onClick={() => openExternalLink(link)}
+            >
+              <img src={getFaviconUrl(link)} alt="" class="size-4" loading="lazy" />
+              <span class={["whitespace-normal wrap-anywhere", className]}>{link}</span>
+            </button>
           ))}
         </div>
       ) : null}
@@ -164,25 +154,54 @@ export const expandedRow = ({ row }: { row: { original: FeedRow } }) => {
   );
 };
 
+function avatarImage(preferred: string | null | undefined, fallback: string | null | undefined) {
+  if (preferred) return preferred;
+  return fallback ?? "";
+}
+
+function hasDetails(row: FeedRow) {
+  switch (row.type) {
+    case "Online":
+    case "Offline":
+      return !!row.location;
+    case "GPS":
+      return Boolean(row.location) || Boolean(row.previousLocation);
+    case "Avatar":
+      return (
+        Boolean(avatarImage(row.currentAvatarThumbnailImageUrl, row.currentAvatarImageUrl)) ||
+        Boolean(avatarImage(row.previousCurrentAvatarThumbnailImageUrl, row.previousCurrentAvatarImageUrl))
+      );
+    case "Status":
+      return [row.status, row.statusDescription, row.previousStatus, row.previousStatusDescription].some(Boolean);
+    case "Bio":
+      return [row.bio, row.previousBio, row.bioLinks.length, row.previousBioLinks.length].some(Boolean);
+  }
+}
+
 export const columns: FeedColumn[] = [
   {
     id: "expander",
     header: () => null,
     enableSorting: false,
-    size: 20,
-    minSize: 0,
-    maxSize: 20,
+    size: 32,
+    minSize: 32,
+    maxSize: 32,
+    enableResizing: false,
     meta: {
+      class: "px-1! text-center",
       expandedRow,
     },
     cell: ({ row }) => {
-      if (!row.getCanExpand()) {
+      if (!row.getCanExpand() || !hasDetails(row.original)) {
         return null;
       }
       return (
         <button
           type="button"
-          class="inline-flex h-6 items-center justify-center text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+          class="inline-flex size-6 cursor-pointer items-center justify-center rounded-sm align-middle text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground"
+          aria-label={t("common.actions.view_details")}
+          aria-expanded={row.getIsExpanded()}
+          title={t("common.actions.view_details")}
           onClick={(event) => {
             event.stopPropagation();
             row.toggleExpanded();
@@ -195,10 +214,10 @@ export const columns: FeedColumn[] = [
   },
   {
     accessorKey: "created_at",
-    size: 140,
+    size: 112,
     meta: { label: () => t("table.feed.date") },
     header: ({ column }) => (
-      <Button variant="ghost" class="pl-0!" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
+      <Button variant="ghost" size="sm" class="px-0!" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
         {t("table.feed.date")}
         <ArrowUpDown class="ml-1 h-4 w-4" />
       </Button>
@@ -211,7 +230,7 @@ export const columns: FeedColumn[] = [
       return (
         <Tooltip>
           <TooltipTrigger asChild>
-            <span>{shortText}</span>
+            <span class="tabular-nums text-muted-foreground">{shortText}</span>
           </TooltipTrigger>
           <TooltipContent side="right">
             <span>{longText}</span>
@@ -222,33 +241,26 @@ export const columns: FeedColumn[] = [
   },
   {
     accessorKey: "type",
-    size: 130,
+    size: 88,
     header: () => t("table.feed.type"),
     meta: { label: () => t("table.feed.type") },
-    cell: ({ row }) => {
-      const type = row.original.type;
-      return (
-        <div>
-          <Badge variant="outline" class="text-muted-foreground">
-            {t(`view.feed.filters.${type}`)}
-          </Badge>
-        </div>
-      );
-    },
+    cell: ({ row }) => <span class="text-muted-foreground">{t(`view.feed.filters.${row.original.type}`)}</span>,
   },
   {
     accessorKey: "displayName",
-    size: 190,
+    size: 152,
     header: () => t("table.feed.user"),
     meta: { label: () => t("table.feed.user") },
     cell: ({ row }) => {
       const original = row.original;
-      const friend = original.userId === null ? undefined : getFriendStore().friends.get(original.userId);
+      if (!original.userId) return original.displayName;
+      const friend = getFriendStore().friends.get(original.userId);
+      const displayName = original.displayName?.trim() ? original.displayName : original.userId;
       return (
-        <UserContextMenu userId={original.userId ?? ""} state={friend?.state ?? ""} location={friend?.ref?.location ?? ""}>
-          <span class="cursor-pointer pr-2.5" onClick={() => showUserDialog(original.userId)}>
-            {original.displayName}
-          </span>
+        <UserContextMenu userId={original.userId} state={friend?.state ?? ""} location={friend?.ref?.location ?? ""}>
+          <button type="button" class="x-text-link" title={displayName} onClick={() => showUserDialog(original.userId)}>
+            {displayName}
+          </button>
         </UserContextMenu>
       );
     },
@@ -260,6 +272,7 @@ export const columns: FeedColumn[] = [
     minSize: 100,
     meta: {
       stretch: true,
+      thClass: "whitespace-normal wrap-anywhere leading-tight",
       label: () => t("table.feed.detail"),
     },
     cell: ({ row }) => renderFeedDetail(row.original),
@@ -267,18 +280,17 @@ export const columns: FeedColumn[] = [
 ];
 
 export function renderFeedDetail(original: FeedRow) {
-  if (original.type === "GPS") {
+  if (original.type === "GPS" || original.type === "Offline" || original.type === "Online") {
     return original.location ? (
       <div class="w-full min-w-0 truncate">
-        <Location location={original.location} hint={original.worldName ?? ""} grouphint={original.groupName ?? ""} enableContextMenu disableTooltip />
-      </div>
-    ) : null;
-  }
-
-  if (original.type === "Offline" || original.type === "Online") {
-    return original.location ? (
-      <div class="w-full min-w-0 truncate">
-        <Location location={original.location} hint={original.worldName ?? ""} grouphint={original.groupName ?? ""} enableContextMenu disableTooltip />
+        <Location
+          location={original.location}
+          hint={original.worldName ?? ""}
+          grouphint={original.groupName ?? ""}
+          enableContextMenu
+          disableTooltip
+          hasFullTextTooltip
+        />
       </div>
     ) : null;
   }
@@ -286,20 +298,19 @@ export function renderFeedDetail(original: FeedRow) {
   if (original.type === "Status") {
     if (original.statusDescription === original.previousStatusDescription) {
       return (
-        <div class="flex items-center">
-          <i class={["x-user-status", statusClass(original.previousStatus ?? undefined)]}></i>
-          <span class="mx-2">
-            <ArrowRight />
-          </span>
-          <i class={["x-user-status", statusClass(original.status ?? undefined)]}></i>
+        <div class="flex items-center gap-2">
+          {statusIcon(original.previousStatus)}
+          <ArrowRight class="shrink-0 text-muted-foreground" />
+          {statusIcon(original.status)}
         </div>
       );
     }
 
+    const description = statusText(original.status, original.statusDescription);
     return (
-      <div class="w-full min-w-0 truncate">
-        <i style="display:-webkit-inline-box" class={["x-user-status", "mr-2", statusClass(original.status ?? undefined)]}></i>
-        <span style="display:-webkit-inline-box">{original.statusDescription}</span>
+      <div class="flex min-w-0 items-center gap-2" title={description}>
+        {statusIcon(original.status)}
+        <span class="truncate">{description}</span>
       </div>
     );
   }
@@ -308,7 +319,7 @@ export function renderFeedDetail(original: FeedRow) {
     return (
       <div class="w-full min-w-0 truncate">
         <AvatarInfo
-          imageurl={original.currentAvatarImageUrl ?? ""}
+          imageurl={avatarImage(original.currentAvatarImageUrl, original.currentAvatarThumbnailImageUrl)}
           userid={original.userId ?? ""}
           hintownerid={original.ownerId ?? ""}
           hintavatarname={original.avatarName ?? ""}
@@ -318,7 +329,12 @@ export function renderFeedDetail(original: FeedRow) {
   }
 
   if (!isBioRow(original)) return null;
-  return <span class="block w-full min-w-0 truncate">{replaceBioSymbols(original.bio)}</span>;
+  const bio = replaceBioSymbols(original.bio);
+  return (
+    <span class="block w-full min-w-0 truncate" title={bio}>
+      {bio}
+    </span>
+  );
 }
 
 function isBioRow(row: FeedRow): row is FeedBioRow {

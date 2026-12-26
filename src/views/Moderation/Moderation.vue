@@ -12,7 +12,7 @@
         <LogTableToolbar v-model:search="playerModerationSearch" :search-placeholder="t('view.moderation.search_placeholder')">
           <template #filters>
             <Select multiple :model-value="playerModerationTypeFilter" @update:model-value="setPlayerModerationTypeFilter">
-              <SelectTrigger class="w-full flex-1">
+              <SelectTrigger size="sm" class="min-w-32 flex-1" :aria-label="t('view.moderation.filter_placeholder')">
                 <SelectValue :placeholder="t('view.moderation.filter_placeholder')" />
               </SelectTrigger>
               <SelectContent>

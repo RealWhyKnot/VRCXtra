@@ -299,8 +299,8 @@ function loadMoreSegments() {
   void gameLogStore.loadMoreSessionsSegments().catch(logFailure("Failed to load more game log sessions:"));
 }
 
-watch([sessionsDateFrom, sessionsDateTo], () => {
-  syncDateRangeFromStore();
+watch([datePopoverOpen, sessionsDateFrom, sessionsDateTo], ([isOpen]) => {
+  if (isOpen) syncDateRangeFromStore();
 });
 
 watch([sessionsSearch, sessionsDateFrom, sessionsDateTo], () => {
@@ -316,8 +316,6 @@ watch(
   },
   { immediate: true }
 );
-
-syncDateRangeFromStore();
 
 useIntersectionObserver(
   sentinelRef,

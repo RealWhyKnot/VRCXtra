@@ -1,26 +1,30 @@
 <template>
   <div :class="['flex flex-col min-w-0 data-table', autoHeight && 'flex-1 min-h-0 overflow-hidden']">
-    <div v-if="$slots['toolbar']" class="mb-2">
+    <div v-if="$slots['toolbar']" class="@container/toolbar mb-2 min-w-0">
       <slot name="toolbar"></slot>
     </div>
 
-    <div :class="['rounded-md border', autoHeight && 'flex-1 min-h-0 flex flex-col overflow-hidden']">
-      <div ref="tableScrollRef" :class="['max-w-full overflow-auto relative', autoHeight && 'flex-1 min-h-0']" :style="tableStyle">
+    <div :class="['rounded-md', autoHeight && 'flex-1 min-h-0 flex flex-col overflow-hidden']">
+      <div
+        ref="tableScrollRef"
+        :class="['relative max-w-full scroll-pt-10 overflow-auto overscroll-contain', autoHeight && 'flex-1 min-h-0']"
+        :style="tableStyle"
+      >
         <Table :class="tableClassValue" :style="tableElementStyle">
           <colgroup>
             <col v-for="col in table.getVisibleLeafColumns()" :key="col.id" :style="getColStyle(col)" />
           </colgroup>
-          <ContextMenu v-if="showHeaderContextMenu">
-            <ContextMenuTrigger as-child>
+          <ContextMenu>
+            <ContextMenuTrigger as-child :disabled="!showHeaderContextMenu">
               <TableHeader>
                 <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
                   <template v-if="effectiveColumnReorder">
                     <DragDropProvider :key="dndContextKey" @drag-end="onHeaderDragEnd">
-                      <template v-for="(header, hIdx) in headerGroup.headers" :key="header.id">
+                      <template v-for="header in headerGroup.headers" :key="header.id">
                         <SortableTableHead
-                          v-if="isReorderable(header)"
+                          v-if="reorderableIndexes.has(header.column.id)"
                           :header="header"
-                          :index="reorderableIndex(headerGroup.headers, hIdx)"
+                          :index="reorderableIndexes.get(header.column.id) ?? 0"
                           :header-class="getHeaderClass(header)"
                           :pinned-style="getPinnedStyle(header.column)"
                         />
@@ -58,7 +62,7 @@
                 </TableRow>
               </TableHeader>
             </ContextMenuTrigger>
-            <ContextMenuContent class="w-48">
+            <ContextMenuContent v-if="showHeaderContextMenu" class="w-48">
               <ContextMenuCheckboxItem
                 v-for="col in toggleableColumns"
                 :key="col.id"
@@ -69,98 +73,19 @@
                 {{ resolveHeaderLabel(col) }}
               </ContextMenuCheckboxItem>
               <template v-if="tcColumnOrderLocked != null">
-                <ContextMenuSeparator />
+                <ContextMenuSeparator v-if="toggleableColumns.length" />
                 <ContextMenuCheckboxItem :model-value="tcColumnOrderLocked" @select.prevent @update:model-value="setColumnOrderLocked">
                   {{ t("table.header_menu.lock_column_order") }}
                 </ContextMenuCheckboxItem>
               </template>
               <template v-if="tcResetAll">
-                <ContextMenuSeparator />
+                <ContextMenuSeparator v-if="toggleableColumns.length || tcColumnOrderLocked != null" />
                 <ContextMenuItem inset @select="tcResetAll">
                   {{ t("table.header_menu.reset_all") }}
                 </ContextMenuItem>
               </template>
             </ContextMenuContent>
           </ContextMenu>
-          <ContextMenu v-else-if="showHeaderContextMenuNoVisibility">
-            <ContextMenuTrigger as-child>
-              <TableHeader>
-                <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
-                  <template v-if="effectiveColumnReorder">
-                    <DragDropProvider :key="dndContextKey" @drag-end="onHeaderDragEnd">
-                      <template v-for="(header, hIdx) in headerGroup.headers" :key="header.id">
-                        <SortableTableHead
-                          v-if="isReorderable(header)"
-                          :header="header"
-                          :index="reorderableIndex(headerGroup.headers, hIdx)"
-                          :header-class="getHeaderClass(header)"
-                          :pinned-style="getPinnedStyle(header.column)"
-                        />
-                        <TableHead v-else :class="getHeaderClass(header)" :style="getPinnedStyle(header.column)">
-                          <template v-if="!header.isPlaceholder">
-                            <FlexRender :render="header.column.columnDef.header" :props="header.getContext()" />
-                            <div
-                              v-if="header.column.getCanResize?.()"
-                              class="absolute right-0 top-0 h-full w-2 cursor-col-resize touch-none select-none opacity-0 transition-opacity group-hover:opacity-100"
-                              @mousedown.stop="header.getResizeHandler?.()($event)"
-                              @touchstart.stop="header.getResizeHandler?.()($event)"
-                            >
-                              <div class="absolute right-0 top-0 h-full w-px bg-border dark:bg-border dark:brightness-[2]" />
-                            </div>
-                          </template>
-                        </TableHead>
-                      </template>
-                    </DragDropProvider>
-                  </template>
-                  <template v-else>
-                    <TableHead v-for="header in headerGroup.headers" :key="header.id" :class="getHeaderClass(header)" :style="getPinnedStyle(header.column)">
-                      <template v-if="!header.isPlaceholder">
-                        <FlexRender :render="header.column.columnDef.header" :props="header.getContext()" />
-                        <div
-                          v-if="header.column.getCanResize?.()"
-                          class="absolute right-0 top-0 h-full w-2 cursor-col-resize touch-none select-none opacity-0 transition-opacity group-hover:opacity-100"
-                          @mousedown.stop="header.getResizeHandler?.()($event)"
-                          @touchstart.stop="header.getResizeHandler?.()($event)"
-                        >
-                          <div class="absolute right-0 top-0 h-full w-px bg-border dark:bg-border dark:brightness-[2]" />
-                        </div>
-                      </template>
-                    </TableHead>
-                  </template>
-                </TableRow>
-              </TableHeader>
-            </ContextMenuTrigger>
-            <ContextMenuContent class="w-48">
-              <template v-if="tcColumnOrderLocked != null">
-                <ContextMenuCheckboxItem :model-value="tcColumnOrderLocked" @select.prevent @update:model-value="setColumnOrderLocked">
-                  {{ t("table.header_menu.lock_column_order") }}
-                </ContextMenuCheckboxItem>
-              </template>
-              <template v-if="tcResetAll">
-                <ContextMenuSeparator v-if="tcColumnOrderLocked != null" />
-                <ContextMenuItem inset @select="tcResetAll">
-                  {{ t("table.header_menu.reset_all") }}
-                </ContextMenuItem>
-              </template>
-            </ContextMenuContent>
-          </ContextMenu>
-          <TableHeader v-else>
-            <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
-              <TableHead v-for="header in headerGroup.headers" :key="header.id" :class="getHeaderClass(header)" :style="getPinnedStyle(header.column)">
-                <template v-if="!header.isPlaceholder">
-                  <FlexRender :render="header.column.columnDef.header" :props="header.getContext()" />
-                  <div
-                    v-if="header.column.getCanResize?.()"
-                    class="absolute right-0 top-0 h-full w-2 cursor-col-resize touch-none select-none opacity-0 transition-opacity group-hover:opacity-100"
-                    @mousedown.stop="header.getResizeHandler?.()($event)"
-                    @touchstart.stop="header.getResizeHandler?.()($event)"
-                  >
-                    <div class="absolute right-0 top-0 h-full w-px bg-border dark:bg-border dark:brightness-[2]" />
-                  </div>
-                </template>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
           <TableBody>
             <template v-if="table.getRowModel().rows?.length">
               <template v-for="row in table.getRowModel().rows" :key="row.id">
@@ -207,38 +132,61 @@
       </div>
     </div>
 
-    <div v-if="showPagination" class="dt-pagination mt-4 flex w-full items-center gap-3 mb-1">
-      <div v-if="pageSizes.length" class="dt-pagination-sizes inline-flex items-center flex-1 justify-end gap-2">
-        <span class="text-xs text-muted-foreground truncate">{{ t("table.pagination.rows_per_page") }}</span>
+    <div
+      v-if="showPagination && totalItems > 0"
+      class="dt-pagination @container/pager mt-2 flex w-full flex-wrap items-center justify-between gap-2 tabular-nums"
+    >
+      <div v-if="pageSizes.length" class="dt-pagination-sizes inline-flex items-center gap-2">
+        <span class="hidden text-[13px] text-muted-foreground @min-[42rem]/pager:inline">{{ t("table.pagination.rows_per_page") }}</span>
         <Select v-model="pageSizeValue">
-          <SelectTrigger size="sm">
+          <SelectTrigger size="sm" :aria-label="t('table.pagination.rows_per_page')">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem v-for="size in pageSizes" :key="String(size)" :value="String(size)">
-              {{ size }}
-            </SelectItem>
+            <SelectItem v-for="size in pageSizes" :key="size" :value="String(size)">{{ size }}</SelectItem>
           </SelectContent>
         </Select>
       </div>
-      <Pagination v-model:page="currentPage" :total="totalItems" :items-per-page="pageSizeProxy" :sibling-count="1" show-edges class="flex-none">
+      <Pagination
+        v-if="totalItems > pageSizeProxy"
+        v-slot="{ pageCount }"
+        v-model:page="currentPage"
+        :total="totalItems"
+        :items-per-page="pageSizeProxy"
+        :sibling-count="1"
+        show-edges
+        :class="{ 'mx-auto': !pageSizes.length }"
+      >
         <PaginationContent v-slot="{ items }">
-          <PaginationPrevious />
+          <PaginationFirst size="icon-sm" class="hidden @min-[18rem]/pager:inline-flex @min-[28rem]/pager:hidden" :aria-label="t('table.pagination.first')">
+            <ChevronsLeft />
+          </PaginationFirst>
+          <PaginationPrevious size="sm" class="@max-[48rem]/pager:size-8 @max-[48rem]/pager:[&>span]:hidden" :aria-label="t('table.pagination.previous')" />
+          <span class="px-2 whitespace-nowrap @min-[28rem]/pager:hidden">{{ currentPage }} / {{ pageCount }}</span>
           <template v-for="(item, index) in items" :key="item.type === 'page' ? `page-${item.value}` : `ellipsis-${index}`">
-            <PaginationItem v-if="item.type === 'page'" :value="item.value" :is-active="item.value === currentPage">
+            <PaginationItem
+              v-if="item.type === 'page'"
+              size="icon-sm"
+              class="hidden w-auto min-w-8 px-1 @min-[28rem]/pager:inline-flex"
+              :value="item.value"
+              :is-active="item.value === currentPage"
+            >
               {{ item.value }}
             </PaginationItem>
-            <PaginationEllipsis v-else />
+            <PaginationEllipsis v-else class="hidden size-8 @min-[28rem]/pager:flex" />
           </template>
-          <PaginationNext />
+          <PaginationNext size="sm" class="@max-[48rem]/pager:size-8 @max-[48rem]/pager:[&>span]:hidden" :aria-label="t('table.pagination.next')" />
+          <PaginationLast size="icon-sm" class="hidden @min-[18rem]/pager:inline-flex @min-[28rem]/pager:hidden" :aria-label="t('table.pagination.last')">
+            <ChevronsRight />
+          </PaginationLast>
         </PaginationContent>
       </Pagination>
-      <div class="dt-pagination-spacer flex-1"></div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts" generic="TData extends RowData">
+import { ChevronsLeft, ChevronsRight } from "lucide-vue-next";
 import { computed, nextTick, ref, watch, type CSSProperties } from "vue";
 import { DragDropProvider, type DragEndEvent } from "@dnd-kit/vue";
 import { FlexRender, type RowData, type SortingState } from "@tanstack/vue-table";
@@ -258,6 +206,8 @@ import ContextMenuTrigger from "../context-menu/ContextMenuTrigger.vue";
 import Pagination from "../pagination/Pagination.vue";
 import PaginationContent from "../pagination/PaginationContent.vue";
 import PaginationEllipsis from "../pagination/PaginationEllipsis.vue";
+import PaginationFirst from "../pagination/PaginationFirst.vue";
+import PaginationLast from "../pagination/PaginationLast.vue";
 import PaginationItem from "../pagination/PaginationItem.vue";
 import PaginationNext from "../pagination/PaginationNext.vue";
 import PaginationPrevious from "../pagination/PaginationPrevious.vue";
@@ -272,7 +222,7 @@ import SelectContent from "../select/SelectContent.vue";
 import SelectItem from "../select/SelectItem.vue";
 import SelectTrigger from "../select/SelectTrigger.vue";
 import SelectValue from "../select/SelectValue.vue";
-import { asRecord, getColStyle, getToggleableColumns, isReorderable as isReorderableHelper, isSpacer, resolveHeaderLabel } from "./data-table-helpers.ts";
+import { asRecord, getColStyle, getToggleableColumns, isReorderable, isSpacer, resolveHeaderLabel } from "./data-table-helpers.ts";
 
 import DataTableEmpty from "./DataTableEmpty.vue";
 import SortableTableHead from "./SortableTableHead.vue";
@@ -337,8 +287,6 @@ const setColumnOrderLocked = (isLocked: boolean) => {
 };
 
 const showHeaderContextMenu = computed(() => props.enableColumnVisibility || tcResetAll.value !== null || tcColumnOrderLocked.value != null);
-
-const showHeaderContextMenuNoVisibility = computed(() => !props.enableColumnVisibility && (tcResetAll.value !== null || tcColumnOrderLocked.value != null));
 
 const effectiveColumnReorder = computed(() => props.enableColumnReorder && tcColumnOrderLocked.value !== true);
 
@@ -405,17 +353,13 @@ const getPinnedStyle = (col: ColumnItem) => {
   return { right: `${right}px` };
 };
 
-const isReorderable = (header: HeaderItem | undefined) => isReorderableHelper(header, getPinnedState);
-
-const reorderableIndex = (headers: HeaderItem[], actualIndex: number) => {
-  let sortableIdx = 0;
-  for (let i = 0; i < actualIndex; i++) {
-    if (isReorderable(headers[i])) {
-      sortableIdx++;
-    }
+const reorderableIndexes = computed(() => {
+  const indexes = new Map<string, number>();
+  for (const column of props.table.getVisibleLeafColumns()) {
+    if (isReorderable({ column }, getPinnedState)) indexes.set(column.id, indexes.size);
   }
-  return sortableIdx;
-};
+  return indexes;
+});
 
 const onHeaderDragEnd = (event: DragEndEvent) => {
   if (event.canceled) return;
@@ -425,42 +369,21 @@ const onHeaderDragEnd = (event: DragEndEvent) => {
   const { initialIndex, index } = source;
   if (initialIndex === index) return;
 
-  const allColumns = props.table.getVisibleLeafColumns();
-  const reorderableIds = allColumns
-    .filter((col) => {
-      if (isSpacer(col)) return false;
-      const meta = asRecord(col.columnDef.meta);
-      if (!meta["label"]) return false;
-      if (getPinnedState(col)) return false;
-      if (meta["disableReorder"]) return false;
-      return true;
-    })
-    .map((col) => col.id);
+  const indexes = reorderableIndexes.value;
+  const ordered = [...indexes.keys()];
+  if (initialIndex < 0 || initialIndex >= ordered.length || index < 0 || index >= ordered.length) return;
+  const [moved] = ordered.splice(initialIndex, 1);
+  if (!moved) return;
+  ordered.splice(index, 0, moved);
 
-  const newOrder = [...reorderableIds];
-  const [moved] = newOrder.splice(initialIndex, 1);
-  if (moved === undefined) return;
-  newOrder.splice(index, 0, moved);
-
-  const fixedBefore: string[] = [];
-  const fixedAfter: string[] = [];
-  for (const col of allColumns) {
-    if (!reorderableIds.includes(col.id)) {
-      const colIdx = allColumns.indexOf(col);
-      const firstReorderableIdx = allColumns.findIndex((c) => reorderableIds.includes(c.id));
-      if (colIdx < firstReorderableIdx || firstReorderableIdx === -1) {
-        fixedBefore.push(col.id);
-      } else {
-        fixedAfter.push(col.id);
-      }
-    }
-  }
-
-  const fullOrder = [...fixedBefore, ...newOrder, ...fixedAfter];
+  const fullOrder = props.table.getAllLeafColumns().map(({ id }) => {
+    const position = indexes.get(id);
+    return position === undefined ? id : (ordered[position] ?? id);
+  });
   props.table.setColumnOrder(fullOrder);
 };
 
-const toggleableColumns = computed(() => getToggleableColumns(props.table.getAllLeafColumns()));
+const toggleableColumns = computed(() => (props.enableColumnVisibility ? getToggleableColumns(props.table.getAllLeafColumns()) : []));
 
 const getHeaderClass = (header: HeaderItem) => {
   const column = header.column;
@@ -468,8 +391,8 @@ const getHeaderClass = (header: HeaderItem) => {
   const meta = asRecord(column.columnDef.meta);
   const pinned = getPinnedState(column);
   return joinClasses(
-    "sticky top-0 bg-background dark:bg-sidebar border-b border-border group",
-    pinned ? "z-30" : "z-10",
+    "sticky top-0 bg-muted text-muted-foreground group",
+    pinned ? "z-30" : "z-20",
     isSpacer(column) && "p-0",
     resolveClassValue(meta["class"], header.getContext()),
     resolveClassValue(meta["headerClass"], header.getContext()),
@@ -484,7 +407,7 @@ const getCellClass = (cell: CellItem) => {
   const meta = asRecord(cell.column.columnDef.meta);
   const pinned = getPinnedState(cell.column);
   return joinClasses(
-    pinned && "sticky bg-background z-20",
+    pinned && "sticky bg-background z-10",
     isSpacer(cell.column) && "p-0",
     resolveClassValue(meta["class"], cell.getContext()),
     resolveClassValue(meta["cellClass"], cell.getContext()),
@@ -499,10 +422,7 @@ const handlePageSizeChange = (size: number) => {
   props.table.setPageSize(size);
 };
 
-const pageSizeProxy = computed({
-  get: () => props.table.atoms.pagination.get().pageSize,
-  set: (size: number) => handlePageSizeChange(size),
-});
+const pageSizeProxy = computed(() => props.table.atoms.pagination.get().pageSize);
 
 watch(
   [pageSizeProxy, () => props.pageSizes],

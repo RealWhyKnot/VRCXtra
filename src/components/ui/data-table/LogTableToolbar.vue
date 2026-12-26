@@ -1,5 +1,5 @@
 <template>
-  <div class="mb-2 flex min-w-0 flex-wrap items-center gap-2">
+  <div class="flex min-w-0 flex-wrap items-center gap-2">
     <div v-if="$slots['leading']" class="flex flex-none items-center gap-2">
       <slot name="leading"></slot>
     </div>
@@ -8,14 +8,16 @@
       <InputGroupField
         v-if="searchPlaceholder !== undefined"
         v-model="search"
-        class="min-w-0 flex-[0.4]"
+        size="sm"
+        class="min-w-32 flex-1"
+        :aria-label="searchPlaceholder"
         :placeholder="searchPlaceholder"
         clearable
         @keyup.enter="emit('commitSearch')"
         @change="emit('commitSearch')"
       />
     </slot>
-    <div v-if="$slots['actions']" class="flex flex-none items-center gap-1">
+    <div v-if="$slots['actions']" class="flex max-w-full flex-wrap items-center gap-1">
       <slot name="actions"></slot>
     </div>
   </div>

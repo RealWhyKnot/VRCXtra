@@ -12,7 +12,7 @@
         <LogTableToolbar v-model:search="searchInput" :search-placeholder="t('view.friend_log.search_placeholder')">
           <template #filters>
             <Select multiple :model-value="friendLogTypeFilter" @update:model-value="handleFriendLogFilterChange">
-              <SelectTrigger class="w-full flex-1">
+              <SelectTrigger size="sm" class="min-w-32 flex-1" :aria-label="t('view.friend_log.filter_placeholder')">
                 <SelectValue :placeholder="t('view.friend_log.filter_placeholder')" />
               </SelectTrigger>
               <SelectContent>

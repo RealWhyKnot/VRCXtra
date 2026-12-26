@@ -39,8 +39,11 @@ const { isDragSource } = useSortable({
 <template>
   <TableHead ref="element" :class="[headerClass, isDragSource && 'opacity-50', !disabled && 'cursor-grab active:cursor-grabbing']" :style="pinnedStyle">
     <template v-if="!header.isPlaceholder">
-      <div class="flex items-center">
-        <GripVertical v-if="!disabled" class="size-3.5 shrink-0 text-muted-foreground/50 -ml-1 mr-0.5 hidden group-hover:block transition-opacity" />
+      <div class="flex min-w-0 items-center group-[.text-right]:justify-end">
+        <GripVertical
+          v-if="!disabled"
+          class="pointer-events-none absolute -left-1 size-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+        />
         <FlexRender :render="header.column.columnDef.header" :props="header.getContext()" />
       </div>
       <div

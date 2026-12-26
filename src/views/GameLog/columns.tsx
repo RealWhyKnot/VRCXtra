@@ -1,7 +1,6 @@
 import BadgeEventLabel from "@/components/history/BadgeEventLabel.vue";
 import { parseBadgeSentence } from "@/components/history/badge-history";
 import Location from "../../components/Location.vue";
-import Badge from "../../components/ui/badge/Badge.vue";
 import Button from "../../components/ui/button/Button.vue";
 import ContextMenu from "../../components/ui/context-menu/ContextMenu.vue";
 import ContextMenuContent from "../../components/ui/context-menu/ContextMenuContent.vue";
@@ -63,21 +62,12 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
 
   return [
     {
-      id: "spacer",
-      header: () => null,
-      enableSorting: false,
-      size: 20,
-      minSize: 0,
-      maxSize: 20,
-      cell: () => null,
-    },
-    {
       accessorFn: (row) => getCreatedAt(row),
       id: "created_at",
-      size: 140,
+      size: 112,
       meta: { label: () => t("table.gameLog.date") },
       header: ({ column }) => (
-        <Button variant="ghost" class="pl-0!" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
+        <Button variant="ghost" size="sm" class="px-0!" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
           {t("table.gameLog.date")}
           <ArrowUpDown class="ml-1 h-4 w-4" />
         </Button>
@@ -89,40 +79,36 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
 
         return (
           <TooltipWrapper content={longText} side="right">
-            <span>{shortText}</span>
+            <span class="tabular-nums text-muted-foreground">{shortText}</span>
           </TooltipWrapper>
         );
       },
     },
     {
       accessorKey: "type",
-      size: 150,
+      size: 120,
       header: () => t("table.gameLog.type"),
       meta: { label: () => t("table.gameLog.type") },
       cell: ({ row }) => {
         const original = row.original;
         const label = t(`view.game_log.filters.${original.type}`);
-        const isLink = Boolean(original.location) && original.type !== "Location";
-
-        return (
-          <Badge variant="outline" class="text-muted-foreground">
-            <span
-              class={isLink ? "cursor-pointer" : undefined}
-              onClick={() => {
-                if (isLink && original.location) {
-                  showWorldDialog(original.location);
-                }
-              }}
-            >
+        const location = original.location;
+        if (!location || original.type === "Location")
+          return (
+            <span class="text-muted-foreground" title={label}>
               {label}
             </span>
-          </Badge>
+          );
+        return (
+          <button type="button" class="x-text-link text-muted-foreground" title={label} onClick={() => showWorldDialog(location)}>
+            {label}
+          </button>
         );
       },
     },
     {
       accessorKey: "displayName",
-      size: 200,
+      size: 136,
       header: () => t("table.gameLog.user"),
       meta: { label: () => t("table.gameLog.user") },
       cell: ({ row }) => {
@@ -130,11 +116,16 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
         const isFriend = original.isFriend;
         const isFavorite = original.isFavorite;
         return (
-          <span class="cursor-pointer">
+          <span class="flex min-w-0 items-center gap-1">
             {original.displayName ? (
-              <span class="cursor-pointer table-user mr-1" onClick={() => void lookupUser(toUserRef(original)).catch(logFailure("Failed to look up user:"))}>
+              <button
+                type="button"
+                class="x-text-link min-w-0"
+                title={original.displayName}
+                onClick={() => void lookupUser(toUserRef(original)).catch(logFailure("Failed to look up user:"))}
+              >
                 {original.displayName}
-              </span>
+              </button>
             ) : null}
             {isFriend ? <span>{isFavorite ? "⭐" : "💚"}</span> : null}
           </span>
@@ -145,7 +136,8 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
       id: "detail",
       header: () => t("table.gameLog.detail"),
       enableSorting: false,
-      minSize: 150,
+      size: 128,
+      minSize: 104,
       meta: {
         stretch: true,
         label: () => t("table.gameLog.detail"),
@@ -281,9 +273,9 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
         class: "text-right",
         label: () => t("table.gameLog.action"),
       },
-      size: 90,
-      minSize: 90,
-      maxSize: 90,
+      size: 72,
+      minSize: 72,
+      maxSize: 72,
       header: () => t("table.gameLog.action"),
       enableSorting: false,
       cell: ({ row }) => {
@@ -300,7 +292,9 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
             {canDelete ? (
               <button
                 type="button"
-                class="inline-flex h-6 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground cursor-pointer"
+                aria-label={t("common.actions.delete")}
+                title={t("common.actions.delete")}
                 onClick={() => (shiftHeld.value ? onDelete(original) : onDeletePrompt(original))}
               >
                 {shiftHeld.value ? <X class="h-4 w-4 text-red-600" /> : <Trash2 class="h-4 w-4" />}
@@ -310,7 +304,8 @@ export const createColumns = ({ getCreatedAt, onDelete, onDeletePrompt }: GameLo
               <TooltipWrapper content={t("dialog.previous_instances.info")} side="top">
                 <button
                   type="button"
-                  class="inline-flex h-6 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                  class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground cursor-pointer"
+                  aria-label={t("dialog.previous_instances.info")}
                   data-testid="gamelog-instance-info"
                   onClick={() => showPreviousInstancesInfoDialog(original.location ?? "")}
                 >

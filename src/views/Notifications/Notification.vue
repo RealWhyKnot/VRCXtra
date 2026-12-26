@@ -12,7 +12,7 @@
         <LogTableToolbar v-model:search="notificationTable.filters[1].value" :search-placeholder="t('view.notification.search_placeholder')">
           <template #filters>
             <Select multiple :model-value="notificationTable.filters[0].value" @update:model-value="setNotificationTypeFilter">
-              <SelectTrigger class="w-full flex-1 max-w-1/2 min-w-50">
+              <SelectTrigger size="sm" class="min-w-32 flex-1" :aria-label="t('view.notification.filter_placeholder')">
                 <SelectValue :placeholder="t('view.notification.filter_placeholder')" />
               </SelectTrigger>
               <SelectContent>

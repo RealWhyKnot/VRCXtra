@@ -4,6 +4,7 @@ import { RangeCalendarRoot, useForwardPropsEmits } from "reka-ui";
 import type { ClassValue } from "clsx";
 import { cn } from "@/lib/utils";
 import { computed } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 
 import RangeCalendarCell from "./RangeCalendarCell.vue";
 import RangeCalendarCellTrigger from "./RangeCalendarCellTrigger.vue";
@@ -51,6 +52,7 @@ const props = defineProps<{
 }>();
 
 const emits = defineEmits<RangeCalendarRootEmits>();
+const singleMonth = useMediaQuery("(width < 40rem)");
 
 const delegatedProps = computed(() => ({
   ...(props.defaultPlaceholder === undefined ? {} : { defaultPlaceholder: props.defaultPlaceholder }),
@@ -68,7 +70,7 @@ const delegatedProps = computed(() => ({
   ...(props.maxValue === undefined ? {} : { maxValue: props.maxValue }),
   ...(props.minValue === undefined ? {} : { minValue: props.minValue }),
   ...(props.locale === undefined ? {} : { locale: props.locale }),
-  ...(props.numberOfMonths === undefined ? {} : { numberOfMonths: props.numberOfMonths }),
+  ...(props.numberOfMonths === undefined ? {} : { numberOfMonths: singleMonth.value ? 1 : props.numberOfMonths }),
   disabled: props.disabled,
   readonly: props.readonly,
   initialFocus: props.initialFocus,

@@ -1,7 +1,7 @@
 <template>
   <component :is="enableContextMenu ? ContextMenu : Passthrough">
     <component :is="enableContextMenu ? ContextMenuTrigger : Passthrough" as-child>
-      <div class="cursor-pointer" v-bind="$attrs">
+      <div class="min-w-0" v-bind="$attrs">
         <div v-if="!text" class="text-transparent">-</div>
         <div v-show="text" class="flex items-center gap-2">
           <template v-if="isAgeRestricted">
@@ -16,18 +16,20 @@
             <InstanceCategory :location="currentInstanceId()" />
             <RegionFlag v-if="region" :region="region" class="shrink-0" />
             <TooltipWrapper :content="tooltipContent" :disabled="tooltipDisabled" :delay-duration="300" side="top">
-              <div
-                :title="hasFullTextTooltip ? fullText : undefined"
-                :class="locationClasses"
-                class="inline-flex min-w-0 flex-nowrap items-center overflow-hidden truncate"
-                @click="handleShowWorldDialog"
-              >
-                <Spinner v-if="isTraveling" class="mr-1 shrink-0" />
-                <span class="min-w-0 flex-1 truncate">
-                  <span>{{ text }}</span>
-                  <span v-if="showInstanceIdInLocation && instanceName" class="ml-1">{{ `· #${instanceName}` }}</span>
-                  <span v-if="groupName" class="cursor-pointer" @click.stop="handleShowGroupDialog"> ({{ groupName }}) </span>
-                </span>
+              <div class="x-location inline-flex min-w-0 items-center gap-1" :title="hasFullTextTooltip ? fullText : undefined">
+                <Spinner v-if="isTraveling" class="shrink-0" />
+                <component
+                  :is="isLocationLink ? 'button' : 'span'"
+                  :type="isLocationLink ? 'button' : undefined"
+                  :class="isLocationLink ? 'x-text-link' : 'truncate'"
+                  @click="handleShowWorldDialog"
+                >
+                  {{ text }}<span v-if="showInstanceIdInLocation && instanceName" class="ml-1">{{ `· #${instanceName}` }}</span>
+                </component>
+                <button v-if="groupName && parsedLocation.groupId" type="button" class="x-text-link" :title="groupName" @click.stop="handleShowGroupDialog">
+                  ({{ groupName }})
+                </button>
+                <span v-else-if="groupName" class="truncate">({{ groupName }})</span>
               </div>
             </TooltipWrapper>
             <div v-if="closedAt">
@@ -151,13 +153,7 @@ const instanceName = ref("");
 const instanceRef = ref<InstanceEntry | null>(null);
 
 const isAgeRestricted = computed(() => !isAgeGatedInstancesVisible.value && ageGate.value);
-const isLocationLink = computed(() => props.link && props.location !== "private" && props.location !== "offline");
-const locationClasses = computed(() => [
-  "x-location",
-  {
-    "cursor-pointer": isLocationLink.value,
-  },
-]);
+const isLocationLink = computed(() => props.link && (!!parsedLocation.value.worldId || (!currentInstanceId() && props.hint.length === 8)));
 const fullText = computed(() =>
   [text.value, showInstanceIdInLocation.value && instanceName.value ? `· #${instanceName.value}` : "", groupName.value ? `(${groupName.value})` : ""]
     .filter(Boolean)
@@ -306,7 +302,7 @@ function setText(parsed: ParsedLocation) {
 }
 
 function handleShowWorldDialog() {
-  if (props.link) {
+  if (isLocationLink.value) {
     const instanceId = currentInstanceId();
     if (!instanceId && props.hint.length === 8) {
       void verifyShortName("", props.hint).catch(logFailure("Checking the instance short name failed:"));
@@ -321,15 +317,8 @@ function handleShowWorldDialog() {
 }
 
 function handleShowGroupDialog() {
-  const location = currentInstanceId();
-  if (!location) {
-    return;
-  }
-  const L = parseLocation(location);
-  if (!L.groupId) {
-    return;
-  }
-  showGroupDialog(L.groupId);
+  const { groupId } = parsedLocation.value;
+  if (groupId) showGroupDialog(groupId);
 }
 
 function handleShareLocation() {

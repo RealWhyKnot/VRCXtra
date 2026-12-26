@@ -241,6 +241,21 @@ function userStatusClass(user: StatusUser | undefined, isPendingOffline = false,
   return style;
 }
 
+function userStatusKey(status: string | null | undefined) {
+  switch (status ?? "") {
+    case "active":
+      return "dialog.user.status.active";
+    case "join me":
+      return "dialog.user.status.join_me";
+    case "ask me":
+      return "dialog.user.status.ask_me";
+    case "busy":
+      return "dialog.user.status.busy";
+    default:
+      return "dialog.user.status.offline";
+  }
+}
+
 function statusClass(status: string | undefined): ClassMap | null {
   if (typeof status === "undefined") {
     return null;
@@ -342,6 +357,7 @@ export {
   getReadableProfileThemeColor,
   invertHexColor,
   userStatusClass,
+  userStatusKey,
   statusClass,
   userImage,
   userImageFull,

@@ -4,7 +4,7 @@ import Location from "@/components/Location.vue";
 import TooltipWrapper from "@/components/ui/tooltip/TooltipWrapper.vue";
 import { i18n } from "@/plugins/i18n";
 import { formatDateFilter } from "@/coordinators/date-coordinator";
-import { statusClass } from "@/shared/utils/user";
+import { statusClass, userStatusKey } from "@/shared/utils/user";
 import type { PhotonEventEntry } from "@/stores/photon-types";
 import type { useVrcxVueTable } from "@/lib/table/use-vrcx-vue-table";
 
@@ -26,14 +26,6 @@ type DetailCellProps = Omit<PhotonEventColumnsOptions, "onShowUser" | "isPreviou
 };
 
 const { t } = i18n.global;
-
-const statusLabel = (key: string | undefined) => {
-  if (key === "active") return t("dialog.user.status.active");
-  if (key === "join me") return t("dialog.user.status.join_me");
-  if (key === "ask me") return t("dialog.user.status.ask_me");
-  if (key === "busy") return t("dialog.user.status.busy");
-  return t("dialog.user.status.offline");
-};
 
 const avatarStatusLabel = (status: string | undefined) => {
   if (status === "public") return t("dialog.avatar.labels.public");
@@ -89,10 +81,10 @@ function DetailCell({ row, isPrevious, onShowAvatar, onShowGroup, onShowWorld, o
             <TooltipWrapper
               side="top"
               v-slots={{
-                content: () => <span>{statusLabel(r.previousStatus)}</span>,
+                content: () => <span>{t(userStatusKey(r.previousStatus))}</span>,
               }}
             >
-              <i class={["x-user-status", statusClass(r.previousStatus)]}></i>
+              <i role="img" aria-label={t(userStatusKey(r.previousStatus))} class={["x-user-status", statusClass(r.previousStatus)]}></i>
             </TooltipWrapper>
             <span>
               <ArrowRight />
@@ -100,10 +92,10 @@ function DetailCell({ row, isPrevious, onShowAvatar, onShowGroup, onShowWorld, o
             <TooltipWrapper
               side="top"
               v-slots={{
-                content: () => <span>{statusLabel(r.status)}</span>,
+                content: () => <span>{t(userStatusKey(r.status))}</span>,
               }}
             >
-              <i class={["x-user-status", statusClass(r.status)]} style="margin-right: 5px"></i>
+              <i role="img" aria-label={t(userStatusKey(r.status))} class={["x-user-status", statusClass(r.status)]} style="margin-right: 5px"></i>
             </TooltipWrapper>
           </>
         ) : null}

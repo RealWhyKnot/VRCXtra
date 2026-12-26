@@ -1,4 +1,3 @@
-import Badge from "../../components/ui/badge/Badge.vue";
 import Button from "../../components/ui/button/Button.vue";
 import Tooltip from "../../components/ui/tooltip/Tooltip.vue";
 import TooltipContent from "../../components/ui/tooltip/TooltipContent.vue";
@@ -29,20 +28,11 @@ export const createColumns = ({ onDelete, onDeletePrompt }: FriendLogColumnsOpti
 
   return [
     {
-      id: "spacer",
-      header: () => null,
-      enableSorting: false,
-      size: 20,
-      minSize: 0,
-      maxSize: 20,
-      cell: () => null,
-    },
-    {
       accessorKey: "created_at",
-      size: 120,
+      size: 112,
       meta: { label: () => t("table.friendLog.date") },
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
+        <Button variant="ghost" size="sm" class="px-0!" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
           {t("table.friendLog.date")}
           <ArrowUpDown class="ml-1 h-4 w-4" />
         </Button>
@@ -54,7 +44,7 @@ export const createColumns = ({ onDelete, onDeletePrompt }: FriendLogColumnsOpti
         return (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span>{shortText}</span>
+              <span class="tabular-nums text-muted-foreground">{shortText}</span>
             </TooltipTrigger>
             <TooltipContent side="right">
               <span>{longText}</span>
@@ -65,21 +55,21 @@ export const createColumns = ({ onDelete, onDeletePrompt }: FriendLogColumnsOpti
     },
     {
       accessorKey: "type",
-      size: 160,
+      size: 136,
       header: () => t("table.friendLog.type"),
       meta: { label: () => t("table.friendLog.type") },
       cell: ({ row }) => {
-        const type = row.original.type ?? "";
+        const label = t(`view.friend_log.filters.${row.original.type ?? ""}`);
         return (
-          <Badge variant="outline" class="text-muted-foreground">
-            {t(`view.friend_log.filters.${type}`)}
-          </Badge>
+          <span class="text-muted-foreground" title={label}>
+            {label}
+          </span>
         );
       },
     },
     {
       accessorKey: "displayName",
-      size: 260,
+      size: 184,
       minSize: 80,
       header: () => t("table.friendLog.user"),
       meta: {
@@ -90,16 +80,20 @@ export const createColumns = ({ onDelete, onDeletePrompt }: FriendLogColumnsOpti
         const original = row.original;
         const displayName = firstTruthy(original.displayName, original.userId);
         return (
-          <span class="block w-full whitespace-normal wrap-break-word cursor-pointer">
+          <span class="block w-full whitespace-normal wrap-break-word">
             {original.type === "DisplayName" ? (
               <span class="mr-1">
                 {original.previousDisplayName}
                 <ArrowRight class="mx-1 inline h-3 w-3" />
               </span>
             ) : null}
-            <span class="cursor-pointer pr-2.5" onClick={() => showUserDialog(original.userId)}>
-              {displayName}
-            </span>
+            {original.userId ? (
+              <button type="button" class="x-text-link mr-2" title={displayName} onClick={() => showUserDialog(original.userId)}>
+                {displayName}
+              </button>
+            ) : (
+              displayName
+            )}
             {original.type === "TrustLevel" ? (
               <span class="text-muted-foreground">
                 ({original.previousTrustLevel}
@@ -114,11 +108,11 @@ export const createColumns = ({ onDelete, onDeletePrompt }: FriendLogColumnsOpti
     {
       id: "action",
       meta: {
-        class: "w-[80px] max-w-[80px] text-right",
+        class: "text-right",
         label: () => t("table.friendLog.action"),
       },
-      size: 80,
-      maxSize: 80,
+      size: 72,
+      maxSize: 72,
       header: () => t("table.friendLog.action"),
       enableSorting: false,
       cell: ({ row }) => {
@@ -127,7 +121,9 @@ export const createColumns = ({ onDelete, onDeletePrompt }: FriendLogColumnsOpti
           <div class="flex justify-end">
             <button
               type="button"
-              class="inline-flex h-6 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+              class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground cursor-pointer"
+              aria-label={t("common.actions.delete")}
+              title={t("common.actions.delete")}
               onClick={() => (shiftHeld.value ? onDelete(original) : onDeletePrompt(original))}
             >
               {shiftHeld.value ? <X class="h-4 w-4 text-red-600" /> : <Trash2 class="h-4 w-4" />}
@@ -135,14 +131,6 @@ export const createColumns = ({ onDelete, onDeletePrompt }: FriendLogColumnsOpti
           </div>
         );
       },
-    },
-    {
-      id: "trailing",
-      header: () => null,
-      enableSorting: false,
-      enableResizing: false,
-      size: 5,
-      cell: () => null,
     },
   ];
 };

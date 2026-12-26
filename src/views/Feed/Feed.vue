@@ -11,17 +11,13 @@
       <template #toolbar>
         <LogTableToolbar v-model:search="feedTable.search" :search-placeholder="t('view.feed.search_placeholder')" @commit-search="lookupFeed">
           <template #leading>
-            <Popover v-model:open="popoverOpen">
+            <Popover :open="popoverOpen" @update:open="setCalendarOpen">
               <PopoverTrigger as-child>
-                <Button variant="outline" size="sm" class="h-8 gap-1.5">
-                  <ListFilter class="size-4" />
-                  {{ t("view.my_avatars.filter") }}
-                  <Badge v-if="activeFilterCount" variant="secondary" class="ml-0.5 h-4.5 min-w-4.5 rounded-full px-1 text-xs">
-                    {{ activeFilterCount }}
-                  </Badge>
+                <Button type="button" :variant="hasDateFilter ? 'default' : 'outline'" size="icon-sm" :aria-label="dateLabel" :title="dateLabel">
+                  <CalendarRange class="size-4" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent class="w-auto" side="bottom" align="end">
+              <PopoverContent class="w-auto" side="bottom" align="start">
                 <RangeCalendar v-model="dateRange" :locale="locale" :max-value="todayDate" :number-of-months="2" :week-starts-on="weekStartsOn" />
                 <div class="flex justify-end gap-2 mt-3">
                   <Button variant="outline" size="sm" @click="clearDateFilter">
@@ -38,10 +34,11 @@
           <template #filters>
             <ToggleGroup
               type="multiple"
-              variant="outline"
               size="sm"
+              :spacing="0.5"
+              :aria-label="t('view.my_avatars.filter')"
               :model-value="activeFilterSelection"
-              class="w-full justify-start flex-1"
+              class="max-w-full flex-wrap justify-start bg-muted p-0.5 text-muted-foreground @max-[32rem]/toolbar:order-last @max-[32rem]/toolbar:w-full [&>button]:h-7 [&>button]:px-2 @max-[28rem]/toolbar:[&>button]:grow @max-[28rem]/toolbar:[&>button]:px-1 [&>button[data-state=on]]:bg-background [&>button[data-state=on]]:text-foreground [&>button[data-state=on]]:shadow-xs"
               @update:model-value="handleFeedFilterChange"
             >
               <ToggleGroupItem value="All">
@@ -60,8 +57,8 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef } from "vue";
-import { ListFilter } from "lucide-vue-next";
-import { getLocalTimeZone, today } from "@internationalized/date";
+import { CalendarRange } from "lucide-vue-next";
+import { fromDate, getLocalTimeZone, today } from "@internationalized/date";
 import type { DateRange } from "reka-ui";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
@@ -76,7 +73,6 @@ import { useFeedStore } from "../../stores/feed";
 import { logFailure } from "../../stores/log-failure";
 import ToggleGroup from "../../components/ui/toggle-group/ToggleGroup.vue";
 import ToggleGroupItem from "../../components/ui/toggle-group/ToggleGroupItem.vue";
-import Badge from "../../components/ui/badge/Badge.vue";
 import Button from "../../components/ui/button/Button.vue";
 import DataTableLayout from "../../components/ui/data-table/DataTableLayout.vue";
 import FavoritesOnlyToggle from "../../components/ui/data-table/FavoritesOnlyToggle.vue";
@@ -97,10 +93,32 @@ const { t, locale } = useI18n();
 const feedFilterTypes = ["GPS", "Online", "Offline", "Status", "Avatar", "Bio"];
 
 const popoverOpen = ref(false);
-const todayDate = today(getLocalTimeZone());
+const timeZone = getLocalTimeZone();
+const todayDate = shallowRef(today(timeZone));
 const dateRange = shallowRef<DateRange | null>(null);
 const hasDateFilter = computed(() => !!(feedTable.value.dateFrom || feedTable.value.dateTo));
-const activeFilterCount = computed(() => (hasDateFilter.value ? 1 : 0));
+const dateLabel = computed(() => {
+  const { dateFrom, dateTo } = feedTable.value;
+  if (!dateFrom && !dateTo) return t("view.game_log.sessions.date_range");
+  const formatter = new Intl.DateTimeFormat(locale.value);
+  if (dateFrom && dateTo) return formatter.formatRange(new Date(dateFrom), new Date(dateTo));
+  return formatter.format(new Date(dateFrom || dateTo));
+});
+
+function setCalendarOpen(isOpen: boolean) {
+  if (isOpen) {
+    const { dateFrom, dateTo } = feedTable.value;
+    todayDate.value = today(timeZone);
+    dateRange.value =
+      dateFrom || dateTo
+        ? {
+            start: dateFrom ? fromDate(new Date(dateFrom), timeZone) : undefined,
+            end: dateTo ? fromDate(new Date(dateTo), timeZone) : undefined,
+          }
+        : null;
+  }
+  popoverOpen.value = isOpen;
+}
 
 function applyDateFilter() {
   if (dateRange.value?.start) {
