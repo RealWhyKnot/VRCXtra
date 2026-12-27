@@ -69,7 +69,8 @@
     "moderation": "Moderace",
     "notification": "Upozornění",
     "friend_list": "Seznam přátel",
-    "settings": "Nastavení"
+    "settings": "Nastavení",
+    "tools": "Nástroje"
   },
   "side_panel": {
     "search_placeholder": "Search",
@@ -172,7 +173,8 @@
         "remote": "Vzdálený",
         "sort_name": "Seřadit dle jména",
         "sort_update": "Seřadit dle změny",
-        "sort_created": "Seřadit dle vytvoření"
+        "sort_created": "Seřadit dle vytvoření",
+        "no_provider": "Není nastaven poskytovatel vyhledávání avatarů"
       },
       "group": {
         "header": "Skupina"
@@ -343,6 +345,10 @@
       },
       "instance_log": {
         "filters": "Filtry"
+      },
+      "pictures": {
+        "screenshot": "Snímky obrazovky",
+        "screenshot_description": "Zobrazit podrobnosti o snímcích"
       }
     },
     "profile": {
@@ -1361,13 +1367,37 @@
       "upload": "Upload Image"
     },
     "screenshot_metadata": {
-      "header": "Screenshot Metadata",
-      "drag": "Drag and drop a screenshot here",
-      "browse": "Browse",
-      "last_screenshot": "Last Screenshot",
-      "copy_image": "Copy Image",
-      "open_folder": "Open Folder",
-      "upload": "Upload"
+      "header": "Údaje o snímku",
+      "drag": "Sem přetáhněte snímek obrazovky",
+      "browse": "Procházet",
+      "last_screenshot": "Poslední snímek",
+      "copy_image": "Zkopírovat snímek",
+      "open_folder": "Otevřít složku",
+      "upload": "Nahrát",
+      "search_placeholder": "Hledat",
+      "search_type_placeholder": "Hledat podle",
+      "search_types": {
+        "player_name": "Jméno hráče",
+        "player_id": "ID hráče",
+        "world_name": "Název světa",
+        "world_id": "ID světa"
+      },
+      "no_results": "Žádné výsledky",
+      "invalid_file": "Vyberte platný snímek z VRChat.",
+      "section_location": "Místo",
+      "section_players": "Hráči",
+      "section_file_info": "Údaje o souboru",
+      "section_note": "Poznámka",
+      "section_actions": "Akce",
+      "col_date": "Datum",
+      "col_world": "Svět",
+      "col_match": "Shoda",
+      "col_author": "Autor",
+      "col_players": "Hráči",
+      "col_resolution": "Rozlišení",
+      "back_to_results": "Zpět na výsledky ({count})",
+      "result_count": "Výsledky ({count})",
+      "delete_metadata": "Smazat metadata"
     },
     "set_world_tags": {
       "header": "Set World Tags",
@@ -1600,7 +1630,8 @@
       "preview_group_banner": "Group banner",
       "preview_group_icon": "Group icon",
       "preview_banner_nameplate": "On nameplates",
-      "preview_banner_group_page": "On the group page"
+      "preview_banner_group_page": "On the group page",
+      "zoom_in": "Přiblížit"
     },
     "info_push": {
       "categories": {
@@ -1927,6 +1958,10 @@
       "time": "Time",
       "count": "Count",
       "action": "Action"
+    },
+    "pagination": {
+      "previous": "Předchozí",
+      "next": "Další"
     }
   },
   "vr": {
@@ -2035,7 +2070,8 @@
   "common": {
     "actions": {
       "retry": "Zkusit znovu",
-      "remove": "Odebrat"
+      "remove": "Odebrat",
+      "view_details": "Zobrazit podrobnosti"
     },
     "no_matching_records": "Žádné výsledky",
     "load_more": "Načíst další"

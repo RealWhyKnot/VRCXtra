@@ -68,7 +68,8 @@
       "clear": "Nettoyer",
       "reset": "Réinitialiser",
       "retry": "Réessayer",
-      "remove": "Retirer"
+      "remove": "Retirer",
+      "view_details": "Voir les détails"
     },
     "time_units": {
       "y": "y",
@@ -226,7 +227,8 @@
         "remote": "À distance",
         "sort_name": "Trier par nom",
         "sort_update": "Trier par date de mise à jour",
-        "sort_created": "Trier par date de création"
+        "sort_created": "Trier par date de création",
+        "no_provider": "Aucun fournisseur de recherche d’avatars sélectionné"
       },
       "group": {
         "header": "Groupe"
@@ -578,6 +580,10 @@
       },
       "instance_log": {
         "filters": "Filtres"
+      },
+      "pictures": {
+        "screenshot": "Captures d’écran",
+        "screenshot_description": "Consulter les détails des captures"
       }
     },
     "profile": {
@@ -1604,7 +1610,31 @@
       "last_screenshot": "Dernière capture d'écran",
       "copy_image": "Copier l'image",
       "open_folder": "Ouvrir un dossier",
-      "upload": "Mettre en ligne"
+      "upload": "Mettre en ligne",
+      "search_placeholder": "Rechercher",
+      "search_type_placeholder": "Rechercher par",
+      "search_types": {
+        "player_name": "Nom du joueur",
+        "player_id": "ID du joueur",
+        "world_name": "Nom du monde",
+        "world_id": "ID du monde"
+      },
+      "no_results": "Aucun résultat",
+      "invalid_file": "Choisissez une capture d’écran VRChat valide.",
+      "section_location": "Lieu",
+      "section_players": "Joueurs",
+      "section_file_info": "Fichier",
+      "section_note": "Note",
+      "section_actions": "Actions",
+      "col_date": "Date",
+      "col_world": "Monde",
+      "col_match": "Correspondance",
+      "col_author": "Auteur",
+      "col_players": "Joueurs",
+      "col_resolution": "Résolution",
+      "back_to_results": "Retour aux résultats ({count})",
+      "result_count": "Résultats ({count})",
+      "delete_metadata": "Supprimer les métadonnées"
     },
     "set_world_tags": {
       "header": "Définir les étiquettes du monde",
@@ -1837,7 +1867,8 @@
       "preview_group_banner": "Group banner",
       "preview_group_icon": "Group icon",
       "preview_banner_nameplate": "On nameplates",
-      "preview_banner_group_page": "On the group page"
+      "preview_banner_group_page": "On the group page",
+      "zoom_in": "Agrandir"
     },
     "info_push": {
       "categories": {
@@ -2111,8 +2142,8 @@
     "pagination": {
       "rows_per_page": "ligne par page",
       "first": "premier",
-      "previous": "Précédant",
-      "next": "suivant",
+      "previous": "Précédent",
+      "next": "Suivant",
       "last": "dernier",
       "more_pages": "plus de pages"
     },

@@ -69,7 +69,8 @@
     "moderation": "Quản lý kiểm duyệt",
     "notification": "Thông báo",
     "friend_list": "Danh sách bạn bè",
-    "settings": "Cài đặt"
+    "settings": "Cài đặt",
+    "tools": "Công cụ"
   },
   "side_panel": {
     "search_placeholder": "Tìm kiếm",
@@ -172,7 +173,8 @@
         "remote": "Remote",
         "sort_name": "Sắp xếp theo tên",
         "sort_update": "Sắp xếp theo lần cuối cập nhật",
-        "sort_created": "Sắp xếp theo ngày tạo"
+        "sort_created": "Sắp xếp theo ngày tạo",
+        "no_provider": "Chưa chọn dịch vụ tìm kiếm avatar"
       },
       "group": {
         "header": "Nhóm"
@@ -336,6 +338,10 @@
       },
       "instance_log": {
         "filters": "Bộ lọc"
+      },
+      "pictures": {
+        "screenshot": "Ảnh chụp màn hình",
+        "screenshot_description": "Xem thông tin ảnh chụp màn hình"
       }
     },
     "profile": {
@@ -1285,13 +1291,37 @@
       "upload": "Tải lên ảnh"
     },
     "screenshot_metadata": {
-      "header": "Screenshot Metadata",
+      "header": "Thông tin ảnh chụp",
       "drag": "Kéo và thả ảnh vào đây",
-      "browse": "Tra thư mục",
-      "last_screenshot": "Screenshot lần cuối",
+      "browse": "Duyệt tệp",
+      "last_screenshot": "Ảnh chụp mới nhất",
       "copy_image": "Sao chép ảnh",
       "open_folder": "Mở thư mục",
-      "upload": "Tải lên"
+      "upload": "Tải lên",
+      "search_placeholder": "Tìm kiếm",
+      "search_type_placeholder": "Tìm theo",
+      "search_types": {
+        "player_name": "Tên người chơi",
+        "player_id": "ID người chơi",
+        "world_name": "Tên thế giới",
+        "world_id": "ID thế giới"
+      },
+      "no_results": "Không tìm thấy kết quả",
+      "invalid_file": "Hãy chọn ảnh chụp màn hình VRChat hợp lệ.",
+      "section_location": "Địa điểm",
+      "section_players": "Người chơi",
+      "section_file_info": "Thông tin tệp",
+      "section_note": "Ghi chú",
+      "section_actions": "Thao tác",
+      "col_date": "Ngày",
+      "col_world": "Thế giới",
+      "col_match": "Kết quả khớp",
+      "col_author": "Tác giả",
+      "col_players": "Người chơi",
+      "col_resolution": "Độ phân giải",
+      "back_to_results": "Về kết quả ({count})",
+      "result_count": "Kết quả ({count})",
+      "delete_metadata": "Xóa siêu dữ liệu"
     },
     "set_world_tags": {
       "header": "Đặt tag cho world",
@@ -1517,7 +1547,8 @@
       "preview_group_banner": "Group banner",
       "preview_group_icon": "Group icon",
       "preview_banner_nameplate": "On nameplates",
-      "preview_banner_group_page": "On the group page"
+      "preview_banner_group_page": "On the group page",
+      "zoom_in": "Phóng to"
     },
     "info_push": {
       "categories": {
@@ -1802,6 +1833,10 @@
       "time": "Time",
       "count": "Count",
       "action": "Action"
+    },
+    "pagination": {
+      "previous": "Trước",
+      "next": "Tiếp"
     }
   },
   "vr": {
@@ -1833,7 +1868,8 @@
   "common": {
     "actions": {
       "retry": "Thử lại",
-      "remove": "Xóa"
+      "remove": "Xóa",
+      "view_details": "Xem chi tiết"
     },
     "no_matching_records": "Không có kết quả phù hợp",
     "load_more": "Tải thêm"

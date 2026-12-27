@@ -69,7 +69,8 @@
     "moderation": "음소거 및 차단",
     "notification": "알림",
     "friend_list": "친구 목록",
-    "settings": "설정"
+    "settings": "설정",
+    "tools": "도구"
   },
   "side_panel": {
     "search_placeholder": "검색",
@@ -172,7 +173,8 @@
         "remote": "외부",
         "sort_name": "이름순",
         "sort_update": "업데이트순",
-        "sort_created": "생성한 날짜순"
+        "sort_created": "생성한 날짜순",
+        "no_provider": "아바타 검색 서비스가 설정되지 않았습니다"
       },
       "group": {
         "header": "그룹"
@@ -347,6 +349,10 @@
       },
       "instance_log": {
         "filters": "필터"
+      },
+      "pictures": {
+        "screenshot": "스크린샷 관리",
+        "screenshot_description": "스크린샷의 세부 정보를 확인합니다"
       }
     },
     "profile": {
@@ -1302,7 +1308,31 @@
       "last_screenshot": "최근 스크린샷",
       "copy_image": "이미지 복사",
       "open_folder": "폴더 열기",
-      "upload": "업로드"
+      "upload": "업로드",
+      "search_placeholder": "검색",
+      "search_type_placeholder": "검색 기준",
+      "search_types": {
+        "player_name": "플레이어 이름",
+        "player_id": "플레이어 ID",
+        "world_name": "월드 이름",
+        "world_id": "월드 ID"
+      },
+      "no_results": "검색 결과가 없습니다",
+      "invalid_file": "올바른 VRChat 스크린샷을 선택하세요.",
+      "section_location": "위치",
+      "section_players": "플레이어",
+      "section_file_info": "파일 정보",
+      "section_note": "메모",
+      "section_actions": "작업",
+      "col_date": "날짜",
+      "col_world": "월드",
+      "col_match": "검색 결과",
+      "col_author": "작성자",
+      "col_players": "플레이어",
+      "col_resolution": "해상도",
+      "back_to_results": "검색 결과 {count}개로 돌아가기",
+      "result_count": "검색 결과 {count}개",
+      "delete_metadata": "메타데이터 삭제"
     },
     "set_world_tags": {
       "header": "월드 태그 설정",
@@ -1528,7 +1558,8 @@
       "preview_group_banner": "Group banner",
       "preview_group_icon": "Group icon",
       "preview_banner_nameplate": "On nameplates",
-      "preview_banner_group_page": "On the group page"
+      "preview_banner_group_page": "On the group page",
+      "zoom_in": "확대"
     },
     "info_push": {
       "categories": {
@@ -1813,6 +1844,10 @@
       "time": "시간",
       "count": "카운트",
       "action": "작업"
+    },
+    "pagination": {
+      "previous": "이전",
+      "next": "다음"
     }
   },
   "vr": {
@@ -1844,7 +1879,8 @@
   "common": {
     "actions": {
       "retry": "다시 시도",
-      "remove": "제거"
+      "remove": "제거",
+      "view_details": "상세 정보 보기"
     },
     "no_matching_records": "일치하는 결과가 없습니다",
     "load_more": "더 불러오기"

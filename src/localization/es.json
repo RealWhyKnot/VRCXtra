@@ -70,7 +70,8 @@
     "notification": "Notificación",
     "friend_list": "Lista de Amigos",
     "charts": "Gráficos",
-    "settings": "Configuración"
+    "settings": "Configuración",
+    "tools": "Herramientas"
   },
   "side_panel": {
     "search_placeholder": "Buscar",
@@ -184,7 +185,8 @@
         "remote": "Remoto",
         "sort_name": "Ordenar por nombre",
         "sort_update": "Ordenar por actualización",
-        "sort_created": "Ordenar por creación"
+        "sort_created": "Ordenar por creación",
+        "no_provider": "No has elegido un proveedor de búsqueda de avatares"
       },
       "group": {
         "header": "Grupo"
@@ -421,6 +423,10 @@
       },
       "instance_log": {
         "filters": "Filtros"
+      },
+      "pictures": {
+        "screenshot": "Capturas de pantalla",
+        "screenshot_description": "Consulta los detalles de tus capturas"
       }
     },
     "profile": {
@@ -1458,11 +1464,35 @@
     "screenshot_metadata": {
       "header": "Metadatos de Captura de Pantalla",
       "drag": "Arrastra y suelta una captura de pantalla aquí",
-      "browse": "Buscar",
-      "last_screenshot": "Última Captura de Pantalla",
-      "copy_image": "Copiar Imagen",
-      "open_folder": "Abrir Carpeta",
-      "upload": "Subir"
+      "browse": "Examinar",
+      "last_screenshot": "Última captura",
+      "copy_image": "Copiar imagen",
+      "open_folder": "Abrir carpeta",
+      "upload": "Subir",
+      "search_placeholder": "Buscar",
+      "search_type_placeholder": "Buscar por",
+      "search_types": {
+        "player_name": "Nombre del jugador",
+        "player_id": "ID del jugador",
+        "world_name": "Nombre del mundo",
+        "world_id": "ID del mundo"
+      },
+      "no_results": "No se encontraron resultados",
+      "invalid_file": "Elige una captura de pantalla de VRChat válida.",
+      "section_location": "Ubicación",
+      "section_players": "Jugadores",
+      "section_file_info": "Archivo",
+      "section_note": "Nota",
+      "section_actions": "Acciones",
+      "col_date": "Fecha",
+      "col_world": "Mundo",
+      "col_match": "Coincidencia",
+      "col_author": "Autor",
+      "col_players": "Jugadores",
+      "col_resolution": "Resolución",
+      "back_to_results": "Volver a los resultados ({count})",
+      "result_count": "Resultados ({count})",
+      "delete_metadata": "Eliminar metadatos"
     },
     "set_world_tags": {
       "header": "Establecer Etiquetas del Mundo",
@@ -1697,7 +1727,8 @@
       "preview_group_banner": "Group banner",
       "preview_group_icon": "Group icon",
       "preview_banner_nameplate": "On nameplates",
-      "preview_banner_group_page": "On the group page"
+      "preview_banner_group_page": "On the group page",
+      "zoom_in": "Ampliar"
     },
     "info_push": {
       "categories": {
@@ -2026,6 +2057,10 @@
       "time": "Hora",
       "count": "Cantidad",
       "action": "Acción"
+    },
+    "pagination": {
+      "previous": "Anterior",
+      "next": "Siguiente"
     }
   },
   "vr": {
@@ -2134,7 +2169,8 @@
   "common": {
     "actions": {
       "retry": "Reintentar",
-      "remove": "Quitar"
+      "remove": "Quitar",
+      "view_details": "Ver detalles"
     },
     "no_matching_records": "No hay coincidencias",
     "load_more": "Cargar más"

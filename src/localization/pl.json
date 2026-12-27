@@ -217,7 +217,8 @@
         "remote": "Nielokalne",
         "sort_name": "Sortuj wg nazwy",
         "sort_update": "Sortuj wg aktualizacji",
-        "sort_created": "Sortuj wg utworzenia"
+        "sort_created": "Sortuj wg utworzenia",
+        "no_provider": "Nie wybrano dostawcy wyszukiwania awatarów"
       },
       "group": {
         "header": "Grupa"
@@ -439,8 +440,8 @@
           "steam_screenshots_description": "Otwiera twoj folder ze zrzutami ekranu Steam"
         },
         "header": "Obrazki",
-        "screenshot": "Zarządzanie zrzutami ekanu",
-        "screenshot_description": "Zarządzaj zrzutami ekranu i edytuj metadane"
+        "screenshot": "Zrzuty ekranu",
+        "screenshot_description": "Wyświetl szczegóły zrzutów ekranu"
       },
       "other": {
         "header": "Inne",
@@ -1691,7 +1692,30 @@
       "copy_image": "Skopiuj obrazek",
       "open_folder": "Otwórz folder",
       "delete_metadata": "Usuń metadane",
-      "upload": "Prześlij"
+      "upload": "Prześlij",
+      "search_placeholder": "Szukaj",
+      "search_type_placeholder": "Szukaj według",
+      "search_types": {
+        "player_name": "Nazwa gracza",
+        "player_id": "ID gracza",
+        "world_name": "Nazwa świata",
+        "world_id": "ID świata"
+      },
+      "no_results": "Brak wyników",
+      "invalid_file": "Wybierz prawidłowy zrzut ekranu z VRChat.",
+      "section_location": "Lokalizacja",
+      "section_players": "Gracze",
+      "section_file_info": "Informacje o pliku",
+      "section_note": "Notatka",
+      "section_actions": "Działania",
+      "col_date": "Data",
+      "col_world": "Świat",
+      "col_match": "Dopasowanie",
+      "col_author": "Autor",
+      "col_players": "Gracze",
+      "col_resolution": "Rozdzielczość",
+      "back_to_results": "Wróć do wyników ({count})",
+      "result_count": "Wyniki ({count})"
     },
     "set_world_tags": {
       "header": "Ustaw tagi świata",
@@ -1980,7 +2004,8 @@
       "preview_group_banner": "Group banner",
       "preview_group_icon": "Group icon",
       "preview_banner_nameplate": "On nameplates",
-      "preview_banner_group_page": "On the group page"
+      "preview_banner_group_page": "On the group page",
+      "zoom_in": "Powiększ"
     },
     "info_push": {
       "categories": {
@@ -2322,6 +2347,10 @@
       "time": "Czas",
       "count": "Liczba",
       "action": "Akcja"
+    },
+    "pagination": {
+      "previous": "Poprzedni",
+      "next": "Następny"
     }
   },
   "vr": {
@@ -2431,7 +2460,8 @@
   "common": {
     "actions": {
       "retry": "Spróbuj ponownie",
-      "remove": "Usuń"
+      "remove": "Usuń",
+      "view_details": "Zobacz szczegóły"
     },
     "no_matching_records": "Brak pasujących wyników",
     "load_more": "Wczytaj więcej"

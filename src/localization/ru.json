@@ -186,7 +186,8 @@
         "remote": "Удаленно",
         "sort_name": "Сортировать по имени",
         "sort_update": "Сортировать по дате",
-        "sort_created": "Сортировать по дате создания"
+        "sort_created": "Сортировать по дате создания",
+        "no_provider": "Сервис поиска аватаров не выбран"
       },
       "group": {
         "header": "Группа"
@@ -353,8 +354,8 @@
           "steam_screenshots_description": "Открывает папку с вашими скриншотами из Steam."
         },
         "header": "Фотографии",
-        "screenshot": "Управление скриншотами",
-        "screenshot_description": "Управление скриншотами и просмотр метаданных"
+        "screenshot": "Скриншоты",
+        "screenshot_description": "Посмотреть сведения о скриншотах"
       },
       "instance_browser": {
         "title": "Instance Browser",
@@ -1411,7 +1412,30 @@
       "copy_image": "Скопировать изображение",
       "open_folder": "Открыть папку",
       "delete_metadata": "Удалить метаданные",
-      "upload": "Загрузить"
+      "upload": "Загрузить",
+      "search_placeholder": "Поиск",
+      "search_type_placeholder": "Искать по",
+      "search_types": {
+        "player_name": "Имя игрока",
+        "player_id": "ID игрока",
+        "world_name": "Название мира",
+        "world_id": "ID мира"
+      },
+      "no_results": "Ничего не найдено",
+      "invalid_file": "Выберите подходящий скриншот из VRChat.",
+      "section_location": "Место",
+      "section_players": "Игроки",
+      "section_file_info": "Сведения о файле",
+      "section_note": "Заметка",
+      "section_actions": "Действия",
+      "col_date": "Дата",
+      "col_world": "Мир",
+      "col_match": "Совпадение",
+      "col_author": "Автор",
+      "col_players": "Игроки",
+      "col_resolution": "Разрешение",
+      "back_to_results": "К результатам ({count})",
+      "result_count": "Результаты ({count})"
     },
     "set_world_tags": {
       "header": "Установить теги мира",
@@ -1676,7 +1700,8 @@
       "preview_group_banner": "Group banner",
       "preview_group_icon": "Group icon",
       "preview_banner_nameplate": "On nameplates",
-      "preview_banner_group_page": "On the group page"
+      "preview_banner_group_page": "On the group page",
+      "zoom_in": "Увеличить"
     },
     "info_push": {
       "categories": {
@@ -2017,6 +2042,10 @@
       "time": "Время",
       "count": "Всего",
       "action": "Действие"
+    },
+    "pagination": {
+      "previous": "Назад",
+      "next": "Далее"
     }
   },
   "vr": {
@@ -2125,7 +2154,8 @@
   "common": {
     "actions": {
       "retry": "Повторить",
-      "remove": "Убрать"
+      "remove": "Убрать",
+      "view_details": "Подробнее"
     },
     "no_matching_records": "Совпадений нет",
     "load_more": "Загрузить ещё"
