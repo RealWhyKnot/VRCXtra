@@ -1,6 +1,6 @@
 # Contributing
 
-I maintain this fork on my own and tune it to my own setup, so it can differ from the original VRCX project. Please open an issue before sending a PR. Unsolicited PRs will likely be closed, which wastes your time.
+VRCXtra is a fork of VRCX focused on UI fixes and keeping more local VRChat history. Please open an issue before sending a PR. Unsolicited PRs will likely be closed, which wastes your time.
 
 If you want to help regularly, open an issue first and we can agree on workflow and style before any code is written. I'm happy to work with people who stick around.
 

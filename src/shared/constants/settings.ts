@@ -13,7 +13,7 @@ const VRChatCameraResolutions = [
   { name: "7680x4320 (8K)", width: 7680, height: 4320 },
 ];
 
-const RELEASES_API = "https://api.github.com/repos/RealWhyKnot/VRCX/releases";
+const RELEASES_API = "https://api.github.com/repos/RealWhyKnot/VRCXtra/releases";
 
 const branches = {
   Stable: {
