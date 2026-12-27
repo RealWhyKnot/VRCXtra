@@ -49,6 +49,71 @@ function typeFilter(filters: string[], typeIndex: number) {
   return (row: Row): boolean => filters.length === 0 || filters.includes(text(row[typeIndex]));
 }
 
+const CONNECTION_VISIT_COUNT = 20;
+const CONNECTION_PAGE_SIZE = 12;
+const CONNECTION_BASE_MS = Date.parse("2026-10-01T18:00:00.000Z");
+
+function connectionFriends(data: Dataset, isIncludingMutuals: boolean): Row[] {
+  const firstAdded = new Map<string, string>();
+  const firstRemoved = new Map<string, string>();
+  for (const row of data.friendLog) {
+    const kind = text(row[2]);
+    const userId = text(row[3]);
+    const createdAt = text(row[1]);
+    if (!userId || !createdAt) continue;
+    if (kind === "Friend" && !firstAdded.has(userId)) {
+      firstAdded.set(userId, createdAt);
+    } else if (kind === "Unfriend" && !firstRemoved.has(userId)) {
+      firstRemoved.set(userId, createdAt);
+    }
+  }
+  const mutuals = new Map<string, string[]>();
+  if (isIncludingMutuals) {
+    for (const link of data.mutualLinks) {
+      const friendId = text(link[0]);
+      const mutualId = text(link[1]);
+      if (!friendId || !mutualId) continue;
+      const list = mutuals.get(friendId) ?? [];
+      if (list.length < 16) list.push(mutualId);
+      mutuals.set(friendId, list);
+    }
+  }
+  const recorded = new Date(CONNECTION_BASE_MS).toISOString();
+  return data.friendLogCurrent.map((entry) => {
+    const userId = text(entry[0]);
+    const displayName = text(entry[1]);
+    const added = firstAdded.get(userId) ?? null;
+    const removed = firstRemoved.get(userId) ?? null;
+    const keptAdded = added !== null && (removed === null || added < removed) ? added : null;
+    const ids = mutuals.get(userId);
+    return [userId, displayName, keptAdded, ids && ids.length > 0 ? ids.join(",") : null, ids && ids.length > 0 ? recorded : null];
+  });
+}
+
+function connectionVisits(data: Dataset, beforeId: number): Row[] {
+  if (data.worlds.length === 0 || data.friends.length === 0) return [];
+  const upper = beforeId > 0 ? Math.min(beforeId - 1, CONNECTION_VISIT_COUNT) : CONNECTION_VISIT_COUNT;
+  if (upper < 1) return [];
+  const lower = Math.max(1, upper - CONNECTION_PAGE_SIZE + 1);
+  const result: Row[] = [[lower, null, null, null, null]];
+  const friendPool = data.friends.slice(0, Math.min(12, data.friends.length));
+  for (let id = upper; id >= lower; id -= 1) {
+    const world = data.worlds[id % data.worlds.length];
+    if (!world) continue;
+    const group = data.groups.length > 0 && id % 2 === 0 ? data.groups[id % data.groups.length] : null;
+    result.push([id, world.id, world.name, group?.name ?? "", group?.id ?? null]);
+  }
+  for (let id = upper; id >= lower; id -= 1) {
+    const start = CONNECTION_BASE_MS + id * 86_400_000;
+    for (let offset = 0; offset < Math.min(4, friendPool.length); offset += 1) {
+      const friend = friendPool[(id + offset) % friendPool.length];
+      if (!friend) continue;
+      result.push([id, friend.id, friend.displayName, start + offset * 300_000, start + 3_600_000]);
+    }
+  }
+  return result;
+}
+
 function createDatabaseHandlers(data: Dataset): Map<string, Handler> {
   const filteredFriendLog = (types: unknown, search: unknown, shouldHideUnfriends: unknown, isAscending: unknown): Row[] =>
     data.friendLog.filter((row) => friendLogMatches(row, texts(types), text(search), shouldHideUnfriends === true)).sort(friendLogOrder(isAscending === true));
@@ -176,6 +241,8 @@ function createDatabaseHandlers(data: Dataset): Map<string, Handler> {
     ["GetOnlineOfflineTableSize", () => rows([[data.feed.filter((row) => row[4] === "Online" || row[4] === "Offline").length]])],
     ["GetJoinLeaveTableSize", () => rows([[data.gameLog.filter((row) => row[2] === "OnPlayerJoined" || row[2] === "OnPlayerLeft").length]])],
     ["GetNotificationTableSize", () => rows([[data.notifications.length]])],
+    ["GetConnectionFriends", (_selfId, includeMutuals) => rows(connectionFriends(data, includeMutuals === true))],
+    ["GetConnectionVisits", (_selfId, beforeId) => rows(connectionVisits(data, count(beforeId, 0)))],
   ];
   return new Map(handlers);
 }

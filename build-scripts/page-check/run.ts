@@ -168,6 +168,57 @@ async function checkFriendLogRows(session: Session, path: string, hangTimeoutMs:
   }
 }
 
+async function checkConnectionsContent(session: Session, path: string, hangTimeoutMs: number): Promise<string[]> {
+  const ready = session.page.waitForFunction(
+    (hash) => {
+      if (location.hash !== hash) return false;
+      const alert = Array.from(document.querySelectorAll('main [role="alert"]')).find((el) => el.checkVisibility({ visibilityProperty: true }));
+      if (alert) return true;
+      return Array.from(document.querySelectorAll("main [data-category]")).some((el) => el.checkVisibility({ visibilityProperty: true }));
+    },
+    `#${path}`,
+    { timeout: hangTimeoutMs, polling: 100 }
+  );
+  try {
+    await withTimeout(
+      ready.then((handle) => handle.dispose()),
+      hangTimeoutMs,
+      "Connections loaded content"
+    );
+    const alertText = await withTimeout(
+      session.page.evaluate(() => {
+        const alert = Array.from(document.querySelectorAll('main [role="alert"]')).find((el) => el.checkVisibility({ visibilityProperty: true }));
+        return alert ? alert.textContent.trim() : null;
+      }),
+      hangTimeoutMs,
+      "Connections alert check"
+    );
+    if (alertText !== null) {
+      return [`Connections rendered an error alert at ${path}: ${alertText}`];
+    }
+    return [];
+  } catch (error) {
+    if (error instanceof TimeoutError || error instanceof errors.TimeoutError) {
+      return [`Connections did not render loaded content at ${path} within ${hangTimeoutMs} ms`];
+    }
+    throw error;
+  }
+}
+
+async function checkVisibleAlerts(session: Session, path: string, hangTimeoutMs: number): Promise<string[]> {
+  const alerts = await withTimeout(
+    session.page.evaluate(() =>
+      Array.from(document.querySelectorAll('main [role="alert"]'))
+        .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+        .map((el) => el.textContent.trim())
+        .filter((text) => text.length > 0)
+    ),
+    hangTimeoutMs,
+    "Visible error alerts"
+  );
+  return alerts.map((text) => `Visible error alert at ${path}: ${text}`);
+}
+
 async function visitRoute(runner: Runner, visit: RouteVisit, budgets: Budgets, cpuProfileDir: string | null): Promise<RouteResult> {
   const session = runner.session();
   const heapBeforeMb = await heapMb(session);
@@ -213,11 +264,16 @@ async function visitRoute(runner: Runner, visit: RouteVisit, budgets: Budgets, c
   result.failures = checkBudgets(result, budgets);
   if (visit.expectedName === "friend-log") {
     result.failures.push(...(await checkFriendLogRows(session, visit.path, budgets.hangTimeoutMs)));
+  } else if (visit.expectedName === "connections") {
+    result.failures.push(...(await checkConnectionsContent(session, visit.path, budgets.hangTimeoutMs)));
   } else {
     const route = await currentRoute(session.page);
     if (route?.name !== visit.expectedName) {
       result.failures.push(`Landed on ${route?.fullPath ?? "nothing"} instead of ${visit.expectedName}`);
     }
+  }
+  if (visit.expectedName !== "connections") {
+    result.failures.push(...(await checkVisibleAlerts(session, visit.path, budgets.hangTimeoutMs)));
   }
   return result;
 }
@@ -237,6 +293,9 @@ async function remountCycles(runner: Runner, visits: RouteVisit[], budgets: Budg
       }
       if (visit.expectedName === "friend-log") {
         const contentFailures = await checkFriendLogRows(session, visit.path, budgets.hangTimeoutMs);
+        failures.push(...contentFailures.map((failure) => `${failure} during remount cycle ${cycle + 1}`));
+      } else if (visit.expectedName === "connections") {
+        const contentFailures = await checkConnectionsContent(session, visit.path, budgets.hangTimeoutMs);
         failures.push(...contentFailures.map((failure) => `${failure} during remount cycle ${cycle + 1}`));
       }
     }
