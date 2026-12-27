@@ -122,6 +122,8 @@ type GameLogBridge = {
   GetPreviousDisplayNamesByUserId(userId: string): Promise<string>;
   GetPreviousInstancesByUserId(userId: string | null, displayName: string | null): Promise<string>;
   GetJoinLeaveDatesByUserId(userId: string): Promise<string>;
+  GetConnectionVisits(selfId: string, beforeId: number): Promise<string>;
+  GetConnectionFriends(selfId: string, includeMutuals: boolean): Promise<string>;
   GetRepeatEncounters(selfId: string, minPlaces: number, limit: number): Promise<string>;
   GetFirstMetByUserId(userId: string): Promise<string>;
   GetVoteKickEvents(limit: number): Promise<string>;
