@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { ChevronRight } from "lucide-vue-next";
+import { ref } from "vue";
+import ItemHeader from "@/components/ui/item/ItemHeader.vue";
+import { ChevronRight, Image as ImageIcon } from "lucide-vue-next";
 import Item from "@/components/ui/item/Item.vue";
 
-defineProps<{ targetId?: string | null | undefined; card?: boolean }>();
+defineProps<{ targetId?: string | null | undefined; card?: boolean; image?: string | null | undefined }>();
 const emit = defineEmits<{ open: [id: string] }>();
+const failedImage = ref<string>();
 </script>
 
 <template>
@@ -17,6 +20,10 @@ const emit = defineEmits<{ open: [id: string] }>();
     :class="{ 'cursor-pointer hover:bg-muted': targetId, 'x-hover-list': targetId && !card }"
     @click="targetId && emit('open', targetId)"
   >
+    <ItemHeader v-if="card" class="aspect-[16/10] w-full overflow-hidden rounded-sm bg-muted">
+      <img v-if="image && failedImage !== image" :key="image" :src="image" alt="" loading="lazy" class="size-full object-cover" @error="failedImage = image" />
+      <ImageIcon v-else class="mx-auto size-6 text-muted-foreground" aria-hidden="true" />
+    </ItemHeader>
     <slot />
     <ChevronRight
       v-if="targetId"

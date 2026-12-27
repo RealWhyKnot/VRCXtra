@@ -28,8 +28,6 @@ export type ScreenshotDialogState = {
   search: string;
   searchType: string;
   searchTypes: string[];
-  searchIndex: number | null;
-  searchResults: string[] | null;
   metadata: ScreenshotMetadata;
   isUploading: boolean;
 };
@@ -39,7 +37,6 @@ export type ScreenshotSearchRow = {
   dateTime: number;
   dateFormatted: string;
   world: string;
-  playerCount: number;
   players: number;
   resolution: string;
   match: string;
@@ -56,7 +53,7 @@ export function isString(value: unknown): value is string {
   return typeof value === "string";
 }
 
-export function readString(record: Record<string, unknown>, key: string): string | undefined {
+function readString(record: Record<string, unknown>, key: string): string | undefined {
   const value = record[key];
   return typeof value === "string" ? value : undefined;
 }
@@ -73,17 +70,6 @@ function readPlayer(value: unknown): ScreenshotPlayer {
   return { id: readString(value, "id"), displayName: readString(value, "displayName") };
 }
 
-export function toLookupRef(player: ScreenshotPlayer): { userId?: string; displayName?: string } {
-  const ref: { userId?: string; displayName?: string } = {};
-  if (player.id !== undefined) {
-    ref.userId = player.id;
-  }
-  if (player.displayName !== undefined) {
-    ref.displayName = player.displayName;
-  }
-  return ref;
-}
-
 export function readScreenshotMetadata(record: Record<string, unknown>): ScreenshotMetadata {
   const world = record["world"];
   const author = record["author"];
@@ -96,7 +82,7 @@ export function readScreenshotMetadata(record: Record<string, unknown>): Screens
     nextFilePath: readString(record, "nextFilePath"),
     fileResolution: readString(record, "fileResolution"),
     fileSize: readString(record, "fileSize"),
-    fileSizeBytes: readString(record, "fileSizeBytes"),
+    fileSizeBytes: typeof record["fileSizeBytes"] === "number" ? String(record["fileSizeBytes"]) : readString(record, "fileSizeBytes"),
     creationDate: readString(record, "creationDate"),
     timestamp: readString(record, "timestamp"),
     application: readString(record, "application"),
@@ -105,11 +91,38 @@ export function readScreenshotMetadata(record: Record<string, unknown>): Screens
     error: readString(record, "error"),
     world: isRecord(world) ? { name: readString(world, "name"), instanceId: readString(world, "instanceId") } : undefined,
     author: isRecord(author) ? readPlayer(author) : undefined,
-    players: Array.isArray(players) ? players.map(readPlayer) : undefined,
+    players: Array.isArray(players) ? players.map(readPlayer).filter((player) => Boolean(player.id?.trim()) || Boolean(player.displayName?.trim())) : undefined,
   };
 }
 
 export function parseJsonRecord(json: string): Record<string, unknown> | null {
   const parsed: unknown = JSON.parse(json);
   return isRecord(parsed) ? parsed : null;
+}
+
+function filenameDate(metadata: ScreenshotMetadata) {
+  const regex = metadata.fileName?.match(
+    /VRChat_((\d{3,})x(\d{3,})_(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})\.(\d{1,})|(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})\.(\d{3})_(\d{3,})x(\d{3,}))/
+  );
+  if (regex) {
+    if (regex[2] !== undefined && regex[4]?.length === 4) {
+      const date = regex.slice(4, 7).join("-");
+      const time = regex.slice(7, 10).join(":");
+      return Date.parse(`${date} ${time}`);
+    } else if (regex[11]?.length === 4) {
+      const date = regex.slice(11, 14).join("-");
+      const time = regex.slice(14, 17).join(":");
+      return Date.parse(`${date} ${time}`);
+    }
+  }
+  return NaN;
+}
+
+export function screenshotDate(metadata: ScreenshotMetadata) {
+  const timestamp = Date.parse(metadata.timestamp ?? "");
+  if (Number.isFinite(timestamp)) return timestamp;
+  const fromFile = filenameDate(metadata);
+  if (Number.isFinite(fromFile)) return fromFile;
+  const created = Date.parse(metadata.creationDate ?? "");
+  return Number.isFinite(created) ? created : undefined;
 }

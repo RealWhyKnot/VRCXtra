@@ -78,8 +78,8 @@
             <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
           </div>
         </div>
-        <SearchPagination
-          :show="paginationConfig.show"
+        <PreviousNext
+          v-if="paginationConfig.show"
           :prev-disabled="paginationConfig.prevDisabled"
           :next-disabled="paginationConfig.nextDisabled"
           @prev="paginationConfig.onPrev"
@@ -116,10 +116,14 @@
             </div>
             <template v-else-if="searchWorldResults.length > 0">
               <ItemGroup class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))]">
-                <SearchResultItem v-for="world in searchWorldResults" :key="world.id" :target-id="world.id" card @open="showWorldDialog">
-                  <ItemHeader>
-                    <img :src="world.thumbnailImageUrl" alt="" loading="lazy" class="aspect-[16/10] w-full rounded-sm bg-muted object-cover" />
-                  </ItemHeader>
+                <SearchResultItem
+                  v-for="world in searchWorldResults"
+                  :key="world.id"
+                  :target-id="world.id"
+                  :image="world.thumbnailImageUrl || world.imageUrl"
+                  card
+                  @open="showWorldDialog"
+                >
                   <ItemContent class="min-w-0">
                     <TooltipWrapper side="top" :content="world.name">
                       <ItemTitle class="truncate w-auto">{{ world.name }}</ItemTitle>
@@ -135,8 +139,8 @@
             <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
           </div>
         </div>
-        <SearchPagination
-          :show="paginationConfig.show"
+        <PreviousNext
+          v-if="paginationConfig.show"
           :prev-disabled="paginationConfig.prevDisabled"
           :next-disabled="paginationConfig.nextDisabled"
           @prev="paginationConfig.onPrev"
@@ -145,13 +149,13 @@
       </TabsContent>
       <TabsContent value="avatar" class="flex flex-col min-h-0 flex-1">
         <div class="flex flex-col min-h-0 flex-[9]">
-          <div class="shrink-0 mb-3 flex items-center justify-end gap-2">
+          <div class="shrink-0 mb-3 flex flex-wrap items-center justify-end gap-2">
             <Select
               v-if="avatarRemoteDatabaseProviderList.length > 0"
               :model-value="avatarRemoteDatabaseProvider"
               @update:model-value="handleAvatarProviderSelect"
             >
-              <SelectTrigger size="sm">
+              <SelectTrigger size="sm" class="max-w-full" :aria-label="t('view.search.avatar.search_provider')">
                 <SelectValue :placeholder="t('view.search.avatar.search_provider')" />
               </SelectTrigger>
               <SelectContent>
@@ -165,8 +169,9 @@
             <span v-else class="text-sm text-muted-foreground">
               {{ t("view.search.avatar.no_provider") }}
             </span>
-            <Button size="sm" variant="outline" @click="isAvatarProviderDialogVisible = true">
-              <Settings class="size-4" />
+            <Button size="sm" variant="outline" aria-haspopup="dialog" @click="isAvatarProviderDialogVisible = true">
+              <Settings class="size-4" aria-hidden="true" />
+              {{ t("view.search.avatar.search_provider") }}
             </Button>
           </div>
           <div class="flex-1 overflow-y-auto min-h-0 mt-2">
@@ -175,17 +180,14 @@
             </div>
             <template v-else-if="searchAvatarPage.length > 0">
               <ItemGroup class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))]">
-                <SearchResultItem v-for="avatar in searchAvatarPage" :key="avatar.id" :target-id="avatar.id" card @open="showAvatarDialog">
-                  <ItemHeader>
-                    <img
-                      v-if="avatar.thumbnailImageUrl"
-                      :src="avatar.thumbnailImageUrl"
-                      alt=""
-                      loading="lazy"
-                      class="aspect-[16/10] w-full rounded-sm bg-muted object-cover"
-                    />
-                    <img v-else-if="avatar.imageUrl" :src="avatar.imageUrl" alt="" loading="lazy" class="aspect-[16/10] w-full rounded-sm object-cover" />
-                  </ItemHeader>
+                <SearchResultItem
+                  v-for="avatar in searchAvatarPage"
+                  :key="avatar.id"
+                  :target-id="avatar.id"
+                  :image="avatar.thumbnailImageUrl || avatar.imageUrl"
+                  card
+                  @open="showAvatarDialog"
+                >
                   <ItemContent class="min-w-0">
                     <TooltipWrapper side="top" :content="avatar.name">
                       <ItemTitle class="truncate w-auto">{{ avatar.name }}</ItemTitle>
@@ -200,8 +202,8 @@
             <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
           </div>
         </div>
-        <SearchPagination
-          :show="paginationConfig.show"
+        <PreviousNext
+          v-if="paginationConfig.show"
           :prev-disabled="paginationConfig.prevDisabled"
           :next-disabled="paginationConfig.nextDisabled"
           @prev="paginationConfig.onPrev"
@@ -215,15 +217,14 @@
           </div>
           <template v-else-if="searchMarketplaceResults.length > 0">
             <ItemGroup class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))]">
-              <SearchResultItem v-for="avatar in searchMarketplaceResults" :key="avatar.id" :target-id="avatar.id" card @open="showAvatarDialog">
-                <ItemHeader>
-                  <img
-                    :src="avatar.thumbnailImageUrl || avatar.imageUrl"
-                    alt=""
-                    loading="lazy"
-                    class="aspect-[16/10] w-full rounded-sm bg-muted object-cover"
-                  />
-                </ItemHeader>
+              <SearchResultItem
+                v-for="avatar in searchMarketplaceResults"
+                :key="avatar.id"
+                :target-id="avatar.id"
+                :image="avatar.thumbnailImageUrl || avatar.imageUrl"
+                card
+                @open="showAvatarDialog"
+              >
                 <ItemContent class="min-w-0">
                   <TooltipWrapper side="top" :content="avatar.name">
                     <ItemTitle class="truncate w-auto">{{ avatar.name }}</ItemTitle>
@@ -240,8 +241,8 @@
           </template>
           <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
         </div>
-        <SearchPagination
-          :show="paginationConfig.show"
+        <PreviousNext
+          v-if="paginationConfig.show"
           :prev-disabled="paginationConfig.prevDisabled"
           :next-disabled="paginationConfig.nextDisabled"
           @prev="paginationConfig.onPrev"
@@ -277,8 +278,8 @@
           </template>
           <DataTableEmpty v-else :type="Object.keys(filters).length ? 'nomatch' : 'nodata'" />
         </div>
-        <SearchPagination
-          :show="paginationConfig.show"
+        <PreviousNext
+          v-if="paginationConfig.show"
           :prev-disabled="paginationConfig.prevDisabled"
           :next-disabled="paginationConfig.nextDisabled"
           @prev="paginationConfig.onPrev"
@@ -305,17 +306,15 @@ import IconFrame from "@/components/IconFrame.vue";
 import DataTableEmpty from "@/components/ui/data-table/DataTableEmpty.vue";
 import Spinner from "@/components/ui/spinner/Spinner.vue";
 import AvatarProviderDialog from "../Settings/dialogs/AvatarProviderDialog.vue";
-import SearchPagination from "./components/SearchPagination.vue";
+import PreviousNext from "@/components/PreviousNext.vue";
 import SearchResultItem from "./components/SearchResultItem.vue";
 import ItemContent from "@/components/ui/item/ItemContent.vue";
 import ItemDescription from "@/components/ui/item/ItemDescription.vue";
 import ItemGroup from "@/components/ui/item/ItemGroup.vue";
-import ItemHeader from "@/components/ui/item/ItemHeader.vue";
 import ItemMedia from "@/components/ui/item/ItemMedia.vue";
 import ItemTitle from "@/components/ui/item/ItemTitle.vue";
 
-import { computed, onUnmounted, ref, watch } from "vue";
-import { useMagicKeys, whenever } from "@vueuse/core";
+import { computed, ref, watch } from "vue";
 import { toast } from "vue-sonner";
 import Button from "@/components/ui/button/Button.vue";
 import Checkbox from "@/components/ui/checkbox/Checkbox.vue";
@@ -364,28 +363,6 @@ const { t } = useI18n();
 const { userImage } = useUserDisplay();
 
 const activeSearchTab = ref("user");
-
-const keys = useMagicKeys();
-const stopPrevWatch = whenever(
-  () => keys["Alt+ArrowLeft"]?.value,
-  () => {
-    if (!paginationConfig.value.prevDisabled) {
-      paginationConfig.value.onPrev();
-    }
-  }
-);
-const stopNextWatch = whenever(
-  () => keys["Alt+ArrowRight"]?.value,
-  () => {
-    if (!paginationConfig.value.nextDisabled) {
-      paginationConfig.value.onNext();
-    }
-  }
-);
-onUnmounted(() => {
-  stopPrevWatch();
-  stopNextWatch();
-});
 
 const searchPlaceholder = computed(() => {
   if (activeSearchTab.value === "avatar") {

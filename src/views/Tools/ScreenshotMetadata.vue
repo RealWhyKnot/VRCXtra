@@ -1,11 +1,11 @@
 <template>
-  <div class="screenshot-metadata-page x-container flex flex-col overflow-hidden">
-    <div class="flex items-center gap-2 ml-2">
-      <Button variant="ghost" size="sm" class="mr-3" @click="goBack">
+  <div class="screenshot-metadata-page @container/shots x-container flex flex-col overflow-hidden">
+    <div class="flex items-center gap-2">
+      <Button variant="ghost" size="sm" @click="goBack">
         <ArrowLeft />
         {{ t("nav_tooltip.tools") }}
       </Button>
-      <span class="header">{{ t("dialog.screenshot_metadata.header") }}</span>
+      <h1 class="header min-w-0 text-pretty leading-5 wrap-anywhere">{{ t("view.tools.pictures.screenshot") }}</h1>
     </div>
 
     <div class="flex items-center gap-2 my-2 flex-wrap">
@@ -18,43 +18,59 @@
         {{ t("dialog.screenshot_metadata.last_screenshot") }}
       </Button>
       <Button
-        v-if="screenshotMetadataDialog.metadata.filePath"
+        v-if="searchViewMode === 'detail' && screenshotMetadataDialog.metadata.filePath && !screenshotMetadataDialog.loading"
         size="sm"
         variant="outline"
         @click="openImageFolder(screenshotMetadataDialog.metadata.filePath)"
       >
         <FolderOpen />
         {{ t("dialog.screenshot_metadata.open_folder") }}
+        <ArrowUpRight class="size-3.5 text-muted-foreground" aria-hidden="true" />
       </Button>
-      <div class="flex-1" />
-      <InputGroupSearch
-        v-model="screenshotMetadataDialog.search"
-        :placeholder="t('dialog.screenshot_metadata.search_placeholder')"
-        class="w-[200px]"
-        @input="screenshotMetadataSearch"
-      />
-      <Select :model-value="screenshotMetadataDialog.searchType" @update:model-value="handleSearchTypeChange">
-        <SelectTrigger size="sm" class="w-[150px]">
-          <SelectValue :placeholder="t('dialog.screenshot_metadata.search_type_placeholder')" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectItem v-for="type in screenshotMetadataDialog.searchTypes" :key="type" :value="type">
-              {{ t(screenshotMetadataSearchTypeLabels.get(type) ?? type) }}
-            </SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+      <div class="ml-auto flex min-w-0 flex-1 basis-[18rem] items-center justify-end gap-2">
+        <InputGroupSearch
+          :model-value="screenshotMetadataDialog.search"
+          :placeholder="t('dialog.screenshot_metadata.search_placeholder')"
+          :aria-label="t('dialog.screenshot_metadata.search_placeholder')"
+          size="sm"
+          class="min-w-0 flex-1 max-w-[20rem]"
+          @update:model-value="updateSearch"
+        />
+        <Select :model-value="screenshotMetadataDialog.searchType" @update:model-value="handleSearchTypeChange">
+          <SelectTrigger
+            size="sm"
+            class="max-w-[58%] @max-[24rem]/shots:gap-1 @max-[24rem]/shots:px-2 @max-[24rem]/shots:text-[13px]"
+            :aria-label="t('dialog.screenshot_metadata.search_type_placeholder')"
+            :title="searchTypeLabel"
+          >
+            <SelectValue>{{ searchTypeLabel }}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem v-for="type in screenshotMetadataDialog.searchTypes" :key="type" :value="type">
+                {{ t(screenshotMetadataSearchTypeLabels.get(type) ?? type) }}
+              </SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </div>
       <span v-if="searchViewMode === 'table' && searchResultsData.length" class="whitespace-pre-wrap text-xs">{{
         t("dialog.screenshot_metadata.result_count", { count: searchResultsData.length })
       }}</span>
-      <span v-else-if="screenshotMetadataDialog.searchIndex !== null && screenshotMetadataDialog.searchResults" class="whitespace-pre-wrap text-xs">{{
-        screenshotMetadataDialog.searchIndex + 1 + "/" + screenshotMetadataDialog.searchResults.length
-      }}</span>
+      <span v-if="searchViewMode === 'table' && failedCount" role="status" class="text-xs text-muted-foreground"
+        >{{ t("filters.load_failed") }} ({{ failedCount }})</span
+      >
     </div>
 
+    <div
+      v-if="screenshotMetadataDialog.loading && !searchResultsData.length && screenshotMetadataDialog.search.trim().length >= 3"
+      class="grid flex-1 place-items-center"
+    >
+      <Spinner />
+    </div>
     <ScreenshotSearchTable
-      v-if="searchViewMode === 'table'"
+      v-else-if="searchViewMode === 'table'"
+      ref="resultsTable"
       :rows="sortedSearchResults"
       :sort="searchSort"
       :has-match-column="searchHasMatchColumn"
@@ -63,145 +79,164 @@
       @select="selectSearchResult"
     />
 
-    <div v-else class="grid flex-1 min-h-0 overflow-hidden gap-4 grid-cols-[1fr_380px]">
-      <div class="flex flex-col items-center min-h-0" @dragover.prevent @dragenter.prevent @drop="handleDrop">
-        <div class="relative flex-1 w-full min-h-0 flex items-center justify-center">
-          <template v-if="screenshotMetadataDialog.metadata.filePath">
-            <img
-              class="cursor-pointer max-w-full max-h-full object-contain"
-              :src="screenshotMetadataDialog.metadata.filePath"
-              @click="showMetadataImageFullscreen(screenshotMetadataDialog.metadata.filePath)"
-            />
-            <Button
-              variant="ghost"
-              size="icon"
-              class="absolute left-2 top-1/2 -translate-y-1/2 opacity-0 hover:opacity-100 transition-opacity bg-background/50 rounded-full"
-              @click="navigatePrev"
-            >
-              <ChevronLeft />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              class="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 hover:opacity-100 transition-opacity bg-background/50 rounded-full"
-              @click="navigateNext"
-            >
-              <ChevronRight />
-            </Button>
-          </template>
-          <span v-else class="text-muted-foreground text-sm">{{ t("dialog.screenshot_metadata.drag") }}</span>
-        </div>
-        <div class="shrink-0 flex items-center justify-center h-[50px]">
-          <ButtonGroup class="shadow-lg rounded-lg">
-            <Button variant="outline" size="sm" @click="navigatePrev">
-              <ArrowLeft />
-              <Kbd class="ml-1">{{ isMac ? "⌥" : "Alt" }}</Kbd>
-              <Kbd>←</Kbd>
-            </Button>
-            <Button variant="outline" size="sm" @click="navigateNext">
-              <Kbd class="ml-1">{{ isMac ? "⌥" : "Alt" }}</Kbd>
-              <Kbd>→</Kbd>
-              <ArrowRight />
-            </Button>
-          </ButtonGroup>
-        </div>
-      </div>
-
-      <div class="overflow-y-auto pr-1">
-        <Button v-if="searchResultsData.length" variant="ghost" size="sm" class="mb-2" @click="searchViewMode = 'table'">
+    <div v-else class="flex min-h-0 flex-1 flex-col gap-2" :aria-busy="screenshotMetadataDialog.loading">
+      <div v-if="searchResultsData.length" ref="detailsBar" class="flex shrink-0 items-center justify-between gap-2">
+        <Button variant="ghost" size="sm" class="min-w-0 shrink" @click="backToResults">
           <ArrowLeft class="size-3.5" />
-          {{ t("dialog.screenshot_metadata.back_to_results", { count: searchResultsData.length }) }}
+          <span class="truncate">{{ t("dialog.screenshot_metadata.back_to_results", { count: searchResultsData.length }) }}</span>
         </Button>
-        <template v-if="screenshotMetadataDialog.metadata.error">
-          <pre class="whitespace-pre-wrap text-xs" v-text="screenshotMetadataDialog.metadata.error"></pre>
-        </template>
-        <template v-else>
-          <div v-if="screenshotMetadataDialog.metadata.world || screenshotMetadataDialog.metadata.author" class="pb-4">
-            <h4 class="text-[11px] font-medium uppercase tracking-[0.08em] mb-1.5 text-muted-foreground">
-              {{ t("dialog.screenshot_metadata.section_location") }}
-            </h4>
-            <Location
-              v-if="screenshotMetadataDialog.metadata.world"
-              :location="screenshotMetadataDialog.metadata.world.instanceId"
-              :hint="screenshotMetadataDialog.metadata.world.name"
-            />
-            <div v-if="screenshotMetadataDialog.metadata.author" class="flex items-center gap-1 text-muted-foreground">
-              <Camera class="size-3.5 shrink-0" />
-              <DisplayName :userid="screenshotMetadataDialog.metadata.author.id" :hint="screenshotMetadataDialog.metadata.author.displayName" />
-            </div>
-          </div>
-
-          <div v-if="screenshotMetadataDialog.metadata.players?.length" class="border-t pt-4 pb-4">
-            <h4 class="text-[11px] font-medium uppercase tracking-[0.08em] mb-1.5 text-muted-foreground">
-              {{ t("dialog.screenshot_metadata.section_players") }} ({{ screenshotMetadataDialog.metadata.players.length }})
-            </h4>
-            <div class="flex flex-wrap gap-1 max-h-[180px] overflow-y-auto">
-              <Badge
-                v-for="(user, index) in screenshotMetadataDialog.metadata.players"
-                :key="index"
-                variant="secondary"
-                class="cursor-pointer hover:bg-accent transition-colors"
-                @click="lookupUser(toLookupRef(user))"
+        <span v-if="searchIndex >= 0" class="shrink-0 text-xs tabular-nums text-muted-foreground" aria-live="polite">
+          {{ searchIndex + 1 }} / {{ searchResultsData.length }}
+        </span>
+      </div>
+      <div
+        class="grid min-h-0 flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto @min-[44rem]/shots:grid-cols-[minmax(0,1fr)_20rem] @min-[44rem]/shots:grid-rows-[minmax(0,1fr)]"
+      >
+        <div class="flex min-h-0 min-w-0 flex-col items-center" @dragover.prevent @dragenter.prevent @drop="handleDrop">
+          <div
+            class="relative flex h-[clamp(9rem,33vh,22rem)] min-h-0 w-full items-center justify-center rounded-md bg-muted/40 @min-[44rem]/shots:h-auto @min-[44rem]/shots:flex-1"
+          >
+            <template v-if="screenshotMetadataDialog.metadata.filePath">
+              <ImagePreviewButton
+                class="size-full min-h-0 min-w-0"
+                :label="screenshotMetadataDialog.metadata.fileName || t('dialog.screenshot_metadata.header')"
+                :disabled="screenshotMetadataDialog.loading"
+                @click="showMetadataImageFullscreen(screenshotMetadataDialog.metadata.filePath)"
               >
-                {{ user.displayName }}
-              </Badge>
-            </div>
-          </div>
-
-          <div class="border-t pt-4 pb-4">
-            <h4 class="text-[11px] font-medium uppercase tracking-[0.08em] mb-1.5 text-muted-foreground">
-              {{ t("dialog.screenshot_metadata.section_file_info") }}
-            </h4>
-            <span v-if="screenshotMetadataDialog.metadata.dateTime" class="text-sm">{{
-              formatDateFilter(new Date(screenshotMetadataDialog.metadata.dateTime).toISOString(), "long")
-            }}</span>
-            <br />
-            <span class="text-xs text-muted-foreground">
-              <span v-if="screenshotMetadataDialog.metadata.fileResolution" v-text="screenshotMetadataDialog.metadata.fileResolution"></span>
-              <span v-if="screenshotMetadataDialog.metadata.fileResolution && screenshotMetadataDialog.metadata.fileSize"> · </span>
-              <span v-if="screenshotMetadataDialog.metadata.fileSize">{{ screenshotMetadataDialog.metadata.fileSize }}</span>
-            </span>
-            <br />
-            <span class="text-xs text-muted-foreground/60" v-text="screenshotMetadataDialog.metadata.fileName"></span>
-          </div>
-
-          <div v-if="screenshotMetadataDialog.metadata.note" class="border-t pt-4 pb-4">
-            <h4 class="text-[11px] font-medium uppercase tracking-[0.08em] mb-1.5 text-muted-foreground">
-              {{ t("dialog.screenshot_metadata.section_note") }}
-            </h4>
-            <span class="text-sm text-muted-foreground" v-text="screenshotMetadataDialog.metadata.note"></span>
-          </div>
-
-          <div v-if="screenshotMetadataDialog.metadata.filePath" class="border-t pt-4 pb-4">
-            <h4 class="text-[11px] font-medium uppercase tracking-[0.08em] mb-1.5 text-muted-foreground">
-              {{ t("dialog.screenshot_metadata.section_actions") }}
-            </h4>
-            <div class="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" @click="copyImageToClipboard(screenshotMetadataDialog.metadata.filePath)">
-                <Copy />
-                {{ t("dialog.screenshot_metadata.copy_image") }}
-              </Button>
+                <img class="size-full object-contain" :src="screenshotMetadataDialog.metadata.filePath" alt="" />
+              </ImagePreviewButton>
               <Button
-                v-if="isLocalUserVrcPlusSupporter && screenshotMetadataDialog.metadata.filePath"
-                size="sm"
+                v-if="previous"
                 variant="outline"
-                @click="uploadScreenshotToGallery"
+                size="icon-sm"
+                class="absolute left-2 rounded-full bg-background/85"
+                :aria-label="t('table.pagination.previous')"
+                :disabled="screenshotMetadataDialog.loading"
+                @click="openFile(previous)"
               >
-                <Upload />
-                {{ t("dialog.screenshot_metadata.upload") }}
+                <ChevronLeft />
               </Button>
               <Button
-                v-if="screenshotMetadataDialog.metadata.filePath"
-                size="sm"
-                variant="destructive"
-                @click="deleteMetadata(screenshotMetadataDialog.metadata.filePath)"
+                v-if="next"
+                variant="outline"
+                size="icon-sm"
+                class="absolute right-2 rounded-full bg-background/85"
+                :aria-label="t('table.pagination.next')"
+                :disabled="screenshotMetadataDialog.loading"
+                @click="openFile(next)"
               >
-                <Trash2 />
-                {{ t("dialog.screenshot_metadata.delete_metadata") }}
+                <ChevronRight />
               </Button>
-            </div>
+            </template>
+            <span v-else-if="!screenshotMetadataDialog.loading" class="px-3 text-center text-sm text-muted-foreground" role="status">{{
+              screenshotMetadataDialog.metadata.error || t("dialog.screenshot_metadata.drag")
+            }}</span>
+            <Spinner v-if="screenshotMetadataDialog.loading" class="absolute" />
           </div>
-        </template>
+          <PreviousNext
+            v-if="previous || next"
+            :prev-disabled="!previous || screenshotMetadataDialog.loading"
+            :next-disabled="!next || screenshotMetadataDialog.loading"
+            :fullscreen="isPreviewOpen(screenshotMetadataDialog.metadata.filePath)"
+            @prev="openFile(previous)"
+            @next="openFile(next)"
+          />
+        </div>
+        <div
+          v-if="screenshotMetadataDialog.metadata.filePath"
+          class="min-w-0 pr-1 wrap-anywhere @min-[44rem]/shots:overflow-y-auto"
+          :inert="screenshotMetadataDialog.loading"
+        >
+          <template v-if="screenshotMetadataDialog.metadata.error">
+            <pre class="whitespace-pre-wrap text-xs" v-text="screenshotMetadataDialog.metadata.error"></pre>
+          </template>
+          <template v-else>
+            <div v-if="screenshotMetadataDialog.metadata.world || screenshotMetadataDialog.metadata.author" class="pb-4">
+              <h4 class="text-[11px] font-medium uppercase tracking-[0.08em] mb-1.5 text-muted-foreground">
+                {{ t("dialog.screenshot_metadata.section_location") }}
+              </h4>
+              <Location
+                v-if="screenshotMetadataDialog.metadata.world"
+                :location="screenshotMetadataDialog.metadata.world.instanceId"
+                :hint="screenshotMetadataDialog.metadata.world.name"
+              />
+              <div v-if="screenshotMetadataDialog.metadata.author" class="flex items-center gap-1 text-muted-foreground">
+                <Camera class="size-3.5 shrink-0" />
+                <UserLookupLink :user-id="screenshotMetadataDialog.metadata.author.id" :display-name="screenshotMetadataDialog.metadata.author.displayName" />
+              </div>
+            </div>
+
+            <div v-if="screenshotMetadataDialog.metadata.players?.length" class="border-t pt-4 pb-4">
+              <h4 class="text-[11px] font-medium uppercase tracking-[0.08em] mb-1.5 text-muted-foreground">
+                {{ t("dialog.screenshot_metadata.section_players") }} ({{ screenshotMetadataDialog.metadata.players.length }})
+              </h4>
+              <div class="flex flex-wrap gap-1 max-h-[180px] overflow-y-auto">
+                <UserLookupLink
+                  v-for="(user, index) in screenshotMetadataDialog.metadata.players"
+                  :key="index"
+                  class="bg-accent px-2 py-0.5 text-xs leading-5"
+                  :user-id="user.id"
+                  :display-name="user.displayName"
+                />
+              </div>
+            </div>
+
+            <div class="border-t pt-4 pb-4">
+              <h4 class="text-[11px] font-medium uppercase tracking-[0.08em] mb-1.5 text-muted-foreground">
+                {{ t("dialog.screenshot_metadata.section_file_info") }}
+              </h4>
+              <span v-if="screenshotMetadataDialog.metadata.dateTime !== undefined" class="text-sm">{{
+                formatDateFilter(new Date(screenshotMetadataDialog.metadata.dateTime).toISOString(), "long")
+              }}</span>
+              <br />
+              <span class="text-xs text-muted-foreground">
+                <span v-if="screenshotMetadataDialog.metadata.fileResolution" v-text="screenshotMetadataDialog.metadata.fileResolution"></span>
+                <span v-if="screenshotMetadataDialog.metadata.fileResolution && screenshotMetadataDialog.metadata.fileSize"> · </span>
+                <span v-if="screenshotMetadataDialog.metadata.fileSize">{{ screenshotMetadataDialog.metadata.fileSize }}</span>
+              </span>
+              <br />
+              <span class="text-xs text-muted-foreground" v-text="screenshotMetadataDialog.metadata.fileName"></span>
+            </div>
+
+            <div v-if="screenshotMetadataDialog.metadata.note" class="border-t pt-4 pb-4">
+              <h4 class="text-[11px] font-medium uppercase tracking-[0.08em] mb-1.5 text-muted-foreground">
+                {{ t("dialog.screenshot_metadata.section_note") }}
+              </h4>
+              <span class="text-sm text-muted-foreground" v-text="screenshotMetadataDialog.metadata.note"></span>
+            </div>
+
+            <div v-if="screenshotMetadataDialog.metadata.filePath" class="border-t pt-4 pb-4">
+              <h4 class="text-[11px] font-medium uppercase tracking-[0.08em] mb-1.5 text-muted-foreground">
+                {{ t("dialog.screenshot_metadata.section_actions") }}
+              </h4>
+              <div class="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" @click="copyImageToClipboard(screenshotMetadataDialog.metadata.filePath)">
+                  <Copy />
+                  {{ t("dialog.screenshot_metadata.copy_image") }}
+                </Button>
+                <Button
+                  v-if="isLocalUserVrcPlusSupporter"
+                  :disabled="screenshotMetadataDialog.isUploading"
+                  size="sm"
+                  variant="outline"
+                  @click="uploadScreenshotToGallery"
+                >
+                  <Upload />
+                  {{ t("dialog.screenshot_metadata.upload") }}
+                </Button>
+                <Button
+                  v-if="screenshotMetadataDialog.metadata.filePath"
+                  size="sm"
+                  variant="destructive"
+                  @click="deleteMetadata(screenshotMetadataDialog.metadata.filePath)"
+                >
+                  <Trash2 />
+                  {{ t("dialog.screenshot_metadata.delete_metadata") }}
+                </Button>
+              </div>
+            </div>
+          </template>
+        </div>
       </div>
     </div>
   </div>
@@ -217,29 +252,20 @@ import SelectGroup from "@/components/ui/select/SelectGroup.vue";
 import SelectItem from "@/components/ui/select/SelectItem.vue";
 import SelectTrigger from "@/components/ui/select/SelectTrigger.vue";
 import SelectValue from "@/components/ui/select/SelectValue.vue";
-import { onMounted, reactive, ref, computed } from "vue";
+import { onMounted, reactive, computed, nextTick, useTemplateRef, watch } from "vue";
 import { useGalleryStore } from "@/stores/gallery";
 import { useUserStore } from "@/stores/user";
 import { useVrcxStore } from "@/stores/vrcx";
-import { ArrowLeft, ArrowRight, Camera, ChevronLeft, ChevronRight, Copy, FolderOpen, FolderSearch, ImageIcon, Trash2, Upload } from "lucide-vue-next";
-import Badge from "@/components/ui/badge/Badge.vue";
+import { ArrowLeft, ArrowUpRight, Camera, ChevronLeft, ChevronRight, Copy, FolderOpen, FolderSearch, ImageIcon, Trash2, Upload } from "lucide-vue-next";
+import UserLookupLink from "@/components/UserLookupLink.vue";
+import ImagePreviewButton from "@/components/ImagePreviewButton.vue";
+import PreviousNext from "@/components/PreviousNext.vue";
+import Spinner from "@/components/ui/spinner/Spinner.vue";
 import Button from "@/components/ui/button/Button.vue";
-import ButtonGroup from "@/components/ui/button-group/ButtonGroup.vue";
 import InputGroupSearch from "@/components/ui/input-group/InputGroupSearch.vue";
-import Kbd from "@/components/ui/kbd/Kbd.vue";
 import ScreenshotSearchTable from "./components/ScreenshotSearchTable.vue";
-import { loadSearchResultsMetadata } from "./composables/screenshot-search-results";
 import { useScreenshotNavigation } from "./composables/use-screenshot-navigation";
-import {
-  isString,
-  parseJsonRecord,
-  readScreenshotMetadata,
-  readString,
-  toLookupRef,
-  type ScreenshotDialogState,
-  type ScreenshotSearchRow,
-  type ScreenshotSortKey,
-} from "./composables/screenshot-metadata-parse";
+import type { ScreenshotDialogState } from "./composables/screenshot-metadata-parse";
 
 import { formatDateFilter } from "@/coordinators/date-coordinator";
 import { storeToRefs } from "pinia";
@@ -247,7 +273,6 @@ import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { vrcPlusImageRequest } from "@/api/vrc-plus-image";
-import { lookupUser } from "@/coordinators/user-coordinator";
 
 function logError(error: unknown) {
   console.error(error);
@@ -255,8 +280,6 @@ function logError(error: unknown) {
 
 const router = useRouter();
 const { t } = useI18n();
-
-const isMac = navigator.platform.toUpperCase().includes("MAC");
 
 const { showFullscreenImageDialog, handleGalleryImageAdd } = useGalleryStore();
 const { currentlyDroppingFile } = storeToRefs(useVrcxStore());
@@ -268,8 +291,6 @@ const screenshotMetadataDialog = reactive<ScreenshotDialogState>({
   search: "",
   searchType: "Player Name",
   searchTypes: ["Player Name", "Player ID", "World Name", "World ID"],
-  searchIndex: null,
-  searchResults: null,
   metadata: {},
   isUploading: false,
 });
@@ -281,58 +302,62 @@ const screenshotMetadataSearchTypeLabels = new Map<string, string>([
   ["World ID", "dialog.screenshot_metadata.search_types.world_id"],
 ]);
 
-const searchViewMode = ref<"detail" | "table">("detail");
-const searchResultsData = ref<ScreenshotSearchRow[]>([]);
-const selectedSearchFilePath = ref<string | null>(null);
-const searchSort = reactive<{ key: ScreenshotSortKey; asc: boolean }>({ key: "dateTime", asc: false });
+const searchTypeLabel = computed(() =>
+  t(screenshotMetadataSearchTypeLabels.get(screenshotMetadataDialog.searchType) ?? "dialog.screenshot_metadata.search_type_placeholder")
+);
+const detailsBar = useTemplateRef<HTMLDivElement>("detailsBar");
+const resultsTable = useTemplateRef<InstanceType<typeof ScreenshotSearchTable>>("resultsTable");
+const {
+  searchViewMode,
+  searchResultsData,
+  searchSort,
+  sortedSearchResults,
+  selectedSearchFilePath,
+  searchIndex,
+  failedCount,
+  toggleSearchSort,
+  previous,
+  next,
+  openFile,
+  updateSearch,
+} = useScreenshotNavigation(screenshotMetadataDialog);
 
-const searchHasMatchColumn = computed(() => {
-  const type = screenshotMetadataDialog.searchType;
-  return type === "Player Name" || type === "Player ID";
-});
-
-const sortedSearchResults = computed(() => {
-  const data = [...searchResultsData.value];
-  const { key, asc } = searchSort;
-  data.sort((a, b) => {
-    let va: string | number = a[key];
-    let vb: string | number = b[key];
-    if (typeof va === "string") va = va.toLowerCase();
-    if (typeof vb === "string") vb = vb.toLowerCase();
-    if (va < vb) return asc ? -1 : 1;
-    if (va > vb) return asc ? 1 : -1;
-    return 0;
-  });
-  return data;
-});
-
-function toggleSearchSort(key: ScreenshotSortKey) {
-  if (searchSort.key === key) {
-    searchSort.asc = !searchSort.asc;
-  } else {
-    searchSort.key = key;
-    searchSort.asc = key === "dateTime" ? false : true;
-  }
+function isPreviewOpen(path: string | undefined) {
+  return Boolean(path && fullscreenImageDialog.value.visible && fullscreenImageDialog.value.imageUrl === path);
 }
 
-function selectSearchResult(idx: number) {
-  const row = sortedSearchResults.value[idx];
-  if (!row) return;
-  screenshotMetadataDialog.searchIndex = idx;
-  selectedSearchFilePath.value = row.filePath;
-  searchViewMode.value = "detail";
-  getAndDisplayScreenshot(row.filePath, false);
+watch(
+  () => screenshotMetadataDialog.metadata.filePath,
+  (path, previousPath) => {
+    if (path && isPreviewOpen(previousPath) && router.currentRoute.value.name === "screenshot-metadata") showMetadataImageFullscreen(path);
+  }
+);
+const searchHasMatchColumn = computed(() => ["Player Name", "Player ID"].includes(screenshotMetadataDialog.searchType));
+
+function handleSearchTypeChange(value: AcceptableValue) {
+  if (typeof value !== "string" || !screenshotMetadataDialog.searchTypes.includes(value)) return;
+  screenshotMetadataDialog.searchType = value;
+  if (!searchHasMatchColumn.value && searchSort.key === "match") toggleSearchSort("dateTime");
+  updateSearch(screenshotMetadataDialog.search);
 }
 
-const screenshotMetadataSearchInputs = ref(0);
+async function selectSearchResult(index: number) {
+  const wasKeyboard = document.activeElement?.matches("button:focus-visible");
+  await openFile(sortedSearchResults.value[index]?.filePath);
+  if (wasKeyboard && document.activeElement === document.body) detailsBar.value?.querySelector("button")?.focus();
+}
 
-onMounted(() => {
-  if (!screenshotMetadataDialog.metadata.filePath) {
-    getAndDisplayLastScreenshot();
-  }
-});
+async function backToResults() {
+  searchViewMode.value = "table";
+  await nextTick();
+  resultsTable.value?.focusSelected();
+}
 
-const { navigatePrev, navigateNext } = useScreenshotNavigation(screenshotMetadataDialog, getAndDisplayScreenshot);
+function showMetadataImageFullscreen(path: string) {
+  showFullscreenImageDialog(path, "");
+}
+
+onMounted(getAndDisplayLastScreenshot);
 
 function goBack() {
   void router.push({ name: "tools" }).catch(logError);
@@ -342,11 +367,7 @@ function handleDrop(event: DragEvent) {
   if (currentlyDroppingFile.value === null) {
     return;
   }
-  console.log("Dropped file into viewer: ", currentlyDroppingFile.value);
-
-  screenshotMetadataResetSearch();
-  getAndDisplayScreenshot(currentlyDroppingFile.value);
-
+  void openFile(currentlyDroppingFile.value, true).catch(logError);
   event.preventDefault();
 }
 
@@ -359,24 +380,11 @@ async function getAndDisplayScreenshotFromFile() {
     filePath = await window.AppApi.OpenFileSelectorDialog(await window.AppApi.GetVRChatPhotosLocation(), ".png", "PNG Files (*.png)|*.png");
   }
 
-  if (filePath === "") {
-    return;
-  }
-
-  screenshotMetadataResetSearch();
-  getAndDisplayScreenshot(filePath);
+  if (filePath) await openFile(filePath, true);
 }
 
 function getAndDisplayLastScreenshot() {
-  screenshotMetadataResetSearch();
-  void window.AppApi.GetLastScreenshot()
-    .then((path) => {
-      if (!path) {
-        return;
-      }
-      getAndDisplayScreenshot(path);
-    })
-    .catch(logError);
+  void openFile(window.AppApi.GetLastScreenshot(), true).catch(logError);
 }
 
 function copyImageToClipboard(path: string | undefined) {
@@ -385,7 +393,7 @@ function copyImageToClipboard(path: string | undefined) {
   }
   void window.AppApi.CopyImageToClipboard(path)
     .then(() => {
-      toast.success("Image copied to clipboard");
+      toast.success(t("message.image.copied_to_clipboard"));
     })
     .catch(logError);
 }
@@ -396,7 +404,7 @@ function openImageFolder(path: string | undefined) {
   }
   void window.AppApi.OpenFolderAndSelectItem(path)
     .then(() => {
-      toast.success("Opened image folder");
+      toast.success(t("message.file.folder_opened"));
     })
     .catch(logError);
 }
@@ -412,8 +420,8 @@ function deleteMetadata(path: string | undefined) {
         return;
       }
       toast.success(t("message.screenshot_metadata.deleted"));
-      const D = screenshotMetadataDialog;
-      getAndDisplayScreenshot(D.metadata.filePath, true);
+      if (path === screenshotMetadataDialog.metadata.filePath && !screenshotMetadataDialog.loading && searchViewMode.value === "detail")
+        void openFile(path).catch(logError);
     })
     .catch(logError);
 }
@@ -443,149 +451,6 @@ async function uploadScreenshotToGallery() {
     console.error(err);
   } finally {
     D.isUploading = false;
-  }
-}
-
-function screenshotMetadataSearch() {
-  const D = screenshotMetadataDialog;
-
-  screenshotMetadataSearchInputs.value++;
-  const current = screenshotMetadataSearchInputs.value;
-  setTimeout(() => {
-    if (current !== screenshotMetadataSearchInputs.value) {
-      return;
-    }
-    screenshotMetadataSearchInputs.value = 0;
-
-    const search = D.search.trim();
-    if (search.length < 3) {
-      D.searchIndex = null;
-      D.searchResults = null;
-      searchResultsData.value = [];
-      selectedSearchFilePath.value = null;
-      searchViewMode.value = "detail";
-
-      if (search.length === 0) {
-        screenshotMetadataResetSearch();
-        getAndDisplayScreenshot(D.metadata.filePath, true);
-      }
-      return;
-    }
-
-    const searchType = D.searchTypes.indexOf(D.searchType);
-    D.loading = true;
-    void window.AppApi.FindScreenshotsBySearch(search, searchType)
-      .then(async (json) => {
-        const parsed: unknown = JSON.parse(json);
-        const results: string[] = Array.isArray(parsed) ? parsed.filter(isString) : [];
-
-        if (results.length === 0) {
-          D.metadata = {};
-          D.metadata.error = t("dialog.screenshot_metadata.no_results");
-
-          D.searchIndex = null;
-          D.searchResults = null;
-          searchResultsData.value = [];
-          searchViewMode.value = "detail";
-          return;
-        }
-
-        D.searchIndex = 0;
-        D.searchResults = results;
-
-        const enriched = await loadSearchResultsMetadata(results, search, searchType);
-        searchResultsData.value = enriched;
-        searchViewMode.value = "table";
-      })
-      .finally(() => {
-        D.loading = false;
-      })
-      .catch(logError);
-  }, 500);
-}
-
-function handleSearchTypeChange(value: AcceptableValue) {
-  if (!isString(value)) {
-    return;
-  }
-  screenshotMetadataDialog.searchType = value;
-  screenshotMetadataSearch();
-}
-
-function screenshotMetadataResetSearch() {
-  const D = screenshotMetadataDialog;
-
-  D.search = "";
-  D.searchIndex = null;
-  D.searchResults = null;
-  searchResultsData.value = [];
-  selectedSearchFilePath.value = null;
-  searchViewMode.value = "detail";
-}
-
-function showMetadataImageFullscreen(path: string | undefined) {
-  showFullscreenImageDialog(path ?? "", "");
-}
-
-function getAndDisplayScreenshot(path: string | undefined, needsCarouselFiles = true) {
-  void window.AppApi.GetScreenshotMetadata(path ?? "")
-    .then((metadata) => displayScreenshotMetadata(metadata, needsCarouselFiles))
-    .catch(logError);
-}
-
-async function displayScreenshotMetadata(json: string, needsCarouselFiles = true) {
-  const D = screenshotMetadataDialog;
-  D.metadata.author = {};
-  D.metadata.world = {};
-  D.metadata.players = [];
-  D.metadata.creationDate = "";
-  D.metadata.application = "";
-
-  let metadataRecord: Record<string, unknown> | null = null;
-  try {
-    metadataRecord = parseJsonRecord(json);
-  } catch (e) {
-    console.error("Error parsing screenshot metadata JSON:", e);
-  }
-  const sourceFile = metadataRecord ? readString(metadataRecord, "sourceFile") : undefined;
-  if (!metadataRecord || !sourceFile) {
-    D.metadata = {};
-    D.metadata.error = t("dialog.screenshot_metadata.invalid_file");
-    return;
-  }
-
-  D.loading = true;
-  const extraData = await window.AppApi.GetExtraScreenshotData(sourceFile, needsCarouselFiles);
-  D.loading = false;
-  const extraDataObj: unknown = JSON.parse(extraData);
-  Object.assign(metadataRecord, extraDataObj);
-
-  D.metadata = readScreenshotMetadata(metadataRecord);
-
-  const regex = D.metadata.fileName?.match(
-    /VRChat_((\d{3,})x(\d{3,})_(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})\.(\d{1,})|(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})\.(\d{3})_(\d{3,})x(\d{3,}))/
-  );
-  if (regex) {
-    if (regex[2] !== undefined && regex[4]?.length === 4) {
-      const date = regex.slice(4, 7).join("-");
-      const time = regex.slice(7, 10).join(":");
-      D.metadata.dateTime = Date.parse(`${date} ${time}`);
-    } else if (regex[11]?.length === 4) {
-      const date = regex.slice(11, 14).join("-");
-      const time = regex.slice(14, 17).join(":");
-      D.metadata.dateTime = Date.parse(`${date} ${time}`);
-    }
-  }
-  if (D.metadata.timestamp) {
-    D.metadata.dateTime = Date.parse(D.metadata.timestamp);
-  }
-  const hasDateTime = Boolean(D.metadata.dateTime);
-  if (!hasDateTime) {
-    D.metadata.dateTime = Date.parse(D.metadata.creationDate ?? "");
-  }
-
-  if (fullscreenImageDialog.value.visible) {
-    showMetadataImageFullscreen(D.metadata.filePath);
   }
 }
 </script>
