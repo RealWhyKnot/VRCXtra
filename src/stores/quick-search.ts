@@ -57,8 +57,17 @@ export const useQuickSearchStore = defineStore("QuickSearch", () => {
 
   function getWorker() {
     if (!worker) {
-      worker = new QuickSearchWorker();
-      worker.onmessage = handleWorkerMessage;
+      const instance = new QuickSearchWorker();
+      worker = instance;
+      instance.onmessage = handleWorkerMessage;
+      instance.onerror = (event: ErrorEvent) => {
+        console.error("[QuickSearchWorker]", event.message || "Worker failed to load");
+        if (worker === instance) disposeWorker();
+      };
+      instance.onmessageerror = () => {
+        console.error("[QuickSearchWorker] Message deserialization failed");
+        if (worker === instance) disposeWorker();
+      };
     }
     return worker;
   }

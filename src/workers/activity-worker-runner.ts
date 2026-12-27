@@ -32,10 +32,31 @@ function readErrorMessage(payload: unknown): string {
   return "";
 }
 
+function failWorker(source: Worker, error: Error): void {
+  if (worker !== source) {
+    source.terminate();
+    return;
+  }
+  worker.terminate();
+  worker = null;
+  console.error("[activityWorker]", error);
+  for (const [seq, callback] of pendingWorkerCallbacks) {
+    pendingWorkerCallbacks.delete(seq);
+    callback.reject(error);
+  }
+}
+
 function getWorker(): Worker {
   if (!worker) {
-    worker = new ActivityWorker();
-    worker.onmessage = (event: MessageEvent<unknown>) => {
+    const instance = new ActivityWorker();
+    worker = instance;
+    instance.onerror = (event: ErrorEvent) => {
+      failWorker(instance, new Error(event.message ? `Activity worker error: ${event.message}` : "Activity worker failed to load"));
+    };
+    instance.onmessageerror = () => {
+      failWorker(instance, new Error("Activity worker message deserialization failed"));
+    };
+    instance.onmessage = (event: MessageEvent<unknown>) => {
       const data = event.data;
       if (!isWorkerResponse(data)) {
         return;

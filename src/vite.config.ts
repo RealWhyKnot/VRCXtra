@@ -12,6 +12,7 @@ import vue from "@vitejs/plugin-vue";
 import vueJsx from "@vitejs/plugin-vue-jsx";
 
 import { languageCodes } from "./localization/locales";
+import { inlineWorkerFileProtocolFallback } from "../build-scripts/vite-inline-worker-plugin";
 
 const notoSuffixLanguages = new Map([
   ["jp", "ja"],
@@ -83,6 +84,7 @@ export default defineConfig(({ mode }) => {
     base: "",
     plugins: [
       remixiconWoff2Only(),
+      inlineWorkerFileProtocolFallback(),
       vue(),
       vueJsx({
         tsTransform: "built-in",

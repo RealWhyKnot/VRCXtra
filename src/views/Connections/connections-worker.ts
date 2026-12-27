@@ -24,7 +24,7 @@ function handle(message: Request): Reply {
 self.addEventListener("message", (event: MessageEvent<Request>) => {
   try {
     self.postMessage(handle(event.data));
-  } catch {
-    self.postMessage({ type: "error" });
+  } catch (error) {
+    self.postMessage({ type: "error", message: error instanceof Error ? error.message : String(error) });
   }
 });

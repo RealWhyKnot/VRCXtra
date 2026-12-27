@@ -46,14 +46,17 @@ export function useConnections() {
     updating.value = false;
   }
 
-  function fail() {
+  function fail(reason?: unknown) {
+    if (reason !== undefined) {
+      logError(reason);
+    }
     stop();
     failed.value = true;
   }
 
   function deadline() {
     clearTimeout(timer);
-    timer = setTimeout(fail, 30_000);
+    timer = setTimeout(() => fail(new Error("Connections worker timed out")), 30_000);
   }
 
   function send(message: Request) {
@@ -75,8 +78,8 @@ export function useConnections() {
       );
       if (worker !== source || selfId !== account.value) return;
       send(cursor === undefined ? { type: "friends", json } : { type: "visits", json, cursor });
-    } catch {
-      if (worker === source) fail();
+    } catch (error) {
+      if (worker === source) fail(error);
     }
   }
 
@@ -89,8 +92,13 @@ export function useConnections() {
     try {
       const source = new ConnectionsWorker();
       worker = source;
-      source.onerror = source.onmessageerror = () => {
-        if (source === worker) fail();
+      source.onerror = (event) => {
+        if (source === worker) {
+          fail(new Error(event.message ? `Connections worker error: ${event.message}` : "Connections worker failed to load"));
+        }
+      };
+      source.onmessageerror = () => {
+        if (source === worker) fail(new Error("Connections worker message deserialization failed"));
       };
       source.onmessage = ({ data }: MessageEvent<Reply>) => {
         if (source !== worker || id !== account.value) return;
@@ -100,7 +108,7 @@ export function useConnections() {
           isReady = true;
           update();
         } else if (data.type === "error") {
-          fail();
+          fail(new Error(data.message ? `Connections worker error: ${data.message}` : "Connections worker failed"));
         } else if (data.seq === seq) {
           clearTimeout(timer);
           snapshot.value = data.result;
@@ -109,8 +117,8 @@ export function useConnections() {
         }
       };
       void loadPage(source, id).catch(logError);
-    } catch {
-      fail();
+    } catch (error) {
+      fail(error);
     }
   }
 

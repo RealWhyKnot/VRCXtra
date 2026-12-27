@@ -92,7 +92,8 @@ export type Snapshot = {
   groupFirsts: boolean;
 };
 export type Request = { type: "friends"; json: string } | { type: "visits"; json: string; cursor: number } | { type: "query"; query: Query; seq: number };
-export type Reply = { type: "ready" } | { type: "next"; cursor: number } | { type: "result"; result: Snapshot; seq: number } | { type: "error" };
+export type Reply =
+  { type: "ready" } | { type: "next"; cursor: number } | { type: "result"; result: Snapshot; seq: number } | { type: "error"; message?: string };
 
 export function subjectFor(id: string, partner = ""): Subject {
   if (id.startsWith("wrld_")) return { world: id, person: "", partner: "", group: "" };

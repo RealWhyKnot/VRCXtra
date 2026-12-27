@@ -49,11 +49,20 @@ export function createMutualGraphLayoutWorker() {
     if (!worker) return;
     worker.removeEventListener("message", handleMessage);
     worker.removeEventListener("error", handleError);
+    worker.removeEventListener("messageerror", handleMessageError);
     worker.terminate();
     worker = null;
   }
 
   function handleError(err: ErrorEvent) {
+    console.error("[MutualGraphWorker]", err.message || "Worker failed to load");
+    rejectPending(err);
+    stopWorker();
+  }
+
+  function handleMessageError() {
+    const err = new Error("Mutual graph worker message deserialization failed");
+    console.error("[MutualGraphWorker]", err);
     rejectPending(err);
     stopWorker();
   }
@@ -63,6 +72,7 @@ export function createMutualGraphLayoutWorker() {
       worker = new GraphLayoutWorker();
       worker.addEventListener("message", handleMessage);
       worker.addEventListener("error", handleError);
+      worker.addEventListener("messageerror", handleMessageError);
     }
     return worker;
   }
