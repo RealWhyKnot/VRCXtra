@@ -245,6 +245,7 @@
             <span class="text-right text-muted-foreground">{{ groupDialog.joinCount || "\u2014" }}</span>
           </div>
         </TooltipWrapper>
+        <ConnectionLink v-if="groupDialog.joinCount > 0" :target="groupDialog.id" />
         <TooltipWrapper v-if="groupDialog.instancesSeen > 0" side="right" :content="formatDateFilter(groupDialog.lastInstanceSeenAt, 'long')">
           <div class="flex justify-between items-start gap-2 text-xs" data-testid="group-instances-seen">
             <span class="text-muted-foreground shrink-0">{{ t("dialog.group.info.instances_seen") }}</span>
@@ -325,6 +326,7 @@ import CopyLabel from "@/components/CopyLabel.vue";
 import { Bookmark, BookmarkCheck, Check, Copy, Info, MessageSquare, X } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
+import ConnectionLink from "@/components/ConnectionLink.vue";
 import Button from "@/components/ui/button/Button.vue";
 import Badge from "../../ui/badge/Badge.vue";
 import GroupDialogActionsMenu from "./GroupDialogActionsMenu.vue";

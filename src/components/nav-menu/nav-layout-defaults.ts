@@ -23,7 +23,7 @@ export function createBaseDefaultNavLayout(t: NavTranslate): NavLayoutEntry[] {
       nameKey: "nav_tooltip.social",
       name: t("nav_tooltip.social"),
       icon: "ri-group-line",
-      items: ["friend-log", "friend-list", "moderation", "people-patterns", "my-groups"],
+      items: ["friend-log", "friend-list", "connections", "moderation", "people-patterns", "my-groups"],
     },
     { type: "item", key: "notification" },
     { type: "item", key: "my-avatars" },

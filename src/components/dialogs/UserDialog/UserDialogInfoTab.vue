@@ -254,6 +254,7 @@
                   <span class="text-right text-muted-foreground">{{ timeAgo(userDialog.dateFriended) }}</span>
                 </div>
               </TooltipWrapper>
+              <ConnectionLink v-if="userDialog.firstMet || userDialog.joinCount > 0 || userDialog.timeSpent > 0" :target="userDialog.id" />
               <UserDialogHistoryRows :first-met="userDialog.firstMet" :sightings="userDialog.sightings" :trust-history="userDialog.trustHistory" />
               <TooltipWrapper v-if="userDialog.timeSpent > 0" side="right" :content="timeToText(userDialog.timeSpent, true)">
                 <div class="flex justify-between items-start gap-2 text-xs">
@@ -382,6 +383,7 @@ import { logError } from "../../../stores/notification/errors";
 
 import { copyToClipboard } from "../../../shared/utils/app-actions";
 import { formatDateFilter } from "../../../coordinators/date-coordinator";
+import ConnectionLink from "@/components/ConnectionLink.vue";
 import UserDialogHistoryRows from "./UserDialogHistoryRows.vue";
 import ProfileLink from "@/components/ProfileLink.vue";
 import { isFriendOnline } from "../../../shared/utils/friend";

@@ -11,6 +11,7 @@ const LEGACY_NAV_KEYS = new Map([
 
 const NAV_PLACEMENTS = new Map<string, { after: string } | { folderId: string }>([
   ["instance-browser", { after: "player-list" }],
+  ["connections", { folderId: "default-folder-social" }],
   ["people-patterns", { folderId: "default-folder-social" }],
   ["my-groups", { folderId: "default-folder-social" }],
 ]);

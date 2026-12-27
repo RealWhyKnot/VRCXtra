@@ -23,6 +23,7 @@
             </span>
           </div>
         </TooltipWrapper>
+        <ConnectionLink v-if="worldDialog.visitCount > 0" :target="worldDialog.id" />
         <TooltipWrapper side="right" :content="timeToText(worldDialog.timeSpent, true)" :disabled="!worldDialog.lastVisit">
           <div class="flex items-start justify-between gap-2 text-xs">
             <span class="text-muted-foreground shrink-0">{{ t("dialog.world.info.time_spent") }}</span>
@@ -211,6 +212,7 @@
 <script setup lang="ts">
 import { ChevronDown, Copy } from "lucide-vue-next";
 import { computed } from "vue";
+import ConnectionLink from "@/components/ConnectionLink.vue";
 import Button from "@/components/ui/button/Button.vue";
 import { storeToRefs } from "pinia";
 import { toast } from "vue-sonner";

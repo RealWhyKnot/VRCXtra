@@ -412,6 +412,12 @@ body {
   outline-offset: -2px;
 }
 
+.x-focus-controls button:focus-visible,
+.x-focus-controls [data-slot="input-group"]:has(input:focus-visible) {
+  outline: 2px solid currentcolor;
+  outline-offset: -2px;
+}
+
 .x-highlight-ring {
   border-color: var(--ring);
   box-shadow:

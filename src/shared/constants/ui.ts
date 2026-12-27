@@ -79,6 +79,13 @@ const navDefinitions = [
     routeName: "friend-list",
   },
   {
+    key: "connections",
+    icon: "ri-route-line",
+    tooltip: "view.connections.title",
+    labelKey: "view.connections.title",
+    routeName: "connections",
+  },
+  {
     key: "moderation",
     icon: "ri-shield-user-line",
     tooltip: "nav_tooltip.moderation",

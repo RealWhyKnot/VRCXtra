@@ -77,6 +77,7 @@ const routes: RouteRecordRaw[] = [
         name: "friend-list",
         component: () => import("./../views/FriendList/FriendList.vue"),
       },
+      { path: "social/connections", name: "connections", component: () => import("./../views/Connections/Connections.vue") },
       { path: "social/people-patterns", name: "people-patterns", component: () => import("./../views/Tools/PeoplePatterns.vue") },
       { path: "social/my-groups", name: "my-groups", component: () => import("./../views/Tools/MyGroups.vue") },
       {
