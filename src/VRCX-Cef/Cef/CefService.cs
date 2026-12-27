@@ -17,11 +17,7 @@ internal static class CefService
     internal static void Init()
     {
         bool isOverlay = StartupArgs.LaunchArguments.IsOverlay;
-        string userDataDir = Path.Join(Program.AppDataDirectory, "userdata");
-        if (isOverlay)
-        {
-            userDataDir = Path.Join(Program.AppDataDirectory, "overlay/userdata");
-        }
+        string userDataDir = GetUserDataDirectory(Program.AppDataDirectory, isOverlay);
 
         CheckCefVersion(userDataDir);
 
@@ -33,16 +29,26 @@ internal static class CefService
         }
     }
 
+    internal static string GetUserDataDirectory(string? appDataDirectory, bool isOverlay)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(appDataDirectory);
+        string path = isOverlay
+            ? Path.Join(appDataDirectory, "overlay", "userdata")
+            : Path.Join(appDataDirectory, "userdata");
+        return Path.GetFullPath(path);
+    }
+
     private static CefSettings CreateSettings(bool isOverlay, string userDataDir)
     {
+        string fullUserDataDir = Path.GetFullPath(userDataDir);
         string logDirectory = Path.Join(Program.AppDataDirectory, "logs");
         Directory.CreateDirectory(logDirectory);
         string logFileName = isOverlay ? "cef.overlay.log" : "cef.log";
         RotatePreviousLog(logDirectory, logFileName);
         var cefSettings = new CefSettings
         {
-            RootCachePath = userDataDir,
-            CachePath = Path.Join(userDataDir, "cache"),
+            RootCachePath = fullUserDataDir,
+            CachePath = Path.Join(fullUserDataDir, "cache"),
             LogSeverity = Program.LaunchDebug ? LogSeverity.Verbose : LogSeverity.Error,
             LogFile = Path.Join(logDirectory, isOverlay ? "cef.overlay.log" : "cef.log"),
             WindowlessRenderingEnabled = isOverlay,
@@ -63,7 +69,7 @@ internal static class CefService
             IsLocal = true,
         });
 
-        AddCommandLineArgs(cefSettings, isOverlay);
+        AddCommandLineArgs(cefSettings, isOverlay, fullUserDataDir);
 
         CefSharpSettings.ShutdownOnExit = true;
         CefSharpSettings.SubprocessExitIfParentProcessClosed = true;
@@ -72,11 +78,12 @@ internal static class CefService
         return cefSettings;
     }
 
-    private static void AddCommandLineArgs(CefSettings cefSettings, bool isOverlay)
+    private static void AddCommandLineArgs(CefSettings cefSettings, bool isOverlay, string userDataDir)
     {
         cefSettings.CefCommandLineArgs.Add("disable-spell-checking");
         cefSettings.CefCommandLineArgs.Add("disable-pdf-extension");
         cefSettings.CefCommandLineArgs["autoplay-policy"] = "no-user-gesture-required";
+        cefSettings.CefCommandLineArgs["user-data-dir"] = userDataDir;
         cefSettings.CefCommandLineArgs.Add("disable-web-security");
         cefSettings.CefCommandLineArgs.Add("disable-background-timer-throttling");
 
