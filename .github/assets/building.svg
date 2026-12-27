@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="116" height="38" viewBox="0 0 116 38" role="img" aria-labelledby="title">
+  <title id="title">Build guide</title>
+  <rect x=".75" y=".75" width="114.5" height="36.5" rx="18.25" fill="#1c1c20" stroke="#504447" stroke-width="1.5"/>
+  <g fill="none" stroke="#ff8065" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 13Q16 10 12 11.5v13Q16 23 20 26q4-3 8-1.5v-13Q24 10 20 13v13"/>
+  </g>
+  <text x="68" y="23.7" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" letter-spacing="-.2" fill="#faf8f7">Build guide</text>
+</svg>
