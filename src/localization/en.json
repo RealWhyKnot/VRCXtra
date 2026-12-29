@@ -1144,7 +1144,8 @@
           "latest_app_version": "Latest Version",
           "latest_app_version_refresh": "Click to refresh",
           "repository_url": "Repository URL",
-          "support": "Support"
+          "support": "Support",
+          "supporters": "Support WhyKnot"
         },
         "vrcx_updater": {
           "header": "VRCXtra Updater",

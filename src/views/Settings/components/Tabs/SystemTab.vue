@@ -29,6 +29,17 @@
           <span v-once class="block truncate text-xs text-muted-foreground">{{ links.discord }}</span>
         </div>
       </div>
+
+      <div
+        class="flex flex-col gap-0.5 px-1 py-1 cursor-pointer"
+        title="After you support me on Patreon, you can choose to show your display name and tier on my sites."
+        @click="openExternalLink(links.supporters)"
+      >
+        <div class="flex-1">
+          <span class="block truncate font-medium text-sm leading-[18px]">{{ t("view.settings.general.general.supporters") }}</span>
+          <span v-once class="block truncate text-xs text-muted-foreground">{{ links.supporters }}</span>
+        </div>
+      </div>
     </SettingsGroup>
 
     <SettingsGroup :title="t('view.settings.general.vrcx_updater.header')">

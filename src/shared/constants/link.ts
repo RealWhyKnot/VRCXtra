@@ -4,6 +4,7 @@ const links = {
   github: "https://github.com/RealWhyKnot/VRCXtra",
   releases: "https://github.com/RealWhyKnot/VRCXtra/releases",
   discord: "https://vrcx.app/discord",
+  supporters: "https://whyknot.dev/supporters",
 };
 
 export { links };
